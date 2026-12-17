@@ -161,17 +161,17 @@ export function ZanskarSchematicPreview({
   }
 
   return (
-    <div className="wv-panel flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-subtle px-4 py-2.5">
+    <div className="flex flex-col overflow-hidden rounded-panel bg-light-surface-container-lowest shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-light-surface-container-low px-4 py-2.5">
         <div>
-          <h2 className="text-heading font-semibold text-ink">
-            Zanskar dispatch corridor schematic
+          <h2 className="font-headline text-headline-sm text-dark-green-ink">
+            Zanskar dispatch corridor schematic fallback
           </h2>
-          <p className="text-compact text-ink-muted">
-            Coordinate-projected network preview (simplified corridor edges, not surveyed road geometry; MapLibre layer mounted in WP08)
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Coordinate-projected network fallback (simplified corridor edges, not surveyed road geometry)
           </p>
         </div>
-        <span className="text-compact font-medium text-ink-secondary tabular-nums">
+        <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
           {draft.communities.length} communities · {draft.roads.length} roads
         </span>
       </div>
@@ -200,16 +200,6 @@ export function ZanskarSchematicPreview({
             </pattern>
           </defs>
           <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#wv-grid)" />
-
-          {/* Valley river orientation line (Zanskar / Tsarap confluence context) */}
-          <path
-            d="M 45 275 C 190 250, 290 290, 415 245 C 510 205, 560 120, 650 35"
-            fill="none"
-            stroke="#CBE0EA"
-            strokeWidth="12"
-            strokeLinecap="round"
-            opacity="0.7"
-          />
 
           {/* Road edges */}
           {draft.roads.map((road) => {

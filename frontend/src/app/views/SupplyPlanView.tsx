@@ -9,7 +9,7 @@ import {
 } from "@/services/csvExport";
 import { getPairedOptimizeRequestForPreset } from "@/services/mockFixtures";
 import { SourceBadge } from "@/app/components/SourceBadge";
-import { ZanskarSchematicPreview } from "@/app/components/ZanskarSchematicPreview";
+import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
 
 export function SupplyPlanView() {
   const { state, actions } = useWorkspace();
@@ -349,15 +349,17 @@ export function SupplyPlanView() {
               </span>
             </div>
 
-            {/* Compact Spatial Flow Preview (MapLibre mounts here in Checkpoint B) */}
+            {/* Compact MapLibre GL Terrain Flow Preview */}
             {networkSeed && (
-              <div className="h-44 overflow-hidden rounded-panel bg-light-surface-container-low">
-                <ZanskarSchematicPreview
+              <div className="h-48 overflow-hidden rounded-panel bg-light-surface-container-low">
+                <ZanskarTerrainMap
+                  mode="plan"
                   seed={networkSeed}
                   draft={lastSolvedRequest}
                   selectedNodeId={state.selectedNodeId}
                   selectedRoadId={state.selectedRoadId}
                   activeFlows={plan.flows}
+                  allocations={plan.allocations}
                   contextScenarioId={lastSolvedRequest.scenarios[0]?.id ?? null}
                   onSelectNode={actions.selectNode}
                   onSelectRoad={actions.selectRoad}

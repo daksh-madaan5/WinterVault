@@ -8,7 +8,8 @@ import {
 } from "@/app/state/workspaceUtils";
 import { SourceBadge } from "@/app/components/SourceBadge";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
-import { ZanskarSchematicPreview } from "@/app/components/ZanskarSchematicPreview";
+import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
+import { computeReachableNodeIds } from "@/features/maps/networkGeoJson";
 
 type InspectorTab = "community" | "corridor" | "weather";
 
@@ -132,15 +133,26 @@ export function OverviewView() {
     activeScenario?.post_dispatch_closed_road_ids ?? []
   );
 
-  // Determine whether community has at least one open incident road
+  const reachableNodeIds = computeReachableNodeIds(
+    requestDraft.warehouse_id,
+    requestDraft.roads
+  );
+
+  const selectedJunction =
+    networkSeed.junctions.find((j) => j.id === selectedNodeId) ?? null;
+  const isWarehouseSelected = selectedNodeId === networkSeed.warehouse.id;
+
+  // Reachability matches WP04 BFS semantics (open roads with positive dispatch capacity from warehouse)
   function getCommunityAccessStatus(communityId: string) {
+    if (!reachableNodeIds.has(communityId)) {
+      return { label: "Unreachable Pre-Dispatch", tone: "danger" as const };
+    }
     const incidentRoads = requestDraft!.roads.filter(
       (r) => r.from_id === communityId || r.to_id === communityId
     );
-    const openIncident = incidentRoads.filter((r) => r.dispatch_open);
-    if (openIncident.length === 0) {
-      return { label: "Closed Pre-Dispatch", tone: "danger" as const };
-    }
+    const openIncident = incidentRoads.filter(
+      (r) => r.dispatch_open && r.dispatch_capacity_kg > 0
+    );
     if (openIncident.length < incidentRoads.length) {
       return { label: "Partial Corridor Access", tone: "warn" as const };
     }
@@ -211,9 +223,10 @@ export function OverviewView() {
           </span>
         </div>
 
-        {/* Rounded-Canvas Spatial Frame (MapLibre GL mounts here in Checkpoint B) */}
+        {/* Rounded-Canvas Spatial MapLibre GL Himalayan Terrain Frame */}
         <div className="flex-1 overflow-hidden rounded-canvas bg-light-surface-container-low shadow-sm">
-          <ZanskarSchematicPreview
+          <ZanskarTerrainMap
+            mode="overview"
             seed={networkSeed}
             draft={requestDraft}
             selectedNodeId={selectedNodeId}
@@ -222,9 +235,7 @@ export function OverviewView() {
             contextScenarioId={activeScenario?.id ?? null}
             onSelectNode={(nodeId) => {
               actions.selectNode(nodeId);
-              if (requestDraft.communities.some((c) => c.id === nodeId)) {
-                setInspectorTab("community");
-              }
+              setInspectorTab("community");
             }}
             onSelectRoad={(roadId) => {
               actions.selectRoad(roadId);
@@ -354,9 +365,41 @@ export function OverviewView() {
             })}
           </div>
 
-          {/* Tab 1: Community Inspector */}
+          {/* Tab 1: Community & Node Inspector */}
           {inspectorTab === "community" && activeCommunity && (
             <div className="flex flex-col gap-gutter-sm">
+              {(isWarehouseSelected || selectedJunction) && (
+                <div className="flex items-start justify-between gap-2 rounded-secondary bg-pale-lime/45 px-gutter-sm py-2">
+                  <div className="font-body text-body-sm text-dark-green-ink">
+                    <span className="font-label text-label-sm font-semibold text-deep-forest">
+                      {isWarehouseSelected
+                        ? `${networkSeed.warehouse.name.split(" (")[0]} · Central Warehouse`
+                        : `${selectedJunction!.name.split(" (")[0]} · Transit Junction`}
+                    </span>
+                    <p className="font-mono text-mono-sm text-light-on-surface-variant">
+                      {isWarehouseSelected
+                        ? `${networkSeed.warehouse.latitude.toFixed(4)}°N, ${networkSeed.warehouse.longitude.toFixed(4)}°E · ${networkSeed.warehouse.id}`
+                        : `${selectedJunction!.latitude.toFixed(4)}°N, ${selectedJunction!.longitude.toFixed(4)}°E · ${selectedJunction!.id} · ${
+                            reachableNodeIds.has(selectedJunction!.id)
+                              ? "Reachable"
+                              : "Unreachable"
+                          }`}
+                    </p>
+                  </div>
+                  <StatusIndicator
+                    tone={
+                      isWarehouseSelected ||
+                      (selectedJunction &&
+                        reachableNodeIds.has(selectedJunction.id))
+                        ? "ok"
+                        : "danger"
+                    }
+                    label={isWarehouseSelected ? "Supply Hub" : "Junction"}
+                    compact
+                  />
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-1.5">
                 {requestDraft.communities.map((comm) => {
                   const selected = comm.id === activeCommunity.id;

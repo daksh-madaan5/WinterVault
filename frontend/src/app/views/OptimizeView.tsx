@@ -7,7 +7,7 @@ import { getPairedOptimizeRequestForPreset } from "@/services/mockFixtures";
 import { validateOptimizationRequestClient } from "@/services/validation";
 import { BrandMark } from "@/app/components/BrandMark";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
-import { ZanskarSchematicPreview } from "@/app/components/ZanskarSchematicPreview";
+import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
 
 export function OptimizeView() {
   const { state, actions } = useWorkspace();
@@ -484,12 +484,14 @@ export function OptimizeView() {
 
         <div className="flex-1 overflow-hidden rounded-canvas bg-light-surface-container-low shadow-sm">
           {networkSeed && (
-            <ZanskarSchematicPreview
+            <ZanskarTerrainMap
+              mode="optimize"
               seed={networkSeed}
               draft={solvedReq}
               selectedNodeId={state.selectedNodeId}
               selectedRoadId={state.selectedRoadId}
               activeFlows={plan.flows}
+              allocations={plan.allocations}
               contextScenarioId={solvedReq.scenarios[0]?.id ?? null}
               onSelectNode={actions.selectNode}
               onSelectRoad={actions.selectRoad}
