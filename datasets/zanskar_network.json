@@ -1,0 +1,329 @@
+{
+  "warehouse": {
+    "id": "WH_PADUM",
+    "name": "Padum Central Depot (Synthetic Operations)",
+    "latitude": 33.4691405,
+    "longitude": 76.8781759,
+    "geography_source": {
+      "kind": "historical",
+      "reference": "OpenStreetMap Nominatim node/245773925 (Padum, Zanskar); © OpenStreetMap contributors (ODbL 1.0)",
+      "as_of": "2026-12-17T00:00:00Z"
+    }
+  },
+  "junctions": [
+    {
+      "id": "JNC_RINAM",
+      "name": "Rinam Corridor Junction (Zangla Fork)",
+      "latitude": 33.5487897,
+      "longitude": 76.9873381,
+      "geography_source": {
+        "kind": "historical",
+        "reference": "OpenStreetMap node/5928725849 (Rinam hamlet on Zangla corridor); © OpenStreetMap contributors (ODbL 1.0); modeled as transit junction (unresolved Census join)",
+        "as_of": "2026-12-17T00:00:00Z"
+      }
+    }
+  ],
+  "communities": [
+    {
+      "id": "COM_KARSHA",
+      "name": "Karsha",
+      "latitude": 33.5314433,
+      "longitude": 76.9050168,
+      "population": 964,
+      "daily_demand_kg": 480.0,
+      "current_stock_kg": 2200.0,
+      "storage_capacity_kg": 18000.0,
+      "geography_source": {
+        "kind": "historical",
+        "reference": "OpenStreetMap way/397515762 & node/11679041661 (Karsha); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census of India 2011 PCA TV (Kargil 004, Zanskar 00015, MDDS 001079 'Karshah', TOT_P=964, No_HH=189); © ORGI Digital Library",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic representative planning defaults (0.5 kg/person/day benchmark approx., initial stock & storage capacity)",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_SANI",
+      "name": "Sani",
+      "latitude": 33.5085355,
+      "longitude": 76.8094126,
+      "population": 614,
+      "daily_demand_kg": 310.0,
+      "current_stock_kg": 1800.0,
+      "storage_capacity_kg": 12000.0,
+      "geography_source": {
+        "kind": "historical",
+        "reference": "OpenStreetMap Nominatim node/342118366 (Sani); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census of India 2011 PCA TV (Kargil 004, Zanskar 00015, MDDS 001073 'Seni', TOT_P=614, No_HH=99); © ORGI Digital Library",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic representative planning defaults (0.5 kg/person/day benchmark approx., initial stock & storage capacity)",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_STONGDE_KUMIK",
+      "name": "Stongde–Kumik (MDDS Tangday Kumi)",
+      "latitude": 33.5177873,
+      "longitude": 76.9734891,
+      "population": 914,
+      "daily_demand_kg": 455.0,
+      "current_stock_kg": 1900.0,
+      "storage_capacity_kg": 17000.0,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Derived anchor at OSM node/2071207351 (Stongde) representing MDDS compound unit with Kumik (node/3860512734); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census of India 2011 PCA TV (Kargil 004, Zanskar 00015, MDDS 001081 'Tangday Kumi', unsplit TOT_P=914, No_HH=138); © ORGI Digital Library",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic representative planning defaults (0.5 kg/person/day benchmark approx., initial stock & storage capacity)",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_UPTI_PIBITING",
+      "name": "Upti–Pibiting (MDDS Upti Pipiting)",
+      "latitude": 33.4897155,
+      "longitude": 76.88921,
+      "population": 941,
+      "daily_demand_kg": 470.0,
+      "current_stock_kg": 2500.0,
+      "storage_capacity_kg": 18000.0,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Derived anchor at OSM node/6660551945 (Upti) representing MDDS compound unit with Pibiting (node/5928726365); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census of India 2011 PCA TV (Kargil 004, Zanskar 00015, MDDS 001076 'Upti Pipiting', unsplit TOT_P=941, No_HH=168); © ORGI Digital Library",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic representative planning defaults (0.5 kg/person/day benchmark approx., initial stock & storage capacity)",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_ZANGLA",
+      "name": "Zangla",
+      "latitude": 33.6585872,
+      "longitude": 76.9914578,
+      "population": 954,
+      "daily_demand_kg": 475.0,
+      "current_stock_kg": 1400.0,
+      "storage_capacity_kg": 18000.0,
+      "geography_source": {
+        "kind": "historical",
+        "reference": "OpenStreetMap Nominatim node/3010032563 (Zangla); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census of India 2011 PCA TV (Kargil 004, Zanskar 00015, MDDS 001080 'Zangla', TOT_P=954, No_HH=182); © ORGI Digital Library",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic representative planning defaults (0.5 kg/person/day benchmark approx., initial stock & storage capacity)",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "roads": [
+    {
+      "id": "RD_PADUM_SANI",
+      "from_id": "WH_PADUM",
+      "to_id": "COM_SANI",
+      "distance_km": 9.0,
+      "dispatch_capacity_kg": 9000.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Simplified west corridor between OSM node/245773925 (Padum) and node/342118366 (Sani); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic road dispatch capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_PADUM_PIBITING",
+      "from_id": "WH_PADUM",
+      "to_id": "COM_UPTI_PIBITING",
+      "distance_km": 3.0,
+      "dispatch_capacity_kg": 20000.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Derived from OSM way/79357446 (Padum Pibiting Road, tertiary asphalt) to Upti-Pibiting; © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic road dispatch capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_UPTI_KARSHA",
+      "from_id": "COM_UPTI_PIBITING",
+      "to_id": "COM_KARSHA",
+      "distance_km": 6.5,
+      "dispatch_capacity_kg": 14000.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Simplified river-crossing corridor connecting Upti-Pibiting (node/6660551945) to Karsha (way/397515762); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic road dispatch capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_PADUM_STONGDE_HWY",
+      "from_id": "WH_PADUM",
+      "to_id": "COM_STONGDE_KUMIK",
+      "distance_km": 11.5,
+      "dispatch_capacity_kg": 21000.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Derived from OSM way/27306632 (Nimmu-Padum-Darcha Highway, trunk asphalt) to Stongde-Kumik; © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic road dispatch capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_STONGDE_RINAM",
+      "from_id": "COM_STONGDE_KUMIK",
+      "to_id": "JNC_RINAM",
+      "distance_km": 4.2,
+      "dispatch_capacity_kg": 10500.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Derived from OSM way/196826618 (Nimmu-Padum-Darcha Highway, trunk asphalt) between Stongde and Rinam; © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic gorge bottleneck capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_RINAM_ZANGLA_PRIMARY",
+      "from_id": "JNC_RINAM",
+      "to_id": "COM_ZANGLA",
+      "distance_km": 13.0,
+      "dispatch_capacity_kg": 8500.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "derived",
+        "reference": "Derived from OSM way/196826618 / east-bank corridor from Rinam (node/5928725849) to Zangla (node/3010032563); © OpenStreetMap contributors (ODbL 1.0)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic primary Zangla trunk capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_RINAM_ZANGLA_BYPASS",
+      "from_id": "JNC_RINAM",
+      "to_id": "COM_ZANGLA",
+      "distance_km": 17.5,
+      "dispatch_capacity_kg": 6000.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic parallel gravel bypass edge modeled after OSM zangla_corridor unclassified gravel tracks (e.g. way/365666874)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic bypass capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_KARSHA_ZANGLA_WEST",
+      "from_id": "COM_KARSHA",
+      "to_id": "COM_ZANGLA",
+      "distance_km": 18.5,
+      "dispatch_capacity_kg": 5500.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "Simplified west-bank alternate corridor from Karsha toward Zangla via Pishu area (OSM node/1426313792)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic alternate route capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_SANI_KARSHA_WINTER",
+      "from_id": "COM_SANI",
+      "to_id": "COM_KARSHA",
+      "distance_km": 10.5,
+      "dispatch_capacity_kg": 4000.0,
+      "dispatch_open": false,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic seasonal lateral connector between Sani and Karsha (modeled closed pre-dispatch)",
+        "as_of": "2026-12-17T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "Synthetic pre-dispatch closed road (snowdrift assumption)",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "defaults": {
+    "available_stock_kg": 42000.0,
+    "dispatch_capacity_kg": 38000.0,
+    "dispatch_window_days": 4,
+    "planning_horizon_days": 45,
+    "minimum_coverage_target": 0.6,
+    "warehouse_operational_source": {
+      "kind": "synthetic",
+      "reference": "Synthetic Padum depot grain stock (42000 kg) and 4-day dispatch fleet capacity (38000 kg)",
+      "as_of": "2026-12-17T12:00:00Z"
+    }
+  }
+}

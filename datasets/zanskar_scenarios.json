@@ -1,0 +1,72 @@
+[
+  {
+    "id": "SCN_MODERATE_FREEZE",
+    "label": "Moderate early-winter isolation (15–22 days)",
+    "weight": 0.5,
+    "isolation_days_by_community": {
+      "COM_KARSHA": 18,
+      "COM_SANI": 16,
+      "COM_STONGDE_KUMIK": 18,
+      "COM_UPTI_PIBITING": 15,
+      "COM_ZANGLA": 22
+    },
+    "post_dispatch_closed_road_ids": [
+      "RD_SANI_KARSHA_WINTER",
+      "RD_RINAM_ZANGLA_BYPASS"
+    ],
+    "source": {
+      "kind": "synthetic",
+      "reference": "Synthetic planning scenario template (moderate winter pass closure; contextual closures only)",
+      "as_of": "2026-12-17T12:00:00Z"
+    }
+  },
+  {
+    "id": "SCN_EXTENDED_BLOCKADE",
+    "label": "Extended pass closure (24–32 days)",
+    "weight": 0.35,
+    "isolation_days_by_community": {
+      "COM_KARSHA": 28,
+      "COM_SANI": 25,
+      "COM_STONGDE_KUMIK": 28,
+      "COM_UPTI_PIBITING": 24,
+      "COM_ZANGLA": 32
+    },
+    "post_dispatch_closed_road_ids": [
+      "RD_SANI_KARSHA_WINTER",
+      "RD_RINAM_ZANGLA_PRIMARY",
+      "RD_RINAM_ZANGLA_BYPASS",
+      "RD_KARSHA_ZANGLA_WEST"
+    ],
+    "source": {
+      "kind": "synthetic",
+      "reference": "Synthetic planning scenario template (extended isolation; contextual closures only)",
+      "as_of": "2026-12-17T12:00:00Z"
+    }
+  },
+  {
+    "id": "SCN_SEVERE_GORGE_CUTOFF",
+    "label": "Severe gorge & valley cutoff (28–40 days)",
+    "weight": 0.15,
+    "isolation_days_by_community": {
+      "COM_KARSHA": 34,
+      "COM_SANI": 30,
+      "COM_STONGDE_KUMIK": 35,
+      "COM_UPTI_PIBITING": 28,
+      "COM_ZANGLA": 40
+    },
+    "post_dispatch_closed_road_ids": [
+      "RD_PADUM_SANI",
+      "RD_UPTI_KARSHA",
+      "RD_SANI_KARSHA_WINTER",
+      "RD_STONGDE_RINAM",
+      "RD_RINAM_ZANGLA_PRIMARY",
+      "RD_RINAM_ZANGLA_BYPASS",
+      "RD_KARSHA_ZANGLA_WEST"
+    ],
+    "source": {
+      "kind": "synthetic",
+      "reference": "Synthetic planning scenario template (severe isolation; contextual closures only)",
+      "as_of": "2026-12-17T12:00:00Z"
+    }
+  }
+]
