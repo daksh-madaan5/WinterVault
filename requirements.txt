@@ -1,0 +1,20 @@
+# WinterVault unified root Python dependencies (WP12-A)
+# Reconciles contracts/requirements.txt and tools/link/requirements-python-foundation.txt
+# using the exact package versions verified on Python 3.12.10 (.venv).
+#
+# Coordination note for WP07 (backend/) and WP11 (infrastructure/Dockerfile):
+# - Runtime core pins (also declared in pyproject.toml [project.dependencies]):
+#     jsonschema, networkx, numpy, pydantic, rfc3339-validator, scipy
+# - Test runner pin (also declared in pyproject.toml [project.optional-dependencies].dev):
+#     pytest
+# - AWS SDK (boto3/botocore) is owned by WP07/WP11 and intentionally omitted here
+#   until WP01 verifies linux/amd64 Lambda Python 3.12 container pins; tools/engine/
+#   and tools/data/ have zero boto3 imports.
+
+jsonschema==4.26.0
+networkx==3.7
+numpy==2.5.5
+pydantic==2.14.4
+rfc3339-validator==0.1.4
+scipy==1.18.1
+pytest==9.2.0
