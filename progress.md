@@ -1,5 +1,5 @@
 # WinterVault — Execution journal
-Status: Blueprint 0.1 frozen & approved (2026-12-17); Phase L partially verified (Open-Meteo, Census PCA 2011, OSM Zanskar, Python 3.12 scientific foundation, and cross-language JSON Schema `0.1` compatibility PASS; Docker, SAM CLI, and AWS auth BLOCKED/NOT RUN); Dependency-aware gates active (`PROC-001`: `WP03` AUTHORIZED for Daksh; AWS deployment LOCKED).
+Status: Blueprint 0.1 frozen & approved (2026-12-17); Phase L partially verified (Open-Meteo, Census PCA 2011, OSM Zanskar, Python 3.12 scientific foundation, and cross-language JSON Schema `0.1` compatibility PASS; Docker, SAM CLI, and AWS auth BLOCKED/NOT RUN); Dependency-aware gates & final team allocation active (`PROC-001`, `PROC-002`: `WP03` verified on `feature/wp03-contracts` pending `main` merge; 4-engineer parallel queue active; AWS deployment LOCKED).
 
 ## 2026-12-17 — Phase L: Connectivity & Environment Verification (Partial)
 - **Goal and gate:** Phase L (`WP01` / `WP02` Link handshakes only; Architect gate remains LOCKED).
@@ -48,8 +48,15 @@ Status: Blueprint 0.1 frozen & approved (2026-12-17); Phase L partially verified
 - **Goal and gate:** Replaced the global Architect implementation gate with package-specific readiness gates (`management/DECISIONS.md` `PROC-001`); authorized `WP03` immediately and assigned it to Daksh based on completed Blueprint `0.1` approval, Python scientific verification (`management/link/PYTHON_FOUNDATION.md`), and cross-language JSON Schema `0.1` verification (`management/link/CONTRACT_COMPATIBILITY.md`).
 - **Remaining blockers:** Docker Desktop (`linux/amd64`), AWS CLI v2, AWS SAM CLI, and owner-authorized AWS profile/region/budget checks remain pending in `WP01` before unlocking `WP11` (AWS deployment) and cloud-dependent verification.
 
+## 2026-12-17 — Process Amendment PROC-002: Final Team Allocation & Parallel Execution (Documentation-only)
+- **Goal and gate:** Recorded `PROC-002` in `management/DECISIONS.md`, created `management/TEAM_EXECUTION_PLAN.md`, and updated `management/WORK_PACKAGES.md`, `management/INTEGRATION_PLAN.md`, and `task_plan.md` with final ownership across Daksh (`WP03`, `WP04`, `WP02`, `WP12-A`), Aryan (`WP06-A`, `WP05`, `WP06-B`, `WP12-B`), Srinivash (`WP01`, `WP07`, `WP11`, `WP12-C`), and Pankaj (`WP10`, `WP08`, `WP09`, `WP12-D`, `WP14`), with `WP13` deferred.
+- **Observed `WP03` & git verification:** Checked Git state (`main` at `7f62e37`; `feature/wp03-contracts` at `58ec58b` — **not yet merged into `main`**). Verified on `feature/wp03-contracts` (`58ec58b`): `.\.venv\Scripts\python.exe -m pytest -q tests/unit/test_validation.py` (`87 passed in 0.39s`) and `.\.venv\Scripts\python.exe contracts\scripts\generate_schema.py --check` (exit `0`, matches `GEMINI.md`); TS/Ajv `35/35` verification previously recorded in `management/handoffs/WP03.md`. No other implementation packages are complete.
+- **Remaining blockers:** (1) Merge `feature/wp03-contracts` (`58ec58b`) into `main` so `WP04`, `WP06-A`, `WP07` local mocks, and `WP10` branch cleanly from `main`; (2) `WP01` Docker Desktop (`linux/amd64`), AWS CLI v2, AWS SAM CLI, and separate account-owner authorization before `WP11` and `WP12-C` live cloud smoke.
+
 ## Next action
-Daksh may begin `WP03` (`contracts/`, `tools/engine/validation.py`, `tests/unit/test_validation.py`). In parallel, complete remaining `WP01` local/cloud prerequisites (`Docker Desktop`, `AWS CLI v2`, `AWS SAM CLI`, owner-approved AWS profile/region + `$5/$10` budget alerts) before unlocking `WP11` and cloud-dependent verification.
+1. **Immediate Git step:** Merge `feature/wp03-contracts` (`58ec58b`) into `main` (and integrate `docs/team-allocation`).
+2. **Start immediately (no `WP03` merge wait):** Srinivash begins `WP01` (`link/aws-foundation`); if blocked on account auth/installs/downloads, switch to locally mocked `WP07` once `WP03` is on `main`.
+3. **Start immediately after `WP03` merges to `main`:** Daksh starts `WP04` (`feature/wp04-graph`), Aryan starts `WP06-A` (`feature/wp06a-evaluator`), Srinivash prepares/starts locally mocked `WP07` (`feature/wp07-backend`), and Pankaj starts `WP10` (`feature/wp10-frontend-shell`).
 
 ## Append-only entry template
 ### YYYY-MM-DD HH:mm IST — WP-ID / engineer

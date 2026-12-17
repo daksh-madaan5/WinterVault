@@ -1,5 +1,5 @@
 # WinterVault — Master task plan
-Updated: 2026-12-17 | Blueprint approval: APPROVED (v0.1, 2026-12-17) | Phase L: IN PROGRESS (Data, Python & Contract Schema PASS; AWS/Docker/SAM PENDING) | Architect gate: DEPENDENCY-AWARE (PROC-001: WP03 AUTHORIZED — Daksh; AWS deployment LOCKED)
+Updated: 2026-12-17 | Blueprint approval: APPROVED (v0.1, 2026-12-17) | Phase L: IN PROGRESS (Data, Python & Contract Schema PASS; AWS/Docker/SAM PENDING — Srinivash) | Architect gate: DEPENDENCY-AWARE (`PROC-001` & `PROC-002` ACTIVE: `WP03` tests verified on `feature/wp03-contracts`, pending merge to `main`; 4-engineer parallel execution authorized; AWS deployment LOCKED)
 
 ## Discovery (approved 2026-12-17 under reduced P0 scope)
 | Question | Approved answer | Status |
@@ -15,10 +15,10 @@ Updated: 2026-12-17 | Blueprint approval: APPROVED (v0.1, 2026-12-17) | Phase L:
 - `GEMINI.md` payload version approved: `0.1` (2026-12-17, with `ADR 011` Option 1 `warehouse_operational_source`)
 - Blueprint/SOPs approved: `Blueprint 0.1` (2026-12-17, ADRs `001`–`013` accepted with `ADR 011` Option 1, `ADR 012` Amended Option 3, `ADR 013` Option 2, and 9 targeted corrections)
 - Explicit permission to unlock Phase L: **AUTHORIZED (IN PROGRESS — Partial Link checks complete 2026-12-17; Open-Meteo, Census PCA 2011, OSM Zanskar, Python scientific foundation, and cross-language JSON Schema `0.1` compatibility PASS; Docker, SAM CLI, and AWS auth BLOCKED/NOT RUN; see `management/LINK_REPORT.md`, `management/link/PYTHON_FOUNDATION.md`, and `management/link/CONTRACT_COMPATIBILITY.md`)** (AWS resource creation and paid smoke deployment require separate account-owner confirmation)
-- Architect / implementation gate (**Process Amendment `PROC-001`, approved 2026-12-17**): Global Architect gate replaced by **package-specific readiness gates** (`management/DECISIONS.md` `PROC-001`, `management/WORK_PACKAGES.md`). Blueprint `0.1`, all accepted business logic, mathematical policies, schema contracts (`GEMINI.md` `0.1`), and AWS architecture remain preserved.
-  - **`WP03` — AUTHORIZED immediately (assigned to Daksh):** Blueprint `0.1` approval, Python scientific verification, and cross-language JSON Schema `0.1` verification are complete.
-  - **Other local implementation packages (`WP02`, `WP04`–`WP10`):** May begin when their actual package dependencies, frozen interfaces, and relevant Link prerequisites are satisfied (no engineer should wait for an unrelated work package; mock-based frontend and backend development does not require live AWS connectivity; routine in-contract decisions require no additional approval).
-  - **AWS deployment (`WP11`) & cloud-dependent verification (`WP12` live AWS smoke):** Remain **LOCKED** until their specific AWS/Docker/SAM Link checks (`WP01`) pass and account-owner authorization is obtained. No engineer may mark unperformed checks as passed.
+- Architect / implementation gate (**Process Amendments `PROC-001` & `PROC-002`, approved 2026-12-17**): Global Architect gate replaced by **package-specific readiness gates** (`management/DECISIONS.md` `PROC-001`, `PROC-002`, `management/WORK_PACKAGES.md`, `management/TEAM_EXECUTION_PLAN.md`). Blueprint `0.1`, all accepted business logic, mathematical policies, schema contracts (`GEMINI.md` `0.1`), and AWS architecture remain preserved.
+  - **`WP03` (Daksh):** Implemented and unit/schema/TS-verified on `feature/wp03-contracts` (`58ec58b`), pending merge into `main`.
+  - **Team allocation (`PROC-002`):** Daksh (`WP03`, `WP04`, `WP02`, `WP12-A`), Aryan (`WP06-A`, `WP05`, `WP06-B`, `WP12-B`), Srinivash (`WP01`, `WP07`, `WP11`, `WP12-C`), and Pankaj (`WP10`, `WP08`, `WP09`, `WP12-D`, `WP14`); `WP13` deferred. Local packages begin as soon as their start dependencies / frozen interfaces are satisfied (no engineer waits for unrelated work or live AWS connectivity; routine in-contract decisions require no extra approval).
+  - **AWS deployment (`WP11`) & cloud-dependent verification (`WP12-C` live AWS smoke):** Remain **LOCKED** until `WP01` AWS/Docker/SAM Link checks pass and explicit account-owner authorization is obtained (AWS account ownership is separate from package ownership). No engineer may mark unperformed checks as passed.
 
 ## Phases and exit gates
 - [x] Protocol 0: initialize memory and constitution; prepare draft documents.
@@ -28,11 +28,11 @@ Updated: 2026-12-17 | Blueprint approval: APPROVED (v0.1, 2026-12-17) | Phase L:
 - [ ] S: scenario UX, map provenance, error/stale/race states, comparison charts, CSV export, accessibility and browser tests.
 - [ ] T: deployed demo, observability, rollback and cleanup plan, submission proof.
 
-## Suggested milestone targets (IST, not guaranteed)
-- Dec 17: Blueprint approval, connectivity proof, frozen schemas and initial fixture.
-- Dec 18: working solver and integrated cloud MVP; prioritize this over visual polish.
-- Dec 19: finish P0, benchmark, regression tests, freeze demo scenario and record assets.
-- Dec 20: video, signed-out verification, writeup and submission by internal target 21:00 IST. Official cutoff midnight at end of Dec 20; verify portal.
+## Internal milestone targets (IST, not guaranteed)
+- Dec 17: Integrate `WP03` into `main`; all four engineers actively developing (`WP04`, `WP06-A`, `WP01`/`WP07` local mocks, `WP10`); prioritize graph and frontend interfaces; start AWS Link checks and mocked local backend work.
+- Dec 18: Target working graph, optimizer, evaluator, baselines, prepared Zanskar seed, local API, and connected frontend; target AWS MVP deployment subject to `WP01` prerequisites and account-owner approval.
+- Dec 19: Complete P0 functionality, integrate and benchmark, resolve regression issues, freeze demo scenario and release candidate, and free Pankaj from coding responsibilities (redistributing any unfinished coding beforehand).
+- Dec 20: Video (`< 3 min`), writeup, signed-out verification, and submission by internal target 21:00 IST (other engineers handle only release-blocking issues). Official cutoff midnight at end of Dec 20; verify portal.
 
 ## Scope protection
-One representative Zanskar region, one warehouse, one commodity, up to 12 communities; no real dispatch, no calibrated closure prediction, no integer vehicle routing, no auth requirement, no mandatory AI; DynamoDB/EventBridge/SQS/Claude/Bedrock deferred. Work packages follow package-specific readiness gates and assignments in `management/WORK_PACKAGES.md` (`WP03` authorized and assigned to Daksh; remaining packages assigned as their readiness gates open).
+One representative Zanskar region, one warehouse, one commodity, up to 12 communities; no real dispatch, no calibrated closure prediction, no integer vehicle routing, no auth requirement, no mandatory AI; DynamoDB/EventBridge/SQS/Claude/Bedrock deferred (`WP13`). Work packages follow package-specific readiness gates and final `PROC-002` ownership in `management/WORK_PACKAGES.md` and `management/TEAM_EXECUTION_PLAN.md`.
