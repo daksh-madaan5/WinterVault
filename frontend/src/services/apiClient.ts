@@ -37,7 +37,7 @@ import {
   MAX_TRANSIENT_RETRIES,
   RETRY_BACKOFF_MS,
 } from "./config";
-import { dispatchDevMockRequest } from "./mockFixtures";
+import { dispatchDevMockRequest, getMockPreset } from "./mockFixtures";
 
 export interface ApiCallResult<T> {
   data: T;
@@ -272,6 +272,8 @@ export class WinterVaultApiClient {
     }
 
     const maxAttempts = 1 + MAX_TRANSIENT_RETRIES;
+    // Capture mock preset synchronously at request start before any awaits
+    const capturedMockPreset = this.useMock ? getMockPreset() : undefined;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       if (this.useMock) {
@@ -279,7 +281,8 @@ export class WinterVaultApiClient {
           method,
           path,
           payload,
-          options?.signal
+          options?.signal,
+          capturedMockPreset
         );
         return this.unwrapEnvelope<T>(mockResult.status, mockResult.body);
       }

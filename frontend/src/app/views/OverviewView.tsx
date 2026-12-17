@@ -17,6 +17,7 @@ export function OverviewView() {
     requestDraft,
     weather,
     activeResult,
+    activeResultConsistency,
     isResultStale,
     selectedNodeId,
     selectedRoadId,
@@ -32,12 +33,13 @@ export function OverviewView() {
       activeResult &&
       activeResult.status === "optimal" &&
       activeResult.plan &&
+      activeResultConsistency?.compatible === true &&
       !isResultStale
     ) {
       return activeResult.plan.flows;
     }
     return [];
-  }, [activeResult, isResultStale]);
+  }, [activeResult, activeResultConsistency, isResultStale]);
 
   if (pendingAction === "loading_seed" && !networkSeed) {
     return (

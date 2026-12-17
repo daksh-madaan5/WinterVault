@@ -56,6 +56,15 @@ describe("Client-side deterministic CSV export (FRONTEND_SPEC.md)", () => {
 
     expect(
       canExportPlanCsv({
+        activeResult: opt,
+        lastSolvedRequest: req,
+        isResultStale: false,
+        isResultConsistent: false,
+      })
+    ).toBe(false);
+
+    expect(
+      canExportPlanCsv({
         activeResult: null,
         lastSolvedRequest: req,
         isResultStale: false,

@@ -54,7 +54,7 @@ export function ZanskarSchematicPreview({
       },
       ...seed.junctions.map((j) => ({
         id: j.id,
-        name: "Rinam Junction",
+        name: j.name.split(" (")[0],
         role: "junction" as const,
         latitude: j.latitude,
         longitude: j.longitude,

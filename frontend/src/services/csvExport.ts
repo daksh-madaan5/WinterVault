@@ -43,14 +43,21 @@ export function canExportPlanCsv(params: {
   activeResult: OptimizationResult | null;
   lastSolvedRequest: OptimizationRequest | null;
   isResultStale: boolean;
+  isResultConsistent?: boolean;
 }): boolean {
-  const { activeResult, lastSolvedRequest, isResultStale } = params;
+  const {
+    activeResult,
+    lastSolvedRequest,
+    isResultStale,
+    isResultConsistent = true,
+  } = params;
   return (
     activeResult !== null &&
     activeResult.status === "optimal" &&
     activeResult.plan !== null &&
     lastSolvedRequest !== null &&
-    !isResultStale
+    !isResultStale &&
+    isResultConsistent
   );
 }
 

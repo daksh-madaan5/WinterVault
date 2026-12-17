@@ -13,7 +13,11 @@ import {
 import { useWorkspace } from "@/app/state/WorkspaceContext";
 import type { WorkspaceTab } from "@/app/state/workspaceTypes";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
-import { MOCK_PRESET_OPTIONS, type MockPreset } from "@/services/mockFixtures";
+import {
+  getPairedOptimizeRequestForPreset,
+  MOCK_PRESET_OPTIONS,
+  type MockPreset,
+} from "@/services/mockFixtures";
 import { BrandMark } from "@/app/components/BrandMark";
 import { AlertBanner } from "@/app/components/AlertBanner";
 
@@ -71,6 +75,8 @@ export function AppShell({ children }: AppShellProps) {
     requestDraft,
     weather,
     activeResult,
+    activeResultConsistency,
+    activeFixtureLabel,
     isResultStale,
     pendingAction,
     errorState,
@@ -78,6 +84,11 @@ export function AppShell({ children }: AppShellProps) {
     errorRetryable,
     statusAnnouncement,
   } = state;
+
+  const isResultConsistent = activeResultConsistency?.compatible === true;
+  const canLoadMatchedPreset =
+    actions.isMockMode &&
+    getPairedOptimizeRequestForPreset(actions.mockPreset) !== null;
 
   // Keep browser tab title synchronized with active workspace view
   useEffect(() => {
@@ -155,12 +166,16 @@ export function AppShell({ children }: AppShellProps) {
                 {showResultDot && (
                   <span
                     className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${
-                      isResultStale
+                      !isResultConsistent || isResultStale
                         ? "bg-[#7C2D12] text-[#FED7AA]"
                         : "bg-[#14532D] text-[#BBF7D0]"
                     }`}
                   >
-                    {isResultStale ? "Stale" : "Ready"}
+                    {!isResultConsistent
+                      ? "Mismatch"
+                      : isResultStale
+                        ? "Stale"
+                        : "Ready"}
                   </span>
                 )}
               </button>
@@ -322,14 +337,14 @@ export function AppShell({ children }: AppShellProps) {
 
         {/* Desktop Sticky Context Strip */}
         <header className="sticky top-0 z-10 hidden h-14 items-center justify-between gap-4 border-b border-line bg-surface/95 px-6 backdrop-blur-sm lg:flex">
-          <div className="flex items-center gap-3 text-compact text-ink-secondary">
-            <span className="font-semibold text-ink">
+          <div className="flex min-w-0 items-center gap-3 text-compact text-ink-secondary">
+            <span className="truncate font-semibold text-ink">
               {networkSeed?.warehouse.name ?? "Zanskar Seed"}
             </span>
-            <span aria-hidden="true" className="text-line-strong">
+            <span aria-hidden="true" className="shrink-0 text-line-strong">
               /
             </span>
-            <span className="tabular-nums">
+            <span className="shrink-0 whitespace-nowrap tabular-nums">
               {requestDraft
                 ? `${requestDraft.communities.length} communities · ${requestDraft.roads.length} roads · ${requestDraft.scenarios.length} scenarios`
                 : "Initializing workspace"}
@@ -338,10 +353,10 @@ export function AppShell({ children }: AppShellProps) {
 
           {/* Development-only fixture selector (compiled out in production) */}
           {actions.isMockMode && !import.meta.env.PROD && (
-            <div className="flex items-center gap-2 text-compact">
+            <div className="flex shrink-0 items-center gap-2 text-compact">
               <label
                 htmlFor="dev-mock-preset"
-                className="font-medium text-ink-secondary"
+                className="whitespace-nowrap font-medium text-ink-secondary"
               >
                 Mock fixture
               </label>
@@ -359,6 +374,24 @@ export function AppShell({ children }: AppShellProps) {
                   </option>
                 ))}
               </select>
+              {canLoadMatchedPreset && (
+                <button
+                  type="button"
+                  onClick={() => actions.loadMatchedFixtureDraft()}
+                  className="wv-transition min-h-[34px] whitespace-nowrap rounded border border-line-strong bg-surface px-2.5 py-1 text-compact font-medium text-ink hover:bg-surface-subtle"
+                >
+                  Load paired draft
+                </button>
+              )}
+              {activeFixtureLabel !== null && (
+                <button
+                  type="button"
+                  onClick={() => void actions.reloadSeedAndWeather()}
+                  className="wv-transition min-h-[34px] whitespace-nowrap rounded border border-line-strong bg-surface px-2.5 py-1 text-compact font-medium text-ink hover:bg-surface-subtle"
+                >
+                  Zanskar seed
+                </button>
+              )}
             </div>
           )}
         </header>
@@ -369,9 +402,13 @@ export function AppShell({ children }: AppShellProps) {
           {actions.isMockMode && !import.meta.env.PROD && (
             <AlertBanner
               variant="info"
-              title="Development mock mode active"
+              title={
+                activeFixtureLabel
+                  ? `Development mock mode — ${activeFixtureLabel}`
+                  : "Development mock mode active"
+              }
               action={
-                <div className="flex items-center gap-2 lg:hidden">
+                <div className="flex flex-wrap items-center gap-2 lg:hidden">
                   <label
                     htmlFor="dev-mock-preset-mobile"
                     className="visually-hidden"
@@ -394,19 +431,29 @@ export function AppShell({ children }: AppShellProps) {
                       </option>
                     ))}
                   </select>
+                  {canLoadMatchedPreset && (
+                    <button
+                      type="button"
+                      onClick={() => actions.loadMatchedFixtureDraft()}
+                      className="min-h-[34px] rounded border border-current/30 bg-white px-2.5 py-1 text-compact font-medium text-ink"
+                    >
+                      Load paired draft
+                    </button>
+                  )}
                 </div>
               }
             >
-              Seed and scenario templates come from{" "}
-              <code>datasets/zanskar_*.json</code>. Solver responses return
-              static contract fixtures from <code>contracts/fixtures/</code>{" "}
-              rather than re-solving edited inputs. Production builds forcibly
-              disable mock mode.
+              Static contract fixtures from <code>contracts/fixtures/</code>{" "}
+              only represent verified results when submitted with their exact
+              paired request. Solving the 5-community Zanskar seed or edited
+              inputs in mock mode is flagged as an illustrative preview with
+              verified plan export locked. Production builds forcibly disable
+              mock mode.
             </AlertBanner>
           )}
 
           {/* Global Stale Result Caution Banner (FRONTEND_SPEC.md invariant) */}
-          {isResultStale && (
+          {isResultStale && isResultConsistent && (
             <AlertBanner
               variant="warn"
               title="Inputs changed since last solve — results are stale"

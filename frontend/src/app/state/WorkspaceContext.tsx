@@ -25,10 +25,19 @@ import {
   WinterVaultApiError,
 } from "@/services/apiClient";
 import {
+  buildNetworkSeedFromFixtureRequest,
   getMockPreset,
+  getPairedOptimizeRequestForPreset,
+  getPairedSimulateFixture,
+  resolvePairedRequestForMockResult,
   setMockPreset,
   type MockPreset,
 } from "@/services/mockFixtures";
+import {
+  checkOptimizationResultConsistency,
+  checkSimulatedPlanConsistency,
+  type ResultConsistencyReport,
+} from "@/services/resultConsistency";
 import type {
   WorkspaceContextValue,
   WorkspaceState,
@@ -55,6 +64,10 @@ const initialState: WorkspaceState = {
   isResultStale: false,
   pendingAction: "idle",
   errorState: null,
+  activeResultConsistency: null,
+  simulatedOperatorConsistency: null,
+  lastSimulatedAllocations: null,
+  activeFixtureLabel: null,
   scenarioTemplates: [],
   health: null,
   errorRequestId: null,
@@ -80,6 +93,12 @@ type Action =
       health: HealthResponse | null;
     }
   | {
+      type: "LOAD_FIXTURE_DRAFT";
+      seed: NetworkSeed;
+      request: OptimizationRequest;
+      label: string;
+    }
+  | {
       type: "LOAD_SEED_ERROR";
       error: ApiError;
       requestId: string | null;
@@ -101,6 +120,7 @@ type Action =
       seq: number;
       snapshot: OptimizationRequest;
       result: OptimizationResult;
+      consistency: ResultConsistencyReport;
       requestId: string;
     }
   | {
@@ -119,7 +139,9 @@ type Action =
       type: "SIMULATE_SUCCESS";
       seq: number;
       snapshot: OptimizationRequest;
+      allocations: Allocation[];
       plan: Plan;
+      consistency: ResultConsistencyReport;
       requestId: string;
     }
   | {
@@ -137,7 +159,11 @@ function computeStale(
   requestDraft: OptimizationRequest | null,
   lastSolvedRequest: OptimizationRequest | null
 ): boolean {
-  if (activeResult === null || lastSolvedRequest === null || requestDraft === null) {
+  if (
+    activeResult === null ||
+    lastSolvedRequest === null ||
+    requestDraft === null
+  ) {
     return false;
   }
   return !areRequestsEqual(requestDraft, lastSolvedRequest);
@@ -161,7 +187,8 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
-        statusAnnouncement: "Loading Zanskar network seed and planning templates.",
+        statusAnnouncement:
+          "Loading Zanskar network seed and planning templates.",
       };
 
     case "LOAD_SEED_SUCCESS": {
@@ -177,6 +204,7 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         weather: action.weather,
         health: action.health,
         requestDraft: nextDraft,
+        activeFixtureLabel: null,
         selectedNodeId: action.seed.warehouse.id,
         selectedRoadId: null,
         pendingAction: "idle",
@@ -192,6 +220,27 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
       };
     }
 
+    case "LOAD_FIXTURE_DRAFT": {
+      return {
+        ...state,
+        networkSeed: action.seed,
+        scenarioTemplates: structuredClone(action.request.scenarios),
+        requestDraft: structuredClone(action.request),
+        activeFixtureLabel: action.label,
+        selectedNodeId: action.seed.warehouse.id,
+        selectedRoadId: null,
+        errorState: null,
+        errorRequestId: null,
+        errorRetryable: false,
+        isResultStale: computeStale(
+          state.activeResult,
+          action.request,
+          state.lastSolvedRequest
+        ),
+        statusAnnouncement: `Loaded paired WP03 fixture draft: ${action.label}.`,
+      };
+    }
+
     case "LOAD_SEED_ERROR":
       return {
         ...state,
@@ -203,12 +252,15 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
       };
 
     case "WEATHER_UPDATED": {
-      const nextDraft = state.requestDraft
-        ? {
-            ...state.requestDraft,
-            weather_snapshot_id: action.weather.id,
-          }
-        : null;
+      // Preserve exact paired fixture request when a WP03 fixture pair is loaded
+      // (avoid mutating weather_snapshot_id on a paired fixture draft automatically).
+      const nextDraft =
+        state.requestDraft && state.activeFixtureLabel === null
+          ? {
+              ...state.requestDraft,
+              weather_snapshot_id: action.weather.id,
+            }
+          : state.requestDraft;
       return {
         ...state,
         weather: action.weather,
@@ -263,7 +315,7 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
-        statusAnnouncement: "Scenario draft reset to Zanskar seed defaults.",
+        statusAnnouncement: "Scenario draft reset to active seed defaults.",
       };
     }
 
@@ -280,7 +332,6 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
       };
 
     case "OPTIMIZE_SUCCESS": {
-      // Discard superseded responses immediately (FRONTEND_SPEC.md race guard)
       if (action.seq !== state.activeOptimizeSeq) {
         return state;
       }
@@ -289,9 +340,18 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         state.requestDraft,
         action.snapshot
       );
+      let announcement = `Optimization completed with status: ${action.result.status}.`;
+      if (!action.consistency.compatible) {
+        announcement =
+          "Illustrative mock fixture preview received; it does not match the submitted request and cannot be exported.";
+      } else if (staleNow) {
+        announcement = `Optimization finished (${action.result.status}), but inputs changed during the solve; results are stale.`;
+      }
+
       return {
         ...state,
         activeResult: action.result,
+        activeResultConsistency: action.consistency,
         lastSolvedRequest: action.snapshot,
         lastSolvedSha256: action.result.input_sha256,
         inFlightOptimizeSnapshot: null,
@@ -301,9 +361,7 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
-        statusAnnouncement: staleNow
-          ? `Optimization finished (${action.result.status}), but inputs changed during the solve; results are stale.`
-          : `Optimization completed with status: ${action.result.status}.`,
+        statusAnnouncement: announcement,
       };
     }
 
@@ -341,14 +399,18 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
       return {
         ...state,
         simulatedOperatorPlan: action.plan,
+        simulatedOperatorConsistency: action.consistency,
         lastSimulatedRequest: action.snapshot,
+        lastSimulatedAllocations: action.allocations,
         inFlightSimulateSnapshot: null,
         pendingAction: "idle",
         lastSimulateRequestId: action.requestId,
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
-        statusAnnouncement: "Operator allocation preview completed.",
+        statusAnnouncement: action.consistency.compatible
+          ? "Operator allocation preview completed."
+          : "Illustrative operator simulation fixture received; input does not match the static fixture pair.",
       };
     }
 
@@ -521,7 +583,6 @@ export function WorkspaceProvider({
     if (!current.requestDraft) {
       return;
     }
-    // Prevent duplicate manual submissions while optimizing
     if (current.pendingAction === "optimizing") {
       return;
     }
@@ -541,11 +602,23 @@ export function WorkspaceProvider({
       if (nextSeq !== optimizeSeqRef.current) {
         return;
       }
+
+      const pairedFixtureRequest = isMockMode
+        ? resolvePairedRequestForMockResult(res.data)
+        : null;
+      const consistency = checkOptimizationResultConsistency({
+        result: res.data,
+        submittedRequest: submittedSnapshot,
+        isMockMode,
+        pairedFixtureRequest,
+      });
+
       dispatch({
         type: "OPTIMIZE_SUCCESS",
         seq: nextSeq,
         snapshot: submittedSnapshot,
         result: res.data,
+        consistency,
         requestId: res.requestId,
       });
     } catch (err) {
@@ -561,19 +634,23 @@ export function WorkspaceProvider({
         retryable,
       });
     }
-  }, [apiClient]);
+  }, [apiClient, isMockMode]);
 
   const runSimulateOperator = useCallback(
-    async (allocations: Allocation[]) => {
+    async (
+      allocations: Allocation[],
+      requestOverride?: OptimizationRequest
+    ) => {
       const current = stateRef.current;
-      if (!current.requestDraft) {
+      const targetRequest = requestOverride ?? current.requestDraft;
+      if (!targetRequest) {
         return;
       }
       if (current.pendingAction === "simulating") {
         return;
       }
 
-      const submittedSnapshot = structuredClone(current.requestDraft);
+      const submittedSnapshot = structuredClone(targetRequest);
       const allocationsCopy = structuredClone(allocations);
       const nextSeq = simulateSeqRef.current + 1;
       simulateSeqRef.current = nextSeq;
@@ -592,11 +669,22 @@ export function WorkspaceProvider({
         if (nextSeq !== simulateSeqRef.current) {
           return;
         }
+
+        const consistency = checkSimulatedPlanConsistency({
+          plan: res.data,
+          submittedRequest: submittedSnapshot,
+          submittedAllocations: allocationsCopy,
+          isMockMode,
+          pairedSimulateFixture: isMockMode ? getPairedSimulateFixture() : null,
+        });
+
         dispatch({
           type: "SIMULATE_SUCCESS",
           seq: nextSeq,
           snapshot: submittedSnapshot,
+          allocations: allocationsCopy,
           plan: res.data,
+          consistency,
           requestId: res.requestId,
         });
       } catch (err) {
@@ -613,7 +701,7 @@ export function WorkspaceProvider({
         });
       }
     },
-    [apiClient]
+    [apiClient, isMockMode]
   );
 
   const changeMockPreset = useCallback(
@@ -631,6 +719,58 @@ export function WorkspaceProvider({
     },
     [isMockMode, refreshWeather]
   );
+
+  const loadMatchedFixtureDraft = useCallback(
+    (presetOverride?: MockPreset) => {
+      if (!isMockMode || import.meta.env.PROD) {
+        return;
+      }
+      const targetPreset = presetOverride ?? mockPreset;
+      const pairedReq = getPairedOptimizeRequestForPreset(targetPreset);
+      if (!pairedReq) {
+        return;
+      }
+      if (presetOverride && presetOverride !== mockPreset) {
+        setMockPreset(presetOverride);
+        setMockPresetState(presetOverride);
+      }
+      const seed = buildNetworkSeedFromFixtureRequest(
+        pairedReq,
+        `WP03 Fixture: ${targetPreset}`
+      );
+      dispatch({
+        type: "LOAD_FIXTURE_DRAFT",
+        seed,
+        request: pairedReq,
+        label: `WP03 fixture pair (${targetPreset})`,
+      });
+    },
+    [isMockMode, mockPreset]
+  );
+
+  const loadMatchedSimulateFixtureDraft = useCallback((): {
+    request: OptimizationRequest;
+    allocations: Allocation[];
+  } | null => {
+    if (!isMockMode || import.meta.env.PROD) {
+      return null;
+    }
+    const pairedSim = getPairedSimulateFixture();
+    const seed = buildNetworkSeedFromFixtureRequest(
+      pairedSim.request,
+      "WP03 Simulate Fixture"
+    );
+    dispatch({
+      type: "LOAD_FIXTURE_DRAFT",
+      seed,
+      request: pairedSim.request,
+      label: "WP03 simulate_request_valid.json pair",
+    });
+    return {
+      request: structuredClone(pairedSim.request),
+      allocations: structuredClone(pairedSim.allocations),
+    };
+  }, [isMockMode]);
 
   const value = useMemo<WorkspaceContextValue>(
     () => ({
@@ -650,6 +790,8 @@ export function WorkspaceProvider({
         isMockMode,
         mockPreset,
         changeMockPreset,
+        loadMatchedFixtureDraft,
+        loadMatchedSimulateFixtureDraft,
       },
     }),
     [
@@ -661,6 +803,8 @@ export function WorkspaceProvider({
       isMockMode,
       mockPreset,
       changeMockPreset,
+      loadMatchedFixtureDraft,
+      loadMatchedSimulateFixtureDraft,
     ]
   );
 

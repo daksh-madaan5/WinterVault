@@ -10,6 +10,7 @@ import type {
   WeatherResource,
 } from "@contracts/ts/index";
 import type { MockPreset } from "@/services/mockFixtures";
+import type { ResultConsistencyReport } from "@/services/resultConsistency";
 
 export type WorkspaceTab =
   | "overview"
@@ -46,6 +47,12 @@ export interface WorkspaceState {
   pendingAction: PendingAction;
   errorState: ApiError | null;
 
+  // Consistency & provenance verification (prevents mismatched fixtures from being treated as verified)
+  activeResultConsistency: ResultConsistencyReport | null;
+  simulatedOperatorConsistency: ResultConsistencyReport | null;
+  lastSimulatedAllocations: Allocation[] | null;
+  activeFixtureLabel: string | null;
+
   // Extended operational UI metadata owned by WP10 shell
   scenarioTemplates: Scenario[];
   health: HealthResponse | null;
@@ -70,12 +77,20 @@ export interface WorkspaceActions {
   ) => void;
   resetDraftToSeed: () => void;
   runOptimize: () => Promise<void>;
-  runSimulateOperator: (allocations: Allocation[]) => Promise<void>;
+  runSimulateOperator: (
+    allocations: Allocation[],
+    requestOverride?: OptimizationRequest
+  ) => Promise<void>;
   clearError: () => void;
-  // Dev-only fixture control (no-op in production builds)
+  // Dev-only fixture controls (no-op in production builds)
   isMockMode: boolean;
   mockPreset: MockPreset;
   changeMockPreset: (preset: MockPreset) => Promise<void>;
+  loadMatchedFixtureDraft: (preset?: MockPreset) => void;
+  loadMatchedSimulateFixtureDraft: () => {
+    request: OptimizationRequest;
+    allocations: Allocation[];
+  } | null;
 }
 
 export interface WorkspaceContextValue {

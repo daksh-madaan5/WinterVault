@@ -1,6 +1,7 @@
 import type { Plan } from "@contracts/ts/index";
 import { useWorkspace } from "@/app/state/WorkspaceContext";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
+import { getPairedOptimizeRequestForPreset } from "@/services/mockFixtures";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
 
 const STRATEGY_LABELS: Record<Plan["strategy"], string> = {
@@ -13,7 +14,18 @@ const STRATEGY_LABELS: Record<Plan["strategy"], string> = {
 
 export function CompareView() {
   const { state, actions } = useWorkspace();
-  const { activeResult, lastSolvedRequest, isResultStale } = state;
+  const {
+    activeResult,
+    activeResultConsistency,
+    lastSolvedRequest,
+    isResultStale,
+  } = state;
+
+  const isConsistent = activeResultConsistency?.compatible === true;
+  const canLoadMatchedPreset =
+    actions.isMockMode &&
+    !import.meta.env.PROD &&
+    getPairedOptimizeRequestForPreset(actions.mockPreset) !== null;
 
   if (
     !activeResult ||
@@ -30,7 +42,7 @@ export function CompareView() {
         >
           Strategy comparison
         </h1>
-        <div className="wv-panel rounded-lg border border-line bg-surface p-6 space-y-3">
+        <div className="wv-panel space-y-3 rounded-lg border border-line bg-surface p-6">
           <p className="text-body text-ink-secondary">
             {activeResult && activeResult.status !== "optimal"
               ? `Comparison is disabled because the latest run status is '${activeResult.status}'.`
@@ -48,6 +60,61 @@ export function CompareView() {
     );
   }
 
+  if (!isConsistent) {
+    return (
+      <div className="space-y-4">
+        <h1
+          id="main-content"
+          tabIndex={-1}
+          className="text-display font-bold text-ink"
+        >
+          Strategy comparison
+        </h1>
+        <div
+          role="status"
+          className="wv-panel space-y-3 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] p-6 text-compact text-[#7C2D12]"
+        >
+          <p className="text-body font-semibold">
+            Verified strategy comparison is locked for mismatched mock fixtures.
+          </p>
+          <p>
+            The latest response ({activeResult.run_id}) is an illustrative
+            static fixture that does not match your submitted request, so it is
+            not presented as a verified comparison.
+          </p>
+          {activeResultConsistency && activeResultConsistency.reasons.length > 0 && (
+            <ul className="list-disc space-y-1 pl-5">
+              {activeResultConsistency.reasons.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {canLoadMatchedPreset && (
+              <button
+                type="button"
+                onClick={() => {
+                  actions.loadMatchedFixtureDraft();
+                  actions.setActiveTab("optimize");
+                }}
+                className="wv-transition inline-flex min-h-[38px] items-center rounded-md bg-[#9A3412] px-4 py-2 text-compact font-semibold text-white hover:bg-[#7C2D12]"
+              >
+                Load matched paired fixture draft
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => actions.setActiveTab("optimize")}
+              className="wv-transition inline-flex min-h-[38px] items-center rounded-md border border-[#9A3412] bg-white px-4 py-2 text-compact font-medium text-[#7C2D12] hover:bg-[#FFF7ED]"
+            >
+              Return to Optimize
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const optimizedPlan = activeResult.plan;
   const allPlans: Plan[] = [optimizedPlan, ...activeResult.baselines];
   const dispatchBudget = Math.min(
@@ -55,6 +122,8 @@ export function CompareView() {
     lastSolvedRequest.dispatch_capacity_kg
   );
   const targetAlpha = lastSolvedRequest.minimum_coverage_target;
+  const isFixturePair =
+    activeResultConsistency?.mode === "verified_fixture_match";
 
   return (
     <div className="space-y-6">
@@ -68,7 +137,7 @@ export function CompareView() {
             Strategy comparison
           </h1>
           <p className="text-body text-ink-secondary">
-            Comparing backend-verified metrics from run{" "}
+            Comparing verified metrics from run{" "}
             <span className="font-medium text-ink tabular-nums">
               {activeResult.run_id}
             </span>{" "}
@@ -77,16 +146,22 @@ export function CompareView() {
           </p>
         </div>
         <StatusIndicator
-          tone={isResultStale ? "warn" : "ok"}
-          label={isResultStale ? "Stale comparison" : "Verified metrics"}
+          tone={isResultStale ? "warn" : isFixturePair ? "info" : "ok"}
+          label={
+            isResultStale
+              ? "Stale comparison"
+              : isFixturePair
+                ? "Verified fixture pair"
+                : "Verified live metrics"
+          }
         />
       </div>
 
-      {actions.isMockMode && (
+      {isFixturePair && (
         <p className="rounded-md border border-[#7DD3FC] bg-[#F0F9FF] px-4 py-2.5 text-compact text-[#0C4A6E]">
-          Development mock mode: metrics below are loaded directly from{" "}
-          <code>contracts/fixtures/</code> without client-side recalculation.
-          Interactive Recharts comparison charts mount in WP09.
+          Verified WP03 contract fixture pair: submitted inputs match{" "}
+          <code>contracts/fixtures/</code> identically with zero client-side
+          recalculation. Interactive Recharts visualizations mount in WP09.
         </p>
       )}
 
@@ -137,7 +212,6 @@ export function CompareView() {
                 plan.minimum_coverage_ratio !== null &&
                 plan.minimum_coverage_ratio + 1e-8 >= targetAlpha;
 
-              // Never divide by zero when baseline weighted_unmet_kg == 0
               let reductionLabel = "Reference";
               if (plan.strategy !== "optimized") {
                 if (plan.weighted_unmet_kg <= 0) {

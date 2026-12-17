@@ -20,6 +20,7 @@ export function ScenarioBuilderView() {
     networkSeed,
     requestDraft,
     simulatedOperatorPlan,
+    simulatedOperatorConsistency,
     pendingAction,
   } = state;
 
@@ -484,47 +485,110 @@ export function ScenarioBuilderView() {
             </div>
 
             <div className="space-y-4 p-4 text-compact">
-              <button
-                type="button"
-                disabled={pendingAction === "simulating"}
-                onClick={handleSimulateEqualPreview}
-                className="wv-transition inline-flex min-h-[38px] items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 font-medium text-ink hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Play aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>
-                  {pendingAction === "simulating"
-                    ? "Simulating operator plan..."
-                    : "Preview equal-split operator plan"}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pendingAction === "simulating"}
+                  onClick={handleSimulateEqualPreview}
+                  className="wv-transition inline-flex min-h-[38px] items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 font-medium text-ink hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>
+                    {pendingAction === "simulating"
+                      ? "Simulating operator plan..."
+                      : "Preview equal-split operator plan"}
+                  </span>
+                </button>
 
-              {simulatedOperatorPlan ? (
-                <dl className="divide-y divide-line rounded-md border border-line bg-surface-subtle/50 px-3.5 py-1">
-                  <div className="flex justify-between py-2">
-                    <dt className="text-ink-muted">Evaluated strategy</dt>
-                    <dd className="font-semibold text-ink">
-                      {simulatedOperatorPlan.strategy}
-                    </dd>
+                {actions.isMockMode && !import.meta.env.PROD && (
+                  <button
+                    type="button"
+                    disabled={pendingAction === "simulating"}
+                    onClick={() => {
+                      const paired = actions.loadMatchedSimulateFixtureDraft();
+                      if (paired) {
+                        void actions.runSimulateOperator(
+                          paired.allocations,
+                          paired.request
+                        );
+                      }
+                    }}
+                    className="wv-transition inline-flex min-h-[38px] items-center gap-2 rounded-md border border-line-strong bg-surface-subtle px-3.5 py-2 font-medium text-ink hover:bg-line/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <span>Load & preview matched simulate fixture</span>
+                  </button>
+                )}
+              </div>
+
+              {simulatedOperatorPlan && simulatedOperatorConsistency ? (
+                simulatedOperatorConsistency.compatible ? (
+                  <div className="space-y-2.5">
+                    <StatusIndicator
+                      tone={
+                        simulatedOperatorConsistency.mode === "verified_live"
+                          ? "ok"
+                          : "info"
+                      }
+                      label={
+                        simulatedOperatorConsistency.mode === "verified_live"
+                          ? "Verified live simulation"
+                          : "Verified WP03 simulate fixture pair"
+                      }
+                      compact
+                    />
+                    <dl className="divide-y divide-line rounded-md border border-line bg-surface-subtle/50 px-3.5 py-1">
+                      <div className="flex justify-between py-2">
+                        <dt className="text-ink-muted">Evaluated strategy</dt>
+                        <dd className="font-semibold text-ink">
+                          {simulatedOperatorPlan.strategy}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between py-2">
+                        <dt className="text-ink-muted">Weighted unmet demand</dt>
+                        <dd className="font-semibold text-ink tabular-nums">
+                          {formatKg(simulatedOperatorPlan.weighted_unmet_kg)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between py-2">
+                        <dt className="text-ink-muted">Worst-scenario unmet</dt>
+                        <dd className="font-semibold text-ink tabular-nums">
+                          {formatKg(simulatedOperatorPlan.worst_unmet_kg)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between py-2">
+                        <dt className="text-ink-muted">
+                          Minimum coverage ratio
+                        </dt>
+                        <dd className="font-semibold text-ink tabular-nums">
+                          {formatPct(
+                            simulatedOperatorPlan.minimum_coverage_ratio
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <div className="flex justify-between py-2">
-                    <dt className="text-ink-muted">Weighted unmet demand</dt>
-                    <dd className="font-semibold text-ink tabular-nums">
-                      {formatKg(simulatedOperatorPlan.weighted_unmet_kg)}
-                    </dd>
+                ) : (
+                  <div
+                    role="status"
+                    className="space-y-2 rounded-md border border-[#FDBA74] bg-[#FFF7ED] p-3.5 text-compact text-[#7C2D12]"
+                  >
+                    <p className="font-semibold">
+                      Illustrative simulation fixture only (does not match this
+                      draft)
+                    </p>
+                    <p>
+                      Metrics from the static{" "}
+                      <code>simulate_result_envelope.json</code> fixture are
+                      withheld from verified presentation because the submitted
+                      draft and allocations do not match its paired input.
+                    </p>
+                    <ul className="list-disc space-y-0.5 pl-4">
+                      {simulatedOperatorConsistency.reasons.map((r, i) => (
+                        <li key={i}>{r}</li>
+                      ))}
+                    </ul>
                   </div>
-                  <div className="flex justify-between py-2">
-                    <dt className="text-ink-muted">Worst-scenario unmet</dt>
-                    <dd className="font-semibold text-ink tabular-nums">
-                      {formatKg(simulatedOperatorPlan.worst_unmet_kg)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between py-2">
-                    <dt className="text-ink-muted">Minimum coverage ratio</dt>
-                    <dd className="font-semibold text-ink tabular-nums">
-                      {formatPct(simulatedOperatorPlan.minimum_coverage_ratio)}
-                    </dd>
-                  </div>
-                </dl>
+                )
               ) : (
                 <p className="text-ink-muted">
                   No operator preview run yet. Full manual allocation inputs and
