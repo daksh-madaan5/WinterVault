@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "INVALID_INPUT",
+    "message": "Request failed schema or semantic validation (synthetic fixture).",
+    "details": [
+      {
+        "path": "/warehouse_operational_source",
+        "reason": "Field required"
+      }
+    ]
+  },
+  "request_id": "req-fixture-422-invalid"
+}

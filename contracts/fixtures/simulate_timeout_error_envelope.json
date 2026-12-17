@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "SOLVER_TIMEOUT",
+    "message": "Bounded deterministic solver timeout exceeded during POST /v1/simulate (synthetic fixture; do not auto-retry).",
+    "details": [
+      {
+        "path": "/allocations",
+        "reason": "Operator flow LP exceeded shared 10s solver deadline"
+      }
+    ]
+  },
+  "request_id": "req-fixture-simulate-503"
+}

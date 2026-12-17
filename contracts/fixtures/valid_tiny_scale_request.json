@@ -1,0 +1,80 @@
+{
+  "schema_version": "0.1",
+  "warehouse_id": "WH_TINY",
+  "warehouse_operational_source": {
+    "kind": "synthetic",
+    "reference": "WP03 synthetic tiny-scale (0.01 kg) regression fixture",
+    "as_of": "2026-12-17T12:00:00Z"
+  },
+  "available_stock_kg": 0.05,
+  "dispatch_capacity_kg": 0.05,
+  "dispatch_window_days": 1,
+  "planning_horizon_days": 10,
+  "minimum_coverage_target": 1.0,
+  "communities": [
+    {
+      "id": "COM_TINY",
+      "name": "Tiny Scale Village",
+      "latitude": 33.5,
+      "longitude": 76.9,
+      "population": 10,
+      "daily_demand_kg": 0.01,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic tiny-scale fixture",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic tiny-scale fixture",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic tiny-scale fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "junction_ids": [],
+  "roads": [
+    {
+      "id": "RD_TINY",
+      "from_id": "WH_TINY",
+      "to_id": "COM_TINY",
+      "distance_km": 1.0,
+      "dispatch_capacity_kg": 0.05,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic tiny-scale fixture",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic tiny-scale fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "SCN_TINY",
+      "label": "1-day tiny demand",
+      "weight": 1.0,
+      "isolation_days_by_community": {
+        "COM_TINY": 1
+      },
+      "post_dispatch_closed_road_ids": [],
+      "source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic tiny-scale fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "baseline_allocations": null,
+  "weather_snapshot_id": null
+}

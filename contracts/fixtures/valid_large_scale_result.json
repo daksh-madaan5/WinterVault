@@ -1,0 +1,590 @@
+{
+  "schema_version": "0.1",
+  "run_id": "run-fixture-large-scale-01",
+  "input_sha256": "275b2dd4d472bf83a2ab4f7fcee78434ba7df7d6c0bfcd7a907c877939d2abe7",
+  "solver_version": "scipy-highs-1.18.1-synthetic-fixture",
+  "status": "optimal",
+  "plan": {
+    "strategy": "optimized",
+    "allocations": [
+      {
+        "community_id": "COM_LARGE_01",
+        "quantity_kg": 100000000.0
+      },
+      {
+        "community_id": "COM_LARGE_02",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_03",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_04",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_05",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_06",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_07",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_08",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_09",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_10",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_11",
+        "quantity_kg": 0.0
+      },
+      {
+        "community_id": "COM_LARGE_12",
+        "quantity_kg": 0.0
+      }
+    ],
+    "flows": [
+      {
+        "road_id": "RD_LARGE_01",
+        "from_id": "WH_LARGE",
+        "to_id": "COM_LARGE_01",
+        "quantity_kg": 100000000.0
+      }
+    ],
+    "weighted_unmet_kg": 10700000000.0,
+    "worst_unmet_kg": 10700000000.0,
+    "minimum_coverage_ratio": 0.0,
+    "outcomes": [
+      {
+        "scenario_id": "SCN_LARGE_MAX",
+        "total_unmet_kg": 10700000000.0,
+        "communities": [
+          {
+            "community_id": "COM_LARGE_01",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 800000000.0,
+            "coverage_ratio": 0.1111111111111111
+          },
+          {
+            "community_id": "COM_LARGE_02",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_03",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_04",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_05",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_06",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_07",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_08",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_09",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_10",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_11",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          },
+          {
+            "community_id": "COM_LARGE_12",
+            "requirement_kg": 900000000.0,
+            "unmet_kg": 900000000.0,
+            "coverage_ratio": 0.0
+          }
+        ]
+      }
+    ]
+  },
+  "baselines": [
+    {
+      "strategy": "population",
+      "allocations": [
+        {
+          "community_id": "COM_LARGE_01",
+          "quantity_kg": 100000000.0
+        },
+        {
+          "community_id": "COM_LARGE_02",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_03",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_04",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_05",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_06",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_07",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_08",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_09",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_10",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_11",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_12",
+          "quantity_kg": 0.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_LARGE_01",
+          "from_id": "WH_LARGE",
+          "to_id": "COM_LARGE_01",
+          "quantity_kg": 100000000.0
+        }
+      ],
+      "weighted_unmet_kg": 10700000000.0,
+      "worst_unmet_kg": 10700000000.0,
+      "minimum_coverage_ratio": 0.0,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_LARGE_MAX",
+          "total_unmet_kg": 10700000000.0,
+          "communities": [
+            {
+              "community_id": "COM_LARGE_01",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 800000000.0,
+              "coverage_ratio": 0.1111111111111111
+            },
+            {
+              "community_id": "COM_LARGE_02",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_03",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_04",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_05",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_06",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_07",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_08",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_09",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_10",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_11",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_12",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "equal",
+      "allocations": [
+        {
+          "community_id": "COM_LARGE_01",
+          "quantity_kg": 100000000.0
+        },
+        {
+          "community_id": "COM_LARGE_02",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_03",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_04",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_05",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_06",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_07",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_08",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_09",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_10",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_11",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_12",
+          "quantity_kg": 0.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_LARGE_01",
+          "from_id": "WH_LARGE",
+          "to_id": "COM_LARGE_01",
+          "quantity_kg": 100000000.0
+        }
+      ],
+      "weighted_unmet_kg": 10700000000.0,
+      "worst_unmet_kg": 10700000000.0,
+      "minimum_coverage_ratio": 0.0,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_LARGE_MAX",
+          "total_unmet_kg": 10700000000.0,
+          "communities": [
+            {
+              "community_id": "COM_LARGE_01",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 800000000.0,
+              "coverage_ratio": 0.1111111111111111
+            },
+            {
+              "community_id": "COM_LARGE_02",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_03",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_04",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_05",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_06",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_07",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_08",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_09",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_10",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_11",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_12",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "gap",
+      "allocations": [
+        {
+          "community_id": "COM_LARGE_01",
+          "quantity_kg": 100000000.0
+        },
+        {
+          "community_id": "COM_LARGE_02",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_03",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_04",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_05",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_06",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_07",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_08",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_09",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_10",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_11",
+          "quantity_kg": 0.0
+        },
+        {
+          "community_id": "COM_LARGE_12",
+          "quantity_kg": 0.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_LARGE_01",
+          "from_id": "WH_LARGE",
+          "to_id": "COM_LARGE_01",
+          "quantity_kg": 100000000.0
+        }
+      ],
+      "weighted_unmet_kg": 10700000000.0,
+      "worst_unmet_kg": 10700000000.0,
+      "minimum_coverage_ratio": 0.0,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_LARGE_MAX",
+          "total_unmet_kg": 10700000000.0,
+          "communities": [
+            {
+              "community_id": "COM_LARGE_01",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 800000000.0,
+              "coverage_ratio": 0.1111111111111111
+            },
+            {
+              "community_id": "COM_LARGE_02",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_03",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_04",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_05",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_06",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_07",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_08",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_09",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_10",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_11",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            },
+            {
+              "community_id": "COM_LARGE_12",
+              "requirement_kg": 900000000.0,
+              "unmet_kg": 900000000.0,
+              "coverage_ratio": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "maximum_feasible_minimum_coverage": null,
+  "warnings": [
+    "Synthetic WP03 contract fixture (not actual solver execution evidence)"
+  ],
+  "runtime_ms": 31.0
+}

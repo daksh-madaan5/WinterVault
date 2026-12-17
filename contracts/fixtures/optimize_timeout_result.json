@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1",
+  "run_id": "run-fixture-timeout-01",
+  "input_sha256": "be6d864199419939c56430e5e81c8c5e2cce626da64a67fc751500b71ea28585",
+  "solver_version": "scipy-highs-1.18.1-synthetic-fixture",
+  "status": "timeout",
+  "plan": null,
+  "baselines": [],
+  "maximum_feasible_minimum_coverage": null,
+  "warnings": [
+    "Synthetic WP03 contract fixture (not actual solver execution evidence)",
+    "Shared 10s solver deadline exceeded before Stage 2"
+  ],
+  "runtime_ms": 10002.1
+}

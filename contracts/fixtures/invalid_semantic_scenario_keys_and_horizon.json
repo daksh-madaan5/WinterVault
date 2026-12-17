@@ -1,0 +1,82 @@
+{
+  "schema_version": "0.1",
+  "warehouse_id": "WH_PADUM",
+  "warehouse_operational_source": {
+    "kind": "synthetic",
+    "reference": "WP03 synthetic fixture: Padum central grain depot stock and dispatch capacity",
+    "as_of": "2026-12-17T12:00:00Z"
+  },
+  "available_stock_kg": 100.0,
+  "dispatch_capacity_kg": 100.0,
+  "dispatch_window_days": 3,
+  "planning_horizon_days": 30,
+  "minimum_coverage_target": 0.5,
+  "communities": [
+    {
+      "id": "COM_KARSHA",
+      "name": "Karsha (Synthetic Fixture)",
+      "latitude": 33.532,
+      "longitude": 76.906,
+      "population": 1200,
+      "daily_demand_kg": 10.0,
+      "current_stock_kg": 20.0,
+      "storage_capacity_kg": 100.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic fixture coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census PCA 2011 synthetic placeholder",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic fixture demand and current stock",
+        "as_of": "2026-12-17T12:00:00+00:00"
+      }
+    }
+  ],
+  "junction_ids": [],
+  "roads": [
+    {
+      "id": "RD_PADUM_KARSHA",
+      "from_id": "WH_PADUM",
+      "to_id": "COM_KARSHA",
+      "distance_km": 10.5,
+      "dispatch_capacity_kg": 100.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic fixture road geometry",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic fixture road capacity and open status",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "SCN_MODERATE",
+      "label": "Moderate 5-day isolation",
+      "weight": 1.0,
+      "isolation_days_by_community": {
+        "COM_UNKNOWN": 45
+      },
+      "post_dispatch_closed_road_ids": [
+        "RD_NONEXISTENT"
+      ],
+      "source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic fixture scenario duration and weight",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "baseline_allocations": null,
+  "weather_snapshot_id": null
+}

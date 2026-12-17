@@ -1,0 +1,37 @@
+{
+  "data": {
+    "strategy": "operator",
+    "allocations": [
+      {
+        "community_id": "COM_KARSHA",
+        "quantity_kg": 10.0
+      }
+    ],
+    "flows": [
+      {
+        "road_id": "RD_PADUM_KARSHA",
+        "from_id": "WH_PADUM",
+        "to_id": "COM_KARSHA",
+        "quantity_kg": 10.0
+      }
+    ],
+    "weighted_unmet_kg": 20.0,
+    "worst_unmet_kg": 20.0,
+    "minimum_coverage_ratio": 0.6,
+    "outcomes": [
+      {
+        "scenario_id": "SCN_MODERATE",
+        "total_unmet_kg": 20.0,
+        "communities": [
+          {
+            "community_id": "COM_KARSHA",
+            "requirement_kg": 50.0,
+            "unmet_kg": 20.0,
+            "coverage_ratio": 0.6
+          }
+        ]
+      }
+    ]
+  },
+  "request_id": "req-fixture-simulate-200"
+}

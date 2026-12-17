@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1",
+  "run_id": "run-fixture-infeasible-01",
+  "input_sha256": "ced5a23cb444a06244c8c414f63dadc3d5b7382503bbf2fb5ff2fadc27b5882d",
+  "solver_version": "scipy-highs-1.18.1-synthetic-fixture",
+  "status": "infeasible",
+  "plan": null,
+  "baselines": [],
+  "maximum_feasible_minimum_coverage": 0.4,
+  "warnings": [
+    "Synthetic WP03 contract fixture (not actual solver execution evidence)",
+    "Minimum coverage target 1.0 is physically infeasible because COM_KARSHA is unreachable from WH_PADUM; maximum feasible minimum coverage is 0.4"
+  ],
+  "runtime_ms": 4.2
+}

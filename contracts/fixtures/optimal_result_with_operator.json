@@ -1,0 +1,519 @@
+{
+  "schema_version": "0.1",
+  "run_id": "run-fixture-rep-with-op-01",
+  "input_sha256": "2ae049ce0118fc1bafac0a3538335aff42c7a1ec93fd08a045e66fc4154ec54b",
+  "solver_version": "scipy-highs-1.18.1-synthetic-fixture",
+  "status": "optimal",
+  "plan": {
+    "strategy": "optimized",
+    "allocations": [
+      {
+        "community_id": "COM_KARSHA",
+        "quantity_kg": 3850.0
+      },
+      {
+        "community_id": "COM_STONGDE",
+        "quantity_kg": 1600.0
+      },
+      {
+        "community_id": "COM_ZANGLA",
+        "quantity_kg": 3150.0
+      }
+    ],
+    "flows": [
+      {
+        "road_id": "RD_KARSHA_ZANGLA",
+        "from_id": "COM_KARSHA",
+        "to_id": "COM_ZANGLA",
+        "quantity_kg": 3150.0
+      },
+      {
+        "road_id": "RD_PADUM_STONGDE_DIRECT",
+        "from_id": "WH_PADUM",
+        "to_id": "COM_STONGDE",
+        "quantity_kg": 1600.0
+      },
+      {
+        "road_id": "RD_PADUM_TUNGRI_BYPASS",
+        "from_id": "WH_PADUM",
+        "to_id": "JNC_TUNGRI",
+        "quantity_kg": 1000.0
+      },
+      {
+        "road_id": "RD_PADUM_TUNGRI_MAIN",
+        "from_id": "WH_PADUM",
+        "to_id": "JNC_TUNGRI",
+        "quantity_kg": 6000.0
+      },
+      {
+        "road_id": "RD_TUNGRI_KARSHA",
+        "from_id": "JNC_TUNGRI",
+        "to_id": "COM_KARSHA",
+        "quantity_kg": 7000.0
+      }
+    ],
+    "weighted_unmet_kg": 100.0,
+    "worst_unmet_kg": 250.0,
+    "minimum_coverage_ratio": 0.97,
+    "outcomes": [
+      {
+        "scenario_id": "SCN_NORMAL_WINTER",
+        "total_unmet_kg": 0.0,
+        "communities": [
+          {
+            "community_id": "COM_KARSHA",
+            "requirement_kg": 3000.0,
+            "unmet_kg": 0.0,
+            "coverage_ratio": 1.0
+          },
+          {
+            "community_id": "COM_STONGDE",
+            "requirement_kg": 1500.0,
+            "unmet_kg": 0.0,
+            "coverage_ratio": 1.0
+          },
+          {
+            "community_id": "COM_ZANGLA",
+            "requirement_kg": 2250.0,
+            "unmet_kg": 0.0,
+            "coverage_ratio": 1.0
+          }
+        ]
+      },
+      {
+        "scenario_id": "SCN_SEVERE_BLIZZARD",
+        "total_unmet_kg": 250.0,
+        "communities": [
+          {
+            "community_id": "COM_KARSHA",
+            "requirement_kg": 5000.0,
+            "unmet_kg": 150.0,
+            "coverage_ratio": 0.97
+          },
+          {
+            "community_id": "COM_STONGDE",
+            "requirement_kg": 2000.0,
+            "unmet_kg": 0.0,
+            "coverage_ratio": 1.0
+          },
+          {
+            "community_id": "COM_ZANGLA",
+            "requirement_kg": 3750.0,
+            "unmet_kg": 100.0,
+            "coverage_ratio": 0.9733333333333334
+          }
+        ]
+      }
+    ]
+  },
+  "baselines": [
+    {
+      "strategy": "operator",
+      "allocations": [
+        {
+          "community_id": "COM_KARSHA",
+          "quantity_kg": 4000.0
+        },
+        {
+          "community_id": "COM_STONGDE",
+          "quantity_kg": 1500.0
+        },
+        {
+          "community_id": "COM_ZANGLA",
+          "quantity_kg": 2500.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_KARSHA_ZANGLA",
+          "from_id": "COM_KARSHA",
+          "to_id": "COM_ZANGLA",
+          "quantity_kg": 2500.0
+        },
+        {
+          "road_id": "RD_PADUM_STONGDE_DIRECT",
+          "from_id": "WH_PADUM",
+          "to_id": "COM_STONGDE",
+          "quantity_kg": 1500.0
+        },
+        {
+          "road_id": "RD_PADUM_TUNGRI_BYPASS",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_TUNGRI",
+          "quantity_kg": 500.0
+        },
+        {
+          "road_id": "RD_PADUM_TUNGRI_MAIN",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_TUNGRI",
+          "quantity_kg": 6000.0
+        },
+        {
+          "road_id": "RD_TUNGRI_KARSHA",
+          "from_id": "JNC_TUNGRI",
+          "to_id": "COM_KARSHA",
+          "quantity_kg": 6500.0
+        }
+      ],
+      "weighted_unmet_kg": 340.0,
+      "worst_unmet_kg": 850.0,
+      "minimum_coverage_ratio": 0.8,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_NORMAL_WINTER",
+          "total_unmet_kg": 0.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 3000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 1500.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 2250.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            }
+          ]
+        },
+        {
+          "scenario_id": "SCN_SEVERE_BLIZZARD",
+          "total_unmet_kg": 850.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 5000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 2000.0,
+              "unmet_kg": 100.0,
+              "coverage_ratio": 0.95
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 3750.0,
+              "unmet_kg": 750.0,
+              "coverage_ratio": 0.8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "population",
+      "allocations": [
+        {
+          "community_id": "COM_KARSHA",
+          "quantity_kg": 4000.0
+        },
+        {
+          "community_id": "COM_STONGDE",
+          "quantity_kg": 1600.0
+        },
+        {
+          "community_id": "COM_ZANGLA",
+          "quantity_kg": 3000.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_KARSHA_ZANGLA",
+          "from_id": "COM_KARSHA",
+          "to_id": "COM_ZANGLA",
+          "quantity_kg": 3000.0
+        },
+        {
+          "road_id": "RD_PADUM_STONGDE_DIRECT",
+          "from_id": "WH_PADUM",
+          "to_id": "COM_STONGDE",
+          "quantity_kg": 1600.0
+        },
+        {
+          "road_id": "RD_PADUM_TUNGRI_BYPASS",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_TUNGRI",
+          "quantity_kg": 1000.0
+        },
+        {
+          "road_id": "RD_PADUM_TUNGRI_MAIN",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_TUNGRI",
+          "quantity_kg": 6000.0
+        },
+        {
+          "road_id": "RD_TUNGRI_KARSHA",
+          "from_id": "JNC_TUNGRI",
+          "to_id": "COM_KARSHA",
+          "quantity_kg": 7000.0
+        }
+      ],
+      "weighted_unmet_kg": 100.0,
+      "worst_unmet_kg": 250.0,
+      "minimum_coverage_ratio": 0.9333333333333333,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_NORMAL_WINTER",
+          "total_unmet_kg": 0.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 3000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 1500.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 2250.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            }
+          ]
+        },
+        {
+          "scenario_id": "SCN_SEVERE_BLIZZARD",
+          "total_unmet_kg": 250.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 5000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 2000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 3750.0,
+              "unmet_kg": 250.0,
+              "coverage_ratio": 0.9333333333333333
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "equal",
+      "allocations": [
+        {
+          "community_id": "COM_KARSHA",
+          "quantity_kg": 4000.0
+        },
+        {
+          "community_id": "COM_STONGDE",
+          "quantity_kg": 1600.0
+        },
+        {
+          "community_id": "COM_ZANGLA",
+          "quantity_kg": 3000.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_KARSHA_ZANGLA",
+          "from_id": "COM_KARSHA",
+          "to_id": "COM_ZANGLA",
+          "quantity_kg": 3000.0
+        },
+        {
+          "road_id": "RD_PADUM_STONGDE_DIRECT",
+          "from_id": "WH_PADUM",
+          "to_id": "COM_STONGDE",
+          "quantity_kg": 1600.0
+        },
+        {
+          "road_id": "RD_PADUM_TUNGRI_BYPASS",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_TUNGRI",
+          "quantity_kg": 1000.0
+        },
+        {
+          "road_id": "RD_PADUM_TUNGRI_MAIN",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_TUNGRI",
+          "quantity_kg": 6000.0
+        },
+        {
+          "road_id": "RD_TUNGRI_KARSHA",
+          "from_id": "JNC_TUNGRI",
+          "to_id": "COM_KARSHA",
+          "quantity_kg": 7000.0
+        }
+      ],
+      "weighted_unmet_kg": 100.0,
+      "worst_unmet_kg": 250.0,
+      "minimum_coverage_ratio": 0.9333333333333333,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_NORMAL_WINTER",
+          "total_unmet_kg": 0.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 3000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 1500.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 2250.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            }
+          ]
+        },
+        {
+          "scenario_id": "SCN_SEVERE_BLIZZARD",
+          "total_unmet_kg": 250.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 5000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 2000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 3750.0,
+              "unmet_kg": 250.0,
+              "coverage_ratio": 0.9333333333333333
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "gap",
+      "allocations": [
+        {
+          "community_id": "COM_KARSHA",
+          "quantity_kg": 2800.0
+        },
+        {
+          "community_id": "COM_STONGDE",
+          "quantity_kg": 1300.0
+        },
+        {
+          "community_id": "COM_ZANGLA",
+          "quantity_kg": 2350.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_KARSHA_ZANGLA",
+          "from_id": "COM_KARSHA",
+          "to_id": "COM_ZANGLA",
+          "quantity_kg": 2350.0
+        },
+        {
+          "road_id": "RD_PADUM_STONGDE_DIRECT",
+          "from_id": "WH_PADUM",
+          "to_id": "COM_STONGDE",
+          "quantity_kg": 1300.0
+        },
+        {
+          "road_id": "RD_PADUM_TUNGRI_MAIN",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_TUNGRI",
+          "quantity_kg": 5150.0
+        },
+        {
+          "road_id": "RD_TUNGRI_KARSHA",
+          "from_id": "JNC_TUNGRI",
+          "to_id": "COM_KARSHA",
+          "quantity_kg": 5150.0
+        }
+      ],
+      "weighted_unmet_kg": 960.0,
+      "worst_unmet_kg": 2400.0,
+      "minimum_coverage_ratio": 0.76,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_NORMAL_WINTER",
+          "total_unmet_kg": 0.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 3000.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 1500.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 2250.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            }
+          ]
+        },
+        {
+          "scenario_id": "SCN_SEVERE_BLIZZARD",
+          "total_unmet_kg": 2400.0,
+          "communities": [
+            {
+              "community_id": "COM_KARSHA",
+              "requirement_kg": 5000.0,
+              "unmet_kg": 1200.0,
+              "coverage_ratio": 0.76
+            },
+            {
+              "community_id": "COM_STONGDE",
+              "requirement_kg": 2000.0,
+              "unmet_kg": 300.0,
+              "coverage_ratio": 0.85
+            },
+            {
+              "community_id": "COM_ZANGLA",
+              "requirement_kg": 3750.0,
+              "unmet_kg": 900.0,
+              "coverage_ratio": 0.76
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "maximum_feasible_minimum_coverage": null,
+  "warnings": [
+    "Synthetic WP03 contract fixture (not actual solver execution evidence)",
+    "Remaining unused dispatch capacity due to RD_TUNGRI_KARSHA bottleneck and storage caps"
+  ],
+  "runtime_ms": 24.5
+}

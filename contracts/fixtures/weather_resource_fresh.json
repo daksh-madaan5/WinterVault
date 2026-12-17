@@ -1,0 +1,30 @@
+{
+  "id": "openmeteo-20261217T1200Z",
+  "provider": "open-meteo",
+  "retrieved_at": "2026-12-17T12:05:00Z",
+  "valid_from": "2026-12-17T12:00:00Z",
+  "valid_to": "2026-12-17T14:00:00Z",
+  "status": "fresh",
+  "locations": [
+    {
+      "location_id": "padum",
+      "name": "Padum (Zanskar)",
+      "latitude": 33.4691405,
+      "longitude": 76.8781759,
+      "hourly": [
+        {
+          "timestamp_utc": "2026-12-17T12:00:00Z",
+          "temperature_c": -11.4,
+          "snowfall_cm": 0.2
+        },
+        {
+          "timestamp_utc": "2026-12-17T13:00:00Z",
+          "temperature_c": -12.1,
+          "snowfall_cm": null
+        }
+      ]
+    }
+  ],
+  "source_reference": "Synthetic Open-Meteo contract fixture (contextual only)",
+  "advisory_note": "Forecast context only; does not predict road closures or calculate isolation days."
+}

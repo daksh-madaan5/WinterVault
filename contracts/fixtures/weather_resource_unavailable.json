@@ -1,0 +1,11 @@
+{
+  "id": null,
+  "provider": "open-meteo",
+  "retrieved_at": null,
+  "valid_from": null,
+  "valid_to": null,
+  "status": "unavailable",
+  "locations": [],
+  "source_reference": "Open-Meteo unavailable fallback (synthetic contract fixture)",
+  "advisory_note": "Weather forecast unavailable; does not predict road closures or calculate isolation days."
+}
