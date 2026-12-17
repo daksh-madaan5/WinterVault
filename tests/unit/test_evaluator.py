@@ -650,3 +650,231 @@ def test_tiny_and_large_scale_fixtures() -> None:
     assert large_res.plan is not None
     reachable = {c.id for c in large_req.communities}
     assert verify_plan_feasibility(large_req, large_res.plan, reachable, check_alpha=True) == []
+
+
+# ---------------------------------------------------------------------------
+# F. Objective verification
+# ---------------------------------------------------------------------------
+
+
+def test_objective_verification_consistency_mismatch_tolerance_and_unknown_key() -> None:
+    req = _make_request(
+        communities=[_make_community("C1", daily_demand_kg=10.0)],
+        roads=[_make_road("R1", "WH_1", "C1", distance_km=12.5)],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 5})],  # D = 50
+    )
+    plan = evaluate_plan(
+        req,
+        strategy="optimized",
+        allocations=[Allocation(community_id="C1", quantity_kg=20.0)],
+        flows=[Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=20.0)],
+    )
+    # Exact match (plus optional l1_deviation_kg omitted)
+    assert (
+        verify_plan_feasibility(
+            req,
+            plan,
+            {"C1"},
+            check_alpha=False,
+            expected_objectives={
+                "weighted_unmet_kg": 30.0,
+                "total_allocated_kg": 20.0,
+                "total_distance_kg": 250.0,
+            },
+        )
+        == []
+    )
+
+    # Just inside eps_lex(30.0) = 1e-7
+    assert (
+        verify_plan_feasibility(
+            req,
+            plan,
+            {"C1"},
+            check_alpha=False,
+            expected_objectives={"weighted_unmet_kg": 30.0 + 9e-8},
+        )
+        == []
+    )
+
+    # Just outside eps_lex(30.0) = 1e-7
+    v_w = verify_plan_feasibility(
+        req,
+        plan,
+        {"C1"},
+        check_alpha=False,
+        expected_objectives={"weighted_unmet_kg": 30.0 + 2e-7},
+    )
+    assert any("Objective weighted_unmet_kg mismatch" in v for v in v_w)
+
+    v_a = verify_plan_feasibility(
+        req,
+        plan,
+        {"C1"},
+        check_alpha=False,
+        expected_objectives={"total_allocated_kg": 21.0},
+    )
+    assert any("Objective total_allocated_kg mismatch" in v for v in v_a)
+
+    v_d = verify_plan_feasibility(
+        req,
+        plan,
+        {"C1"},
+        check_alpha=False,
+        expected_objectives={"total_distance_kg": 260.0},
+    )
+    assert any("Objective total_distance_kg mismatch" in v for v in v_d)
+
+    # Unknown objective key must not be silently ignored
+    v_unk = verify_plan_feasibility(
+        req,
+        plan,
+        {"C1"},
+        check_alpha=False,
+        expected_objectives={"mystery_metric": 1.0},
+    )
+    assert any("Unknown expected_objectives key" in v for v in v_unk)
+
+
+# ---------------------------------------------------------------------------
+# G. Offline evaluation (300+ holdout scenarios)
+# ---------------------------------------------------------------------------
+
+
+def test_offline_holdout_300_plus_scenarios_and_no_mutation() -> None:
+    communities = [_make_community(f"C{i:02d}", daily_demand_kg=10.0) for i in range(1, 13)]
+    roads = [
+        _make_road(f"R{i:02d}", "WH_1", f"C{i:02d}", dispatch_capacity_kg=200.0)
+        for i in range(1, 13)
+    ]
+    req = _make_request(
+        communities=communities,
+        roads=roads,
+        scenarios=[_make_scenario("S_TRAIN", 1.0, {c.id: 2 for c in communities})],
+        available_stock_kg=500.0,
+        dispatch_capacity_kg=500.0,
+    )
+    req_snapshot = copy.deepcopy(req.model_dump())
+
+    n_holdout = 320
+    weight = 1.0 / n_holdout
+    holdout_scenarios = [
+        _make_scenario(
+            f"HOLD_{idx:03d}",
+            weight,
+            {c.id: (idx + i) % 10 for i, c in enumerate(communities)},
+        )
+        for idx in range(n_holdout)
+    ]
+    allocs = [Allocation(community_id=c.id, quantity_kg=20.0) for c in communities]
+    flows = [
+        Flow(road_id=f"R{i:02d}", from_id="WH_1", to_id=f"C{i:02d}", quantity_kg=20.0)
+        for i in range(1, 13)
+    ]
+
+    plan_a = evaluate_plan(req, "optimized", allocs, flows, scenarios=holdout_scenarios)
+    plan_b = evaluate_plan(req, "optimized", allocs, flows, scenarios=holdout_scenarios)
+
+    assert len(plan_a.outcomes) == 320
+    assert [o.scenario_id for o in plan_a.outcomes[:3]] == ["HOLD_000", "HOLD_001", "HOLD_002"]
+    assert plan_a.model_dump() == plan_b.model_dump()
+    assert req.model_dump() == req_snapshot
+
+
+# ---------------------------------------------------------------------------
+# H. Adversarial numerical cases
+# ---------------------------------------------------------------------------
+
+
+def test_adversarial_tiny_negative_clamping_and_tolerance_boundaries() -> None:
+    req = _make_request(
+        communities=[_make_community("C1", daily_demand_kg=10.0, current_stock_kg=0.0, storage_capacity_kg=100.0)],
+        roads=[_make_road("R1", "WH_1", "C1", dispatch_capacity_kg=100.0)],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 5})],
+        available_stock_kg=100.0,
+        dispatch_capacity_kg=100.0,
+    )
+
+    # Tiny negative raw allocation & flow within -eps_feas -> clamped to 0.0
+    raw_tiny_neg = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": -5e-7},
+        raw_edge_flows={"R1": ("WH_1", "C1", -5e-7, 0.0)},
+        solver_status="optimal",
+        objective_values={"weighted_unmet_kg": 50.0, "total_allocated_kg": 0.0, "total_distance_kg": 0.0},
+    )
+    plan_zero = materialize_and_verify_plan(req, raw_tiny_neg, {"C1"}, check_alpha=False)
+    assert plan_zero.allocations[0].quantity_kg == 0.0
+    assert plan_zero.flows == []
+
+    # Just outside -eps_feas(100.0) = -1e-6 -> rejected
+    raw_outside_neg = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": -2e-6},
+        raw_edge_flows={},
+        solver_status="optimal",
+        objective_values={},
+    )
+    with pytest.raises(PlanVerificationError):
+        materialize_and_verify_plan(req, raw_outside_neg, {"C1"}, check_alpha=False)
+
+    # Floating-point cancellation on bidirectional flow near threshold
+    raw_cancel = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 0.0},
+        raw_edge_flows={"R1": ("WH_1", "C1", 50.0 + 5e-8, 50.0)},
+        solver_status="optimal",
+        objective_values={"total_distance_kg": 0.0},
+    )
+    plan_cancel = materialize_and_verify_plan(req, raw_cancel, {"C1"}, check_alpha=False)
+    assert plan_cancel.flows == []
+
+
+def test_adversarial_large_scale_and_boundary_epsilon() -> None:
+    # Large scale: capacity 1e9 -> eps_feas(1e9) = 1e-3
+    req = _make_request(
+        communities=[
+            _make_community(
+                "C1",
+                daily_demand_kg=1e7,
+                current_stock_kg=0.0,
+                storage_capacity_kg=1e9,
+            )
+        ],
+        roads=[_make_road("R1", "WH_1", "C1", dispatch_capacity_kg=1e9)],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 90})],  # D = 9e8
+        available_stock_kg=1e9,
+        dispatch_capacity_kg=1e9,
+        planning_horizon_days=90,
+    )
+    assert eps_feas(1e9) == pytest.approx(1e-3)
+    assert eps_lex(1.08e10) == pytest.approx(1e-2)
+
+    # Flow just inside 1e9 + 0.5e-3 (within eps_feas(1e9)=1e-3) -> passes physical check
+    # Note: Allocation.quantity_kg schema cap is 1e9, so test budget/road boundary with 5e8
+    req_half = req.model_copy(
+        update={
+            "available_stock_kg": 5e8,
+            "dispatch_capacity_kg": 5e8,
+            "roads": [_make_road("R1", "WH_1", "C1", dispatch_capacity_kg=5e8)],
+        }
+    )
+    # 5e8 + 5e-4 <= 5e8 + eps_feas(5e8)=1e-3 -> inside
+    plan_in = evaluate_plan(
+        req_half,
+        strategy="optimized",
+        allocations=[Allocation(community_id="C1", quantity_kg=5e8 + 5e-4)],
+        flows=[Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=5e8 + 5e-4)],
+    )
+    assert verify_plan_feasibility(req_half, plan_in, {"C1"}, check_alpha=False) == []
+
+    # 5e8 + 2e-3 > 5e8 + eps_feas(5e8)=1e-3 -> outside
+    with pytest.raises(PlanVerificationError) as exc_out:
+        evaluate_plan(
+            req_half,
+            strategy="optimized",
+            allocations=[Allocation(community_id="C1", quantity_kg=5e8 + 2e-3)],
+            flows=[Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=5e8 + 2e-3)],
+        )
+    assert any("exceeds dispatch budget" in v for v in exc_out.value.violations)
+    assert any("exceeds capacity" in v for v in exc_out.value.violations)
