@@ -878,3 +878,166 @@ def test_adversarial_large_scale_and_boundary_epsilon() -> None:
         )
     assert any("exceeds dispatch budget" in v for v in exc_out.value.violations)
     assert any("exceeds capacity" in v for v in exc_out.value.violations)
+
+
+# ---------------------------------------------------------------------------
+# I. Final Hardening (Holdout keys, Metric tampering, Flow & Objective adversarial)
+# ---------------------------------------------------------------------------
+
+
+def test_evaluate_plan_rejects_holdout_scenario_missing_community_key() -> None:
+    req = _make_request(
+        communities=[_make_community("C1"), _make_community("C2")],
+        roads=[_make_road("R1", "WH_1", "C1"), _make_road("R2", "WH_1", "C2")],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 1, "C2": 1})],
+    )
+    bad_holdout = [_make_scenario("H_BAD", 1.0, {"C1": 2})]  # missing C2
+    allocs = [
+        Allocation(community_id="C1", quantity_kg=0.0),
+        Allocation(community_id="C2", quantity_kg=0.0),
+    ]
+    with pytest.raises(PlanVerificationError) as exc_info:
+        evaluate_plan(req, "optimized", allocs, [], scenarios=bad_holdout)
+    assert any("H_BAD" in v and "C2" in v for v in exc_info.value.violations)
+
+
+def test_verify_detects_tampered_plan_metrics_with_valid_physical_flows() -> None:
+    req = _make_request(
+        communities=[
+            _make_community("C1", daily_demand_kg=10.0),
+            _make_community("C2", daily_demand_kg=10.0),
+        ],
+        roads=[
+            _make_road("R1", "WH_1", "C1", dispatch_capacity_kg=100.0),
+            _make_road("R2", "WH_1", "C2", dispatch_capacity_kg=100.0),
+        ],
+        scenarios=[
+            _make_scenario("S1", 0.4, {"C1": 4, "C2": 2}),
+            _make_scenario("S2", 0.6, {"C1": 5, "C2": 5}),
+        ],
+    )
+    valid_plan = evaluate_plan(
+        req,
+        strategy="optimized",
+        allocations=[
+            Allocation(community_id="C1", quantity_kg=20.0),
+            Allocation(community_id="C2", quantity_kg=10.0),
+        ],
+        flows=[
+            Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=20.0),
+            Flow(road_id="R2", from_id="WH_1", to_id="C2", quantity_kg=10.0),
+        ],
+    )
+    assert verify_plan_feasibility(req, valid_plan, {"C1", "C2"}, check_alpha=False) == []
+
+    # 1. Tampered weighted_unmet_kg
+    tampered_weighted = valid_plan.model_copy(
+        update={"weighted_unmet_kg": valid_plan.weighted_unmet_kg + 1.0}
+    )
+    v_w = verify_plan_feasibility(req, tampered_weighted, {"C1", "C2"}, check_alpha=False)
+    assert any("weighted_unmet_kg mismatch" in v for v in v_w)
+
+    # 2. Tampered worst_unmet_kg
+    tampered_worst = valid_plan.model_copy(
+        update={"worst_unmet_kg": valid_plan.worst_unmet_kg + 1.0}
+    )
+    v_wst = verify_plan_feasibility(req, tampered_worst, {"C1", "C2"}, check_alpha=False)
+    assert any("worst_unmet_kg mismatch" in v for v in v_wst)
+
+    # 3. Tampered minimum_coverage_ratio
+    tampered_min_cov = valid_plan.model_copy(update={"minimum_coverage_ratio": 0.99})
+    v_mc = verify_plan_feasibility(req, tampered_min_cov, {"C1", "C2"}, check_alpha=False)
+    assert any("minimum_coverage_ratio mismatch" in v for v in v_mc)
+
+    # 4. Tampered CommunityOutcome (unmet_kg)
+    bad_comm_outcomes = list(valid_plan.outcomes[0].communities)
+    bad_comm_outcomes[0] = bad_comm_outcomes[0].model_copy(
+        update={"unmet_kg": bad_comm_outcomes[0].unmet_kg + 5.0}
+    )
+    tampered_comm = valid_plan.model_copy(
+        update={
+            "outcomes": [
+                valid_plan.outcomes[0].model_copy(update={"communities": bad_comm_outcomes}),
+                valid_plan.outcomes[1],
+            ]
+        }
+    )
+    v_co = verify_plan_feasibility(req, tampered_comm, {"C1", "C2"}, check_alpha=False)
+    assert any("unmet_kg mismatch" in v for v in v_co)
+
+    # 5. Tampered ScenarioOutcome.total_unmet_kg
+    tampered_scen_tot = valid_plan.model_copy(
+        update={
+            "outcomes": [
+                valid_plan.outcomes[0].model_copy(
+                    update={"total_unmet_kg": valid_plan.outcomes[0].total_unmet_kg + 3.0}
+                ),
+                valid_plan.outcomes[1],
+            ]
+        }
+    )
+    v_st = verify_plan_feasibility(req, tampered_scen_tot, {"C1", "C2"}, check_alpha=False)
+    assert any("total_unmet_kg mismatch" in v for v in v_st)
+
+    # 6. Tampered ScenarioOutcome ordering
+    tampered_order = valid_plan.model_copy(
+        update={"outcomes": [valid_plan.outcomes[1], valid_plan.outcomes[0]]}
+    )
+    v_ord = verify_plan_feasibility(req, tampered_order, {"C1", "C2"}, check_alpha=False)
+    assert any("Scenario order/ID mismatch" in v for v in v_ord)
+
+
+def test_flow_adversarial_reversed_direction_and_over_capacity_after_netting() -> None:
+    req = _make_request(
+        communities=[_make_community("C1", storage_capacity_kg=200.0)],
+        roads=[_make_road("R1", "WH_1", "C1", dispatch_capacity_kg=100.0)],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 3})],
+        available_stock_kg=200.0,
+        dispatch_capacity_kg=200.0,
+    )
+
+    # Reversed-direction flow with valid magnitude (20.0 from C1 -> WH_1 while alloc=20.0)
+    with pytest.raises(PlanVerificationError) as exc_rev:
+        evaluate_plan(
+            req,
+            strategy="optimized",
+            allocations=[Allocation(community_id="C1", quantity_kg=20.0)],
+            flows=[Flow(road_id="R1", from_id="C1", to_id="WH_1", quantity_kg=20.0)],
+        )
+    assert any("Warehouse" in v for v in exc_rev.value.violations)
+    assert any("Community 'C1' net inflow" in v for v in exc_rev.value.violations)
+
+    # Bidirectional raw flow whose net (120 - 10 = 110) exceeds road capacity (100)
+    raw_over = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 110.0},
+        raw_edge_flows={"R1": ("WH_1", "C1", 120.0, 10.0)},
+        solver_status="optimal",
+        objective_values={},
+    )
+    with pytest.raises(PlanVerificationError) as exc_over:
+        materialize_and_verify_plan(req, raw_over, {"C1"}, check_alpha=False)
+    assert any("exceeds capacity" in v for v in exc_over.value.violations)
+
+
+def test_expected_objectives_rejects_non_finite_values() -> None:
+    req = _make_request(
+        communities=[_make_community("C1")],
+        roads=[_make_road("R1", "WH_1", "C1")],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 1})],
+    )
+    plan = evaluate_plan(
+        req,
+        strategy="optimized",
+        allocations=[Allocation(community_id="C1", quantity_kg=10.0)],
+        flows=[Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=10.0)],
+    )
+    for bad_val in (float("nan"), float("inf"), float("-inf")):
+        violations = verify_plan_feasibility(
+            req,
+            plan,
+            {"C1"},
+            check_alpha=False,
+            expected_objectives={"weighted_unmet_kg": bad_val},
+        )
+        assert any("Non-finite expected objective" in v for v in violations)

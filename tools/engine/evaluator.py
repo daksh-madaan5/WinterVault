@@ -92,12 +92,23 @@ def _compute_outcomes_and_metrics(
 ) -> tuple[list[ScenarioOutcome], float, float, float | None]:
     """Independently compute scenario outcomes and aggregate Plan metrics."""
     sorted_communities = sorted(req.communities, key=lambda c: c.id)
+    scenario_list = list(scenarios)
+    missing_isolation_errors: list[str] = []
+    for scenario in scenario_list:
+        for comm in sorted_communities:
+            if comm.id not in scenario.isolation_days_by_community:
+                missing_isolation_errors.append(
+                    f"Scenario {scenario.id!r} missing isolation_days_by_community entry for community {comm.id!r}"
+                )
+    if missing_isolation_errors:
+        raise PlanVerificationError(missing_isolation_errors)
+
     outcomes: list[ScenarioOutcome] = []
     weighted_unmet_kg = 0.0
     worst_unmet_kg = 0.0
     min_coverage_ratio: float | None = None
 
-    for scenario in scenarios:
+    for scenario in scenario_list:
         community_outcomes: list[CommunityOutcome] = []
         total_unmet_kg = 0.0
         for comm in sorted_communities:
