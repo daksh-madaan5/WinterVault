@@ -1,5 +1,5 @@
 # Architecture decision records
-Status: **ACCEPTED (Blueprint 0.1 frozen 2026-12-17)**. Recorded human approvals apply to ADRs `001`–`013` with the explicit resolutions and amendments below.
+Status: **ACCEPTED (Blueprint 0.1 frozen 2026-12-17; Process Amendment PROC-001 approved 2026-12-17)**. Recorded human approvals apply to ADRs `001`–`013` (with the explicit resolutions and amendments below) and Process Amendment `PROC-001`.
 
 | ADR | Decision | Reason / consequence | Status |
 |---|---|---|---|
@@ -61,3 +61,19 @@ Status: **ACCEPTED (Blueprint 0.1 frozen 2026-12-17)**. Recorded human approvals
 
 ## ADR template
 ID / date / owner / status (proposed, accepted, superseded) / context / decision / alternatives / consequences / affected contracts / required tests / explicit approval reference. Record only actual approval. Material changes require SOP update before code. Routine in-contract implementation does not require ADR.
+
+---
+
+## Approved process amendments
+
+### PROC-001 — Dependency-aware implementation readiness gates (`ACCEPTED — 2026-12-17`)
+- **Owner / Date:** Human Owner / 2026-12-17 | **Status:** Accepted (2026-12-17) | **Approval ref:** User authorization (2026-12-17, Dependency-Aware Implementation Gate Amendment)
+- **Context:** The original Blueprint `0.1` global Architect implementation gate blocked all local work packages while unrelated AWS/Docker/SAM verification remained pending. Phase L data acquisition (`management/LINK_REPORT.md`), Python `3.12.10` scientific foundation (`management/link/PYTHON_FOUNDATION.md`, commit `49ac1b9` / PR `#1` merge `742e141`), and cross-language JSON Schema `0.1` verification (`management/link/CONTRACT_COMPATIBILITY.md`, commit `9be634d` / merge `67de208`) have now passed.
+- **Decision:** Replace the global Architect implementation gate with **package-specific readiness gates**:
+  - **`WP03` authorized immediately (assigned to Daksh):** Blueprint `0.1` approval, Python scientific verification, and cross-language JSON Schema `0.1` verification are complete.
+  - **Dependency-aware local implementation:** Other local implementation packages (`WP02`, `WP04`–`WP10`) may begin when their actual package dependencies, frozen interfaces, and relevant Link prerequisites are satisfied. No engineer should wait for an unrelated work package.
+  - **Mock-based local development:** Mock-based frontend (`WP08`–`WP10`) and backend (`WP07`) development does not require live AWS connectivity.
+  - **Cloud lock preserved:** AWS deployment (`WP11`) and cloud-dependent verification (`WP12` live AWS smoke) remain **locked** until their specific Link checks (`WP01` AWS/Docker/SAM) pass and account-owner authorization is obtained.
+  - **Honesty & autonomy:** No engineer may mark unperformed checks as passed. Routine in-contract engineering decisions do not require additional approval.
+- **Preserved invariants:** Blueprint `0.1`, `GEMINI.md` (`0.1`), all accepted business logic, mathematical policies (`ADRs 001`–`013`), schema contracts, and AWS architecture remain unchanged. Historical audit, review, finalization, and Link verification reports remain unchanged.
+- **Affected governance & SOP files:** `task_plan.md`, `AGENTS.md`, `CLAUDE.md`, `management/WORK_PACKAGES.md`, `management/DECISIONS.md`, `management/INTEGRATION_PLAN.md`, `architecture/SYSTEM_ARCHITECTURE.md`, `architecture/API_CONTRACT.md`, `architecture/DATA_PIPELINE.md`, `architecture/FRONTEND_SPEC.md`, `architecture/OPTIMIZATION_ENGINE.md`, `architecture/PRD.md`, `architecture/TESTING_PROTOCOL.md`, `README.md`, `progress.md`.

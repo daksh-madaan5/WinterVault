@@ -49,6 +49,6 @@ Diagnostics (`maximum_feasible_minimum_coverage`) and baseline comparisons (`bas
 - **Tests:** `tests/unit/test_api.py` (using mocked `tools/data/weather.py` and real local solver against `contracts/fixtures/`).
 
 ## Integration gate & fixtures specification (`contracts/fixtures/`)
-After Blueprint approval and Link completion, generate shared Pydantic/TypeScript models and canonical fixtures in `contracts/` from `GEMINI.md` (`0.1`) and this API contract:
+Under Blueprint `0.1` and Process Amendment `PROC-001` (`WP03` authorized after Python scientific and cross-language JSON Schema verification), generate shared Pydantic/TypeScript models and canonical fixtures in `contracts/` from `GEMINI.md` (`0.1`) and this API contract:
 - `contracts/fixtures/` must include: valid `optimal` (with and without `baseline_allocations`), `infeasible` (with `maximum_feasible_minimum_coverage`), `timeout` (`200` for `/optimize` and `503 SOLVER_TIMEOUT` for `/simulate`), `simulate` (`200`), `422` invalid payloads (including missing/invalid `warehouse_operational_source` and infeasible operator allocations), plus tiny-scale, large-scale, zero-objective, and known-answer regression fixtures.
 - Backend (Python Pydantic / JSON Schema Draft 2020-12) and frontend (TypeScript) must validate against the exact same fixture suite.

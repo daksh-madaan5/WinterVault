@@ -1,5 +1,5 @@
 # Testing and self-healing SOP
-Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; no tests executed yet (implementation locked pending Link).
+Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; package-specific readiness gates active (`PROC-001`: `WP03` authorized; no Architect unit/integration tests executed yet; cloud smoke verification locked pending AWS Link & owner authorization).
 
 ## Required deterministic checks
 

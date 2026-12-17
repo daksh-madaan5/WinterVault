@@ -1,5 +1,5 @@
 # Frontend specification
-Status: FROZEN 0.1 | Blueprint Approved 2026-12-17 (Implementation locked pending Link).
+Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; package-specific readiness gates active (`PROC-001`: mock-based UI packages `WP08`–`WP10` gated by `WP03`/`WP10` interfaces and cross-language schema Link, without requiring live AWS connectivity).
 
 A compact, professional winter logistics command center built with React, TypeScript, Vite, Tailwind, MapLibre GL, and Recharts. Prioritize usable officer workflow over decorative effects. Desktop-first for planning workflows; mobile readable; keyboard navigable with visible focus indicators, WCAG-aligned contrast, `aria-live` status announcements, and non-color status badges (text + icon paired with slate/icy-blue/amber/red/green). Public judge mode requires no login (`ADR 007`).
 

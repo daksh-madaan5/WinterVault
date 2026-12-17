@@ -1,5 +1,5 @@
 # Optimization engine SOP
-Status: FROZEN 0.1 | Blueprint Approved 2026-12-17 (Implementation locked pending Link verification).
+Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; package-specific readiness gates active (`PROC-001`: Python scientific Link PASS; `WP04`–`WP06` gated by `WP03` and `WP04` interfaces).
 
 ## Timing and graph
 Single central warehouse $w$. Pre-disruption dispatch happens in one aggregate window (`dispatch_window_days` is descriptive context only; do not multiply `dispatch_capacity_kg` by days). Inputs represent stock available immediately before isolation starts. Each scenario assumes no later replenishment during its specified community isolation period $T_{is} \in [0, \text{planning\_horizon\_days}]$, where `planning_horizon_days` acts as the upper bound on $T_{is}$.

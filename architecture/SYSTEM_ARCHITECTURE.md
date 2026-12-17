@@ -1,5 +1,5 @@
 # System architecture — A.N.T.
-Status: FROZEN 0.1 | Blueprint Approved 2026-12-17 (Architect implementation locked pending Link).
+Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; package-specific readiness gates active (`PROC-001`: `WP03` authorized; local packages gated by dependencies, interfaces, and relevant Link checks; AWS deployment locked pending AWS Link & owner authorization).
 
 ```mermaid
 flowchart LR
@@ -20,8 +20,8 @@ flowchart LR
 
 Architecture layer is this directory (`architecture/`). Navigation layer is System Pilot and human planning, plus ordinary orchestration in `backend/`; tools layer is deterministic Python in `tools/`. No AI in the decision path. Each tool accepts validated typed data, returns explicit outputs, and avoids I/O except dedicated adapters in `tools/data/` and `backend/`. No import-time cloud calls.
 
-## Proposed code layout (locked until Link passes)
-- `contracts/`: generated JSON Schema (`0.1`), Pydantic/TypeScript models, and shared valid/invalid/edge fixtures derived from `GEMINI.md` and `API_CONTRACT.md` after Blueprint/Link gates.
+## Code layout (package-specific readiness gates per `management/WORK_PACKAGES.md`)
+- `contracts/`: generated JSON Schema (`0.1`), Pydantic/TypeScript models, and shared valid/invalid/edge fixtures derived from `GEMINI.md` and `API_CONTRACT.md` (`WP03` authorized via `PROC-001`).
 - `tools/link/`: post-approval isolated handshake scripts only during Phase L (`Link`).
 - `tools/engine/`: pure, locally testable Python modules (`validation.py`, `graph.py` including `DispatchNetwork`/`PhysicalLPSystem`, `optimizer.py`, `baselines.py`, `evaluator.py`). Zero AWS/HTTP imports.
 - `tools/data/`: `seed.py` (network & templates loader), `weather.py` (Open-Meteo adapter + S3 cache/graceful fallback), cleaning scripts; scratch in `.tmp/`.

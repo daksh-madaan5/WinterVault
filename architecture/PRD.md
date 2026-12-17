@@ -1,5 +1,5 @@
 # PRD — WinterVault
-Status: FROZEN 0.1 | Blueprint Approved 2026-12-17 (Implementation locked pending Link).
+Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; package-specific readiness gates active (`PROC-001`: `WP03` authorized; AWS deployment locked pending AWS Link & owner authorization).
 
 ## User and job
 Regional supply officer planning advance food-grain distribution to remote winter-affected communities. Documented context: Ladakh authorities direct advance winter rations; see `../findings.md`. The officer needs to understand exposure, compare plans and allocate constrained stocks before isolation. This is an advisory simulator, not a government-operated dispatch system.

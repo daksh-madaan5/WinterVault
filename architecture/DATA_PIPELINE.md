@@ -1,5 +1,5 @@
 # Data pipeline and Link SOP
-Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; Phase L external handshakes authorized (full product implementation locked).
+Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; package-specific readiness gates active (`PROC-001`: Open-Meteo/Census/OSM Link checks PASS; `WP02` local adapter implementation awaits `WP03` `contracts/` types).
 
 ## Source acquisition and credibility rules
 1. **Census population (`historical`):** Download Kargil Census PCA 2011 from the official catalogue; retain source URL, retrieval date, village codes/record IDs, column definitions, and file checksum. Match village names carefully; unresolved joins remain unresolved (`null`/omitted), never invented. **Invariant:** 2011 census population is a historical baseline, NOT a current population count, and is not multiplied directly into nutritional demand.

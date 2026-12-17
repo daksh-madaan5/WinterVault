@@ -1,5 +1,5 @@
 # WinterVault — Execution journal
-Status: Blueprint 0.1 frozen & approved (2026-12-17); Phase L partially verified (Open-Meteo, Census PCA 2011, and OSM Zanskar data PASS; Python 3.12, Docker, SAM CLI, and AWS auth BLOCKED/NOT RUN); Architect implementation LOCKED.
+Status: Blueprint 0.1 frozen & approved (2026-12-17); Phase L partially verified (Open-Meteo, Census PCA 2011, OSM Zanskar, Python 3.12 scientific foundation, and cross-language JSON Schema `0.1` compatibility PASS; Docker, SAM CLI, and AWS auth BLOCKED/NOT RUN); Dependency-aware gates active (`PROC-001`: `WP03` AUTHORIZED for Daksh; AWS deployment LOCKED).
 
 ## 2026-12-17 — Phase L: Connectivity & Environment Verification (Partial)
 - **Goal and gate:** Phase L (`WP01` / `WP02` Link handshakes only; Architect gate remains LOCKED).
@@ -44,8 +44,12 @@ Status: Blueprint 0.1 frozen & approved (2026-12-17); Phase L partially verified
 - Validated `GEMINI.md` `0.1` JSON Schema via Node.js (`v26.15.0`) and cross-checked all documents.
 - Blueprint `0.1` approved; Phase L (`Link`) authorized; full Architect/application implementation gate remains **LOCKED** pending mandatory Link checks.
 
+## 2026-12-17 — Process Amendment PROC-001: Dependency-Aware Implementation Gate
+- **Goal and gate:** Replaced the global Architect implementation gate with package-specific readiness gates (`management/DECISIONS.md` `PROC-001`); authorized `WP03` immediately and assigned it to Daksh based on completed Blueprint `0.1` approval, Python scientific verification (`management/link/PYTHON_FOUNDATION.md`), and cross-language JSON Schema `0.1` verification (`management/link/CONTRACT_COMPATIBILITY.md`).
+- **Remaining blockers:** Docker Desktop (`linux/amd64`), AWS CLI v2, AWS SAM CLI, and owner-authorized AWS profile/region/budget checks remain pending in `WP01` before unlocking `WP11` (AWS deployment) and cloud-dependent verification.
+
 ## Next action
-Install approved missing local tools (`Python 3.12`, `WSL 2` + `Docker Desktop`, `AWS CLI v2`, `AWS SAM CLI`), configure owner-approved AWS profile/region + confirm `$5/$10` budget alerts, initialize Git with `.gitignore`, and complete remaining Phase L checks (Tasks 3, 6, 7) recorded in `management/LINK_REPORT.md` before unlocking Architect.
+Daksh may begin `WP03` (`contracts/`, `tools/engine/validation.py`, `tests/unit/test_validation.py`). In parallel, complete remaining `WP01` local/cloud prerequisites (`Docker Desktop`, `AWS CLI v2`, `AWS SAM CLI`, owner-approved AWS profile/region + `$5/$10` budget alerts) before unlocking `WP11` and cloud-dependent verification.
 
 ## Append-only entry template
 ### YYYY-MM-DD HH:mm IST — WP-ID / engineer
