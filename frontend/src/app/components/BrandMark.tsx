@@ -2,25 +2,37 @@ interface BrandMarkProps {
   className?: string;
 }
 
-export function BrandMark({ className = "h-7 w-7" }: BrandMarkProps) {
+/**
+ * Approved Soft Alpine WinterVault circular emblem (Deep Forest + Vibrant Lime ridge arcs).
+ */
+export function BrandMark({ className = "h-9 w-9" }: BrandMarkProps) {
   return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 32 32"
-      fill="none"
-      className={className}
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-deep-forest text-vibrant-lime ${className}`}
     >
-      <rect width="32" height="32" rx="7" fill="#9FE870" />
-      <path
-        d="M5.5 23L12.75 10.5L17.2 18L20.4 13.2L26.5 23H5.5Z"
-        fill="#0F291E"
-      />
-      <path
-        d="M12.75 10.5L15.1 14.5H10.4L12.75 10.5Z"
-        fill="#F2F7F3"
-      />
-      <rect x="6" y="24.5" width="20" height="2" rx="1" fill="#0F291E" />
-    </svg>
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M3.5 17.5C6.5 10.5 9.5 7 12 7C14.5 7 17.5 10.5 20.5 17.5"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M7.5 17.5C9.3 13.8 10.7 12.2 12 12.2C13.3 12.2 14.7 13.8 16.5 17.5"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          opacity="0.7"
+        />
+        <circle cx="12" cy="15.5" r="2.2" fill="currentColor" />
+      </svg>
+    </span>
   );
 }

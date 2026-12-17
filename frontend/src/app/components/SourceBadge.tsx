@@ -8,23 +8,23 @@ interface SourceBadgeProps {
 const KIND_STYLES: Record<SourceKind, { label: string; classes: string }> = {
   historical: {
     label: "Historical",
-    classes: "bg-[#F0F9FF] text-[#0C4A6E] border-[#BAE6FD]",
+    classes: "bg-light-surface-container-low text-deep-forest",
   },
   forecast: {
     label: "Forecast",
-    classes: "bg-[#ECFEFF] text-[#155E75] border-[#A5F3FC]",
+    classes: "bg-alpine-sage/80 text-dark-green-ink",
   },
   operator: {
     label: "Operator",
-    classes: "bg-[#ECFDF3] text-[#14532D] border-[#86EFAC]",
+    classes: "bg-pale-lime/75 text-dark-green-ink",
   },
   synthetic: {
     label: "Synthetic",
-    classes: "bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]",
+    classes: "bg-light-surface-container-low text-light-on-surface-variant",
   },
   derived: {
     label: "Derived",
-    classes: "bg-[#FFFBEB] text-[#78350F] border-[#FDE68A]",
+    classes: "bg-warn-bg/85 text-warn-ink",
   },
 };
 
@@ -34,14 +34,16 @@ export function SourceBadge({
 }: SourceBadgeProps) {
   const style = KIND_STYLES[source.kind];
   return (
-    <span className="inline-flex flex-col gap-0.5">
+    <span className="inline-flex flex-col gap-1">
       <span
-        className={`inline-flex w-fit items-center rounded border px-2 py-0.5 text-compact font-medium ${style.classes}`}
+        className={`inline-flex w-fit items-center rounded-full px-2.5 py-0.5 font-label text-label-sm font-semibold ${style.classes}`}
       >
         {style.label}
       </span>
       {showReference && (
-        <span className="text-compact text-ink-muted">{source.reference}</span>
+        <span className="font-body text-body-sm text-light-on-surface-variant">
+          {source.reference}
+        </span>
       )}
     </span>
   );

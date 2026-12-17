@@ -12,9 +12,9 @@ interface AlertBannerProps {
 }
 
 const VARIANT_STYLES: Record<BannerVariant, string> = {
-  warn: "bg-[#FFF7ED] border-[#FDBA74] text-[#7C2D12]",
-  danger: "bg-[#FEF2F2] border-[#FCA5A5] text-[#991B1B]",
-  info: "bg-[#F0F9FF] border-[#7DD3FC] text-[#0C4A6E]",
+  warn: "bg-warn-bg text-warn-ink",
+  danger: "bg-light-error-container text-light-on-error-container",
+  info: "bg-light-surface-container-low text-dark-green-ink border border-light-outline-variant/60",
 };
 
 export function AlertBanner({
@@ -29,7 +29,7 @@ export function AlertBanner({
   return (
     <div
       role={role}
-      className={`flex flex-col gap-3 rounded-md border px-4 py-3 sm:flex-row sm:items-start sm:justify-between ${VARIANT_STYLES[variant]}`}
+      className={`flex flex-col gap-gutter-sm rounded-panel px-gutter-lg py-gutter-sm sm:flex-row sm:items-center sm:justify-between ${VARIANT_STYLES[variant]}`}
     >
       <div className="flex items-start gap-2.5">
         {variant === "warn" && (
@@ -42,22 +42,22 @@ export function AlertBanner({
           <XOctagon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
         )}
         {variant === "info" && (
-          <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+          <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-deep-forest" />
         )}
-        <div className="space-y-1 text-compact">
-          <p className="font-semibold">{title}</p>
+        <div className="space-y-0.5 font-body text-body-sm">
+          <p className="font-label text-label-md font-semibold">{title}</p>
           <div>{children}</div>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         {action}
         {onDismiss && (
           <button
             type="button"
             onClick={onDismiss}
             aria-label={`Dismiss ${title}`}
-            className="wv-transition inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded border border-current/25 px-1.5 hover:bg-black/5"
+            className="wv-transition inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full bg-black/5 px-1.5 hover:bg-black/10"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>

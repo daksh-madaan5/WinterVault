@@ -1,3 +1,5 @@
+@import "maplibre-gl/dist/maplibre-gl.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,59 +7,40 @@
 :root {
   color-scheme: light;
 
-  /* Brand & command rail */
-  --color-rail-bg: #0f291e;
-  --color-rail-surface: #173b2c;
-  --color-rail-border: #244f3d;
-  --color-rail-ink: #f2f7f3;
-  --color-rail-muted: #b5c9bd;
+  /* Soft Alpine Spatial System tokens */
+  --wv-vibrant-lime: #9fe870;
+  --wv-pale-lime: #cdffad;
+  --wv-deep-forest: #123524;
+  --wv-dark-green-ink: #10251b;
+  --wv-alpine-sage: #dce8d9;
+  --wv-snow-white: #f7f9f4;
+  --wv-surface-lowest: #ffffff;
+  --wv-surface-low: #eff4ec;
+  --wv-outline: #6b8072;
+  --wv-outline-variant: #c9d8c6;
+  --wv-on-surface-variant: #3d5245;
 
-  /* Primary lime action accent (always paired with deep pine ink) */
-  --color-accent-lime: #9fe870;
-  --color-accent-lime-hover: #8cd95c;
-  --color-accent-ink: #0b1f16;
+  --wv-shortage-terra: #c2410c;
+  --wv-shortage-bg: #ffede6;
+  --wv-shortage-ink: #7c2d12;
 
-  /* Light ledger surfaces */
-  --color-canvas: #f5f8f4;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #edf3ec;
-  --color-border: #d3ded2;
-  --color-border-strong: #8fa696;
+  --wv-warn-amber: #b45309;
+  --wv-warn-bg: #fef3c7;
+  --wv-warn-ink: #78350f;
 
-  /* Typography inks (WCAG AA/AAA verified on light surfaces) */
-  --color-ink: #102018;
-  --color-ink-secondary: #3b5246;
-  --color-ink-muted: #526a5d;
+  --wv-error: #b91c1c;
+  --wv-error-bg: #fee2e2;
+  --wv-error-ink: #7f1d1d;
 
-  /* Semantic status palette */
-  --color-ok-ink: #14532d;
-  --color-ok-bg: #ecfdf3;
-  --color-ok-border: #86efac;
-
-  --color-warn-ink: #7c2d12;
-  --color-warn-bg: #fff7ed;
-  --color-warn-border: #fdba74;
-
-  --color-danger-ink: #991b1b;
-  --color-danger-bg: #fef2f2;
-  --color-danger-border: #fca5a5;
-
-  --color-info-ink: #0c4a6e;
-  --color-info-bg: #f0f9ff;
-  --color-info-border: #7dd3fc;
-
-  --color-neutral-ink: #334155;
-  --color-neutral-bg: #f1f5f9;
-  --color-neutral-border: #cbd5e1;
-
-  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --wv-ease-state: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --wv-ease-drawer: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    background-color: var(--wv-snow-white);
+    color: var(--wv-dark-green-ink);
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -66,28 +49,30 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-size: 0.9375rem;
-    line-height: 1.5;
+    background-color: var(--wv-snow-white);
+    color: var(--wv-dark-green-ink);
   }
 
   h1,
   h2,
   h3 {
-    color: var(--color-ink);
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   }
 
-  /* Explicit high-contrast keyboard focus rings */
-  :where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
-    outline: 2px solid #14532d;
+  /* High-contrast keyboard focus rings across light and forest surfaces */
+  :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--wv-deep-forest);
     outline-offset: 2px;
   }
 
-  .rail-scope :where(a, button, input, select):focus-visible {
-    outline: 2px solid var(--color-accent-lime);
+  .forest-scope :where(a, button, input, select):focus-visible {
+    outline: 2px solid var(--wv-vibrant-lime);
     outline-offset: 2px;
+  }
+
+  /* Soft alpine range sliders */
+  input[type="range"] {
+    accent-color: var(--wv-deep-forest);
   }
 }
 
@@ -113,117 +98,66 @@
   inset-block-start: 0.75rem;
   inset-inline-start: 0.75rem;
   z-index: 100;
-  padding: 0.625rem 1rem;
-  border-radius: 0.375rem;
-  background-color: var(--color-accent-lime);
-  color: var(--color-accent-ink);
-  font-weight: 600;
+  padding: 0.625rem 1.125rem;
+  border-radius: 9999px;
+  background-color: var(--wv-vibrant-lime);
+  color: var(--wv-dark-green-ink);
+  font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(11, 31, 22, 0.25);
+  box-shadow: 0 8px 20px rgba(18, 53, 36, 0.25);
 }
 
-/* Responsive accessible data table container */
-.table-wrapper {
-  overflow-x: auto;
-  overflow-y: auto;
-  max-inline-size: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background-color: var(--color-surface);
-}
-
-.table-wrapper table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-
-.table-wrapper thead {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-}
-
-.table-wrapper thead th {
-  background-color: var(--color-surface-subtle);
-  color: var(--color-ink);
-  font-weight: 600;
-  text-align: left;
-  padding: 0.625rem 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-  white-space: nowrap;
-}
-
-.table-wrapper thead th.text-right {
-  text-align: right;
-}
-
-.table-wrapper tbody th {
-  position: sticky;
-  inset-inline-start: 0;
-  background-color: var(--color-surface);
-  color: var(--color-ink);
-  font-weight: 600;
-  text-align: left;
-  padding: 0.625rem 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-  white-space: nowrap;
-}
-
-.table-wrapper tbody td {
-  padding: 0.625rem 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-ink-secondary);
-  vertical-align: middle;
-}
-
-.table-wrapper tbody tr:last-child th,
-.table-wrapper tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.table-wrapper tbody tr:hover th,
-.table-wrapper tbody tr:hover td {
-  background-color: #f9fbf8;
-}
-
-/* Explicit property transitions only */
+/* Explicit-property interactive transitions (never transition-all) */
 .wv-transition {
-  transition-property: background-color, border-color, color, opacity, transform;
-  transition-duration: 150ms;
-  transition-timing-function: var(--ease-ui);
+  transition-property: background-color, border-color, color, opacity, transform, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: var(--wv-ease-state);
 }
 
-/* Popover menu styling for narrow viewports */
-.mobile-nav-popover {
-  position: fixed;
-  inset: auto;
-  inset-block-start: 3.75rem;
-  inset-inline-end: 0.75rem;
-  inline-size: min(88dvw, 19rem);
-  max-block-size: calc(100dvh - 5rem);
-  margin: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-rail-border);
-  border-radius: 0.5rem;
-  background-color: var(--color-rail-bg);
-  color: var(--color-rail-ink);
-  overflow: auto;
-}
-
-.mobile-nav-popover::backdrop {
-  background-color: rgba(11, 31, 22, 0.45);
-}
-
-@supports not selector(:popover-open) {
-  .mobile-nav-popover:not(.\:popover-open) {
-    display: none;
+/* Subtle indeterminate pulse for solver running state */
+@keyframes contourPulse {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
   }
 }
 
+.contour-pulse {
+  animation: contourPulse 2.2s ease-in-out infinite;
+}
+
+/* MapLibre GL overrides to integrate cleanly inside rounded-canvas frames */
+.maplibregl-canvas {
+  outline: none;
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #3d5245 !important;
+  border-radius: 9999px !important;
+  padding: 2px 10px !important;
+  margin: 0 12px 10px 0 !important;
+  font-family: "Manrope", system-ui, sans-serif !important;
+  font-size: 11px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #123524 !important;
+}
+
+/* Accessible horizontal-scroll table wrapper inside soft alpine cards */
+.alpine-table-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .contour-pulse,
   .wv-transition,
   *,
   *::before,
@@ -243,10 +177,5 @@
 
   [aria-current="page"] {
     outline: 2px solid Highlight;
-  }
-
-  .table-wrapper,
-  .wv-panel {
-    border: 1px solid CanvasText;
   }
 }
