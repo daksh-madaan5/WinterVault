@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1",
+  "note": "All fixtures under contracts/fixtures/ are synthetic contract test fixtures, not live solver or operational evidence.",
+  "fixtures": [
+    {
+      "id": "valid_minimal_request",
+      "file": "valid_minimal_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "valid",
+      "synthetic": true
+    }
+  ]
+}
