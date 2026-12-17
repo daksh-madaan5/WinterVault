@@ -1,0 +1,125 @@
+{
+  "dataset_version": "0.1",
+  "region": "Zanskar Sub-district (00015), Kargil District (004), Ladakh (01), India",
+  "generated_at": "2026-12-17T14:00:00Z",
+  "sources": {
+    "census_pca_2011": {
+      "title": "Population Census 2011 — Table PCA TV: Primary Census Abstract at town, village and ward level, Jammu and Kashmir - District Kargil - 2011",
+      "catalogue_url": "https://censusindia.mha.gov.in/nada/index.php/catalog/6195",
+      "download_url": "https://censusindia.mha.gov.in/nada/index.php/catalog/6195/download/9272/DDW_PCA0104_2011_MDDS%20with%20UI.xlsx",
+      "raw_filename": "DDW_PCA0104_2011_MDDS with UI.xlsx",
+      "raw_sha256": "ef56998fd63ca6e7f66e86301fdae1ab04eccdd11f831a3cd037eed4bf3763b2",
+      "attribution": "Office of the Registrar General & Census Commissioner, India (ORGI Digital Library). © ORGI Digital Library, All Rights Reserved.",
+      "vintage": "2011",
+      "redistribution_note": "Raw workbook retained in local .tmp/ only; not redistributed in git."
+    },
+    "openstreetmap": {
+      "title": "OpenStreetMap Nominatim and OSM API v0.6 regional extracts (Zanskar)",
+      "copyright": "OpenStreetMap and contributors",
+      "attribution_url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL 1.0 (http://opendatacommons.org/licenses/odbl/1-0/)",
+      "retrieved_at": "2026-12-17T00:00:00Z",
+      "boxes": [
+        "76.84,33.44,76.98,33.54",
+        "76.94,33.54,77.04,33.70"
+      ]
+    },
+    "open_meteo": {
+      "title": "Open-Meteo Forecast API (contextual weather only)",
+      "endpoint": "https://api.open-meteo.com/v1/forecast",
+      "attribution": "Weather data by Open-Meteo.com (CC-BY 4.0 non-commercial)",
+      "contextual_invariant": "Never predicts road closures or calculates isolation_days_by_community."
+    }
+  },
+  "settlement_matching": [
+    {
+      "network_id": "WH_PADUM",
+      "role": "warehouse",
+      "osm_name": "Padum",
+      "osm_id": "node/245773925",
+      "census_mdds_code": "001075",
+      "census_name": "Padam",
+      "census_tot_p": 1538,
+      "census_no_hh": 261,
+      "match_type": "spelling_variant",
+      "notes": "Warehouse hub only; population not modeled as community demand."
+    },
+    {
+      "network_id": "COM_KARSHA",
+      "role": "community",
+      "osm_name": "Karsha",
+      "osm_id": "way/397515762, node/11679041661",
+      "census_mdds_code": "001079",
+      "census_name": "Karshah",
+      "census_tot_p": 964,
+      "census_no_hh": 189,
+      "match_type": "spelling_variant",
+      "notes": "1-to-1 match; trailing 'h' spelling difference."
+    },
+    {
+      "network_id": "COM_SANI",
+      "role": "community",
+      "osm_name": "Sani",
+      "osm_id": "node/342118366",
+      "census_mdds_code": "001073",
+      "census_name": "Seni",
+      "census_tot_p": 614,
+      "census_no_hh": 99,
+      "match_type": "spelling_variant",
+      "notes": "1-to-1 match; 'Sani' vs 'Seni' vowel transliteration."
+    },
+    {
+      "network_id": "COM_STONGDE_KUMIK",
+      "role": "community",
+      "osm_name": "Stongde + Kumik",
+      "osm_id": "node/2071207351 (Stongde), node/3860512734 (Kumik)",
+      "census_mdds_code": "001081",
+      "census_name": "Tangday Kumi",
+      "census_tot_p": 914,
+      "census_no_hh": 138,
+      "match_type": "compound_mdds_join",
+      "notes": "Census combines Stongde and Kumik into MDDS 001081 'Tangday Kumi'. Total population 914 preserved unsplit; coordinates anchored at Stongde node."
+    },
+    {
+      "network_id": "COM_UPTI_PIBITING",
+      "role": "community",
+      "osm_name": "Upti + Pibiting",
+      "osm_id": "node/6660551945 (Upti), node/5928726365 (Pibiting)",
+      "census_mdds_code": "001076",
+      "census_name": "Upti Pipiting",
+      "census_tot_p": 941,
+      "census_no_hh": 168,
+      "match_type": "compound_mdds_join",
+      "notes": "Census combines Upti and Pibiting into MDDS 001076 'Upti Pipiting'. Total population 941 preserved unsplit; coordinates anchored at Upti node."
+    },
+    {
+      "network_id": "COM_ZANGLA",
+      "role": "community",
+      "osm_name": "Zangla",
+      "osm_id": "node/3010032563",
+      "census_mdds_code": "001080",
+      "census_name": "Zangla",
+      "census_tot_p": 954,
+      "census_no_hh": 182,
+      "match_type": "exact",
+      "notes": "1-to-1 exact name match."
+    },
+    {
+      "network_id": "JNC_RINAM",
+      "role": "junction",
+      "osm_name": "Rinam",
+      "osm_id": "node/5928725849",
+      "census_mdds_code": null,
+      "census_name": null,
+      "census_tot_p": null,
+      "census_no_hh": null,
+      "match_type": "unresolved_modeled_as_junction",
+      "notes": "OSM hamlet without standalone Census PCA 2011 village row; modeled strictly as zero-demand transit junction."
+    }
+  ],
+  "unresolved_settlements": [
+    "OSM places without standalone Census 2011 MDDS match in Link sample: Pishu (node/1426313792), Tsazar (node/245774063), Chilingkit (node/5928725859), Yulang (node/6660591337), Kishrak (node/6660600693), Gyapag (node/5928726363), Hongchat (node/11581646929), Tanang (node/11756826532).",
+    "Census 2011 Zanskar villages outside the two Link OSM boxes (excluded rather than fabricating coordinates): Abran (001065), Kargyak (001088), Chah (001085), Testa (001087), Icher (001086), Akshow (001064), Phey (001068), Ating (001069)."
+  ],
+  "synthetic_assumptions_disclaimer": "All warehouse stock, dispatch capacities, daily grain demands, community stocks, storage capacities, road dispatch limits, and isolation scenario templates are synthetic planning defaults—not actual government inventory, real road engineering ratings, or calibrated closure forecasts."
+}
