@@ -7,9 +7,12 @@ import { buildRequestDraftFromSeed } from "@/app/state/workspaceUtils";
 import {
   buildNetworkGeoJson,
   computeReachableNodeIds,
+  isRoadNonTraversablePreDispatch,
 } from "@/features/maps/networkGeoJson";
+import { resolveLabelPlacements } from "@/features/maps/labelCollision";
 import {
   AWS_TERRARIUM_TILE_URL,
+  createFlowArrowImageData,
   createZanskarTerrainStyle,
 } from "@/features/maps/terrainConfig";
 import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
@@ -240,5 +243,184 @@ describe("Zanskar terrain workbench & geospatial semantics", () => {
         name: /Interactive Zanskar supply network schematic/i,
       })
     ).toBeInTheDocument();
+  });
+
+  it("keeps parallel corridor curves on distinct canonical lanes when directed flow reverses and emits directional flow arrows", () => {
+    const draft = makeZanskarDraft();
+
+    const forwardBundle = buildNetworkGeoJson({
+      seed: ZANSKAR_SEED,
+      draft,
+      activeFlows: [
+        {
+          road_id: "RD_RINAM_ZANGLA_PRIMARY",
+          from_id: "JNC_RINAM",
+          to_id: "COM_ZANGLA",
+          quantity_kg: 4000,
+        },
+      ],
+      contextScenarioId: null,
+      selectedNodeId: null,
+      selectedRoadId: null,
+      showFlows: true,
+    });
+
+    const reversedBundle = buildNetworkGeoJson({
+      seed: ZANSKAR_SEED,
+      draft,
+      activeFlows: [
+        {
+          road_id: "RD_RINAM_ZANGLA_PRIMARY",
+          from_id: "COM_ZANGLA",
+          to_id: "JNC_RINAM",
+          quantity_kg: 4000,
+        },
+      ],
+      contextScenarioId: null,
+      selectedNodeId: null,
+      selectedRoadId: null,
+      showFlows: true,
+    });
+
+    const fwdPrimary = forwardBundle.roadsGeoJson.features.find(
+      (f) => f.properties.id === "RD_RINAM_ZANGLA_PRIMARY"
+    )!;
+    const revPrimary = reversedBundle.roadsGeoJson.features.find(
+      (f) => f.properties.id === "RD_RINAM_ZANGLA_PRIMARY"
+    )!;
+    const revBypass = reversedBundle.roadsGeoJson.features.find(
+      (f) => f.properties.id === "RD_RINAM_ZANGLA_BYPASS"
+    )!;
+
+    const midIdx = Math.floor(fwdPrimary.geometry.coordinates.length / 2);
+
+    // Midpoint stays on the exact same canonical curve (never swaps onto bypass lane)
+    expect(revPrimary.geometry.coordinates[midIdx][0]).toBeCloseTo(
+      fwdPrimary.geometry.coordinates[midIdx][0],
+      8
+    );
+    expect(revPrimary.geometry.coordinates[midIdx][1]).toBeCloseTo(
+      fwdPrimary.geometry.coordinates[midIdx][1],
+      8
+    );
+    expect(revPrimary.geometry.coordinates[midIdx]).not.toEqual(
+      revBypass.geometry.coordinates[midIdx]
+    );
+
+    // Coordinate array direction reverses to match actual directed flow endpoints
+    expect(revPrimary.geometry.coordinates[0]).toEqual(
+      fwdPrimary.geometry.coordinates[fwdPrimary.geometry.coordinates.length - 1]
+    );
+
+    // Directional flow arrows exist and flip bearing ~180 degrees when flow reverses
+    expect(forwardBundle.flowArrowsGeoJson.features.length).toBeGreaterThan(0);
+    expect(reversedBundle.flowArrowsGeoJson.features.length).toBeGreaterThan(0);
+    const fwdBearing = forwardBundle.flowArrowsGeoJson.features[0].properties.bearing_deg;
+    const revBearing = reversedBundle.flowArrowsGeoJson.features[0].properties.bearing_deg;
+    const signedDiff = ((revBearing - fwdBearing + 540) % 360) - 180;
+    expect(Math.abs(Math.abs(signedDiff) - 180)).toBeLessThan(20);
+
+    // Programmatic chevron arrow icon produces non-empty RGBA image data
+    const icon = createFlowArrowImageData();
+    expect(icon.width).toBe(24);
+    expect(icon.height).toBe(24);
+    expect(icon.data.some((v) => v > 0)).toBe(true);
+  });
+
+  it("treats open roads with zero dispatch capacity consistently as blocked across reachability and map overlays", () => {
+    const draft = makeZanskarDraft();
+
+    // Open road with 0 kg capacity on the only direct link to Sani (since RD_SANI_KARSHA_WINTER is closed)
+    const zeroCapDraft = {
+      ...draft,
+      roads: draft.roads.map((r) =>
+        r.id === "RD_PADUM_SANI"
+          ? { ...r, dispatch_open: true, dispatch_capacity_kg: 0 }
+          : r
+      ),
+    };
+
+    const saniRoad = zeroCapDraft.roads.find((r) => r.id === "RD_PADUM_SANI")!;
+    expect(isRoadNonTraversablePreDispatch(saniRoad)).toBe(true);
+
+    const reachable = computeReachableNodeIds(
+      zeroCapDraft.warehouse_id,
+      zeroCapDraft.roads
+    );
+    expect(reachable.has("COM_SANI")).toBe(false);
+
+    const bundle = buildNetworkGeoJson({
+      seed: ZANSKAR_SEED,
+      draft: zeroCapDraft,
+      activeFlows: [],
+      contextScenarioId: null,
+      selectedNodeId: null,
+      selectedRoadId: null,
+      showFlows: false,
+    });
+
+    const saniRoadFeature = bundle.roadsGeoJson.features.find(
+      (f) => f.properties.id === "RD_PADUM_SANI"
+    )!;
+    expect(saniRoadFeature.properties.status).toBe("closed_pre");
+    expect(saniRoadFeature.properties.zero_capacity).toBe(true);
+
+    const saniNode = bundle.nodes.find((n) => n.id === "COM_SANI")!;
+    expect(saniNode.accessState).toBe("unreachable");
+  });
+
+  it("resolves screen-space label collisions in tight mobile and compact preview viewports without moving coordinates", () => {
+    const placements = resolveLabelPlacements(
+      [
+        {
+          id: "WH_PADUM",
+          x: 170,
+          y: 160,
+          dotRadius: 13,
+          pillWidth: 88,
+          pillHeight: 20,
+          priority: 80,
+        },
+        {
+          id: "COM_KARSHA",
+          x: 165,
+          y: 140,
+          dotRadius: 8,
+          pillWidth: 96,
+          pillHeight: 20,
+          priority: 65,
+        },
+        {
+          id: "COM_STONGDE",
+          x: 176,
+          y: 142,
+          dotRadius: 8,
+          pillWidth: 96,
+          pillHeight: 20,
+          priority: 60,
+        },
+        {
+          id: "JNC_TUNGRI",
+          x: 170,
+          y: 150,
+          dotRadius: 7,
+          pillWidth: 110,
+          pillHeight: 20,
+          priority: 30,
+        },
+      ],
+      {
+        width: 340,
+        height: 192,
+        insetTop: 8,
+        insetBottom: 8,
+        insetLeft: 8,
+        insetRight: 8,
+      }
+    );
+
+    // Warehouse stays visible; lower-priority crowded junction collapses cleanly instead of overlapping
+    expect(placements.get("WH_PADUM")).not.toBe("hidden");
+    expect(placements.get("JNC_TUNGRI")).toBe("hidden");
   });
 });

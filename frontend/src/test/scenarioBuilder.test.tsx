@@ -185,12 +185,16 @@ describe("WP08 Scenario Builder, navigation, provenance, and weather verificatio
       name: /Attach as Baseline/i,
     });
     fireEvent.click(attachBtn);
-    expect(await screen.findByText(/^Attached$/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Attached \(Unverified\)$/i)
+    ).toBeInTheDocument();
 
     const clearBtn = screen.getByRole("button", { name: /Clear Baseline/i });
     fireEvent.click(clearBtn);
     await waitFor(() => {
-      expect(screen.queryByText(/^Attached$/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/^Attached \(Unverified\)$/i)
+      ).not.toBeInTheDocument();
     });
   });
 });

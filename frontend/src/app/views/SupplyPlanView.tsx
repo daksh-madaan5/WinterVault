@@ -351,7 +351,7 @@ export function SupplyPlanView() {
 
             {/* Compact MapLibre GL Terrain Flow Preview */}
             {networkSeed && (
-              <div className="h-48 overflow-hidden rounded-panel bg-light-surface-container-low">
+              <div className="rounded-panel">
                 <ZanskarTerrainMap
                   mode="plan"
                   seed={networkSeed}

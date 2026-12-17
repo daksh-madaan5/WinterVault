@@ -11,8 +11,13 @@ export function ScenarioBuilderView() {
   const {
     networkSeed,
     requestDraft,
+    operatorAllocationDraft,
     simulatedOperatorPlan,
     simulatedOperatorConsistency,
+    isSimulationStale,
+    lastSimulatedAllocations,
+    lastSimulateError,
+    lastSimulateErrorRequestId,
     pendingAction,
   } = state;
 
@@ -113,10 +118,16 @@ export function ScenarioBuilderView() {
           {/* Manual Operator Allocation & POST /v1/simulate Sandbox */}
           <OperatorSandbox
             draft={requestDraft}
+            allocationsDraft={operatorAllocationDraft}
             isSimulating={pendingAction === "simulating"}
             simulatedPlan={simulatedOperatorPlan}
             simulatedConsistency={simulatedOperatorConsistency}
+            isSimulationStale={isSimulationStale}
+            lastSimulatedAllocations={lastSimulatedAllocations}
+            lastSimulateError={lastSimulateError}
+            lastSimulateErrorRequestId={lastSimulateErrorRequestId}
             isMockMode={actions.isMockMode}
+            onChangeAllocations={actions.setOperatorAllocationDraft}
             onSimulate={actions.runSimulateOperator}
             onAttachBaseline={(allocations) =>
               actions.updateRequestDraft((prev) => ({

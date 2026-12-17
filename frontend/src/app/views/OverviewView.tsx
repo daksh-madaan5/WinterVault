@@ -526,11 +526,18 @@ export function OverviewView() {
                       </h2>
                     </div>
                     <StatusIndicator
-                      tone={activeRoad.dispatch_open ? "ok" : "danger"}
+                      tone={
+                        activeRoad.dispatch_open &&
+                        activeRoad.dispatch_capacity_kg > 0
+                          ? "ok"
+                          : "danger"
+                      }
                       label={
-                        activeRoad.dispatch_open
-                          ? "Open Pre-Dispatch"
-                          : "Closed Pre-Dispatch"
+                        !activeRoad.dispatch_open
+                          ? "Closed Pre-Dispatch"
+                          : activeRoad.dispatch_capacity_kg <= 0
+                            ? "0 kg Cap (Blocked)"
+                            : "Open Pre-Dispatch"
                       }
                       compact
                     />

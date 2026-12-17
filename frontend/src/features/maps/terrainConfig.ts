@@ -30,6 +30,10 @@ export function createZanskarTerrainStyle(): StyleSpecification {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       },
+      "flow-arrows-source": {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      },
     },
     layers: [
       {
@@ -45,25 +49,25 @@ export function createZanskarTerrainStyle(): StyleSpecification {
         type: "color-relief",
         source: "zanskar-dem",
         paint: {
-          "color-relief-opacity": 0.94,
+          "color-relief-opacity": 0.95,
           "color-relief-color": [
             "interpolate",
             ["linear"],
             ["elevation"],
             3100,
-            "#DCE8D4",
+            "#D7E6CE",
             3620,
-            "#E5ECDF",
+            "#E3ECD9",
             3980,
-            "#C2D1BC",
+            "#BACBB4",
             4380,
-            "#9BA996",
+            "#8F9F8A",
             4780,
-            "#828E81",
+            "#738275",
             5150,
-            "#C5CEC4",
+            "#BDC8BC",
             5520,
-            "#EEF3EC",
+            "#ECF2EA",
             5950,
             "#FFFFFF",
           ],
@@ -76,11 +80,11 @@ export function createZanskarTerrainStyle(): StyleSpecification {
         source: "zanskar-dem",
         paint: {
           "hillshade-method": "combined",
-          "hillshade-exaggeration": 0.78,
+          "hillshade-exaggeration": 0.86,
           "hillshade-illumination-direction": 315,
-          "hillshade-shadow-color": "#2E4237",
+          "hillshade-shadow-color": "#24382E",
           "hillshade-highlight-color": "#FFFFFF",
-          "hillshade-accent-color": "#6E8274",
+          "hillshade-accent-color": "#647A6C",
         },
       },
       // High-contrast snow-white halo beneath corridor edges for legibility over ridges
@@ -205,6 +209,20 @@ export function createZanskarTerrainStyle(): StyleSpecification {
           "line-dasharray": [2, 2],
         },
       },
+      // Directional chevron arrows along positive directed flows
+      {
+        id: "roads-flow-arrows",
+        type: "symbol",
+        source: "flow-arrows-source",
+        layout: {
+          "icon-image": "wv-flow-arrow",
+          "icon-size": 0.85,
+          "icon-rotate": ["get", "bearing_deg"],
+          "icon-rotation-alignment": "map",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+      },
       // Selected road outer emphasis ring
       {
         id: "roads-selected-accent",
@@ -237,6 +255,60 @@ export function createZanskarTerrainStyle(): StyleSpecification {
       },
     ],
   };
+}
+
+/**
+ * Builds a self-contained 24x24 RGBA north-pointing chevron arrow icon for
+ * MapLibre symbol layers (deep forest #123524 chevron with crisp snow-white halo).
+ * Avoids any external sprite server dependency.
+ */
+export function createFlowArrowImageData(): {
+  width: number;
+  height: number;
+  data: Uint8Array;
+} {
+  const size = 24;
+  const data = new Uint8Array(size * size * 4);
+  const cx = (size - 1) / 2;
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const idx = (y * size + x) * 4;
+      // Upward-pointing chevron triangle with notched base (tip at y=3, base at y=19)
+      const dx = Math.abs(x - cx);
+      const topLimit = 3;
+      const bottomLimit = 19;
+      const halfWidthAtY = ((y - topLimit) / (bottomLimit - topLimit)) * 8.5;
+      const notchY = 15.5 + dx * 0.45;
+
+      const insideCore =
+        y >= topLimit + 1.5 &&
+        y <= bottomLimit - 1 &&
+        dx <= halfWidthAtY - 1.4 &&
+        y <= notchY - 1;
+
+      const insideHalo =
+        y >= topLimit &&
+        y <= bottomLimit &&
+        dx <= halfWidthAtY &&
+        y <= notchY + 0.5;
+
+      if (insideCore) {
+        // Deep Forest #123524
+        data[idx] = 18;
+        data[idx + 1] = 53;
+        data[idx + 2] = 36;
+        data[idx + 3] = 255;
+      } else if (insideHalo) {
+        // Snow-white crisp halo #F7F9F4
+        data[idx] = 247;
+        data[idx + 1] = 249;
+        data[idx + 2] = 244;
+        data[idx + 3] = 245;
+      }
+    }
+  }
+  return { width: size, height: size, data };
 }
 
 export function detectWebGLSupport(): boolean {

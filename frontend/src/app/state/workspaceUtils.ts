@@ -1,5 +1,6 @@
 import {
   SCHEMA_VERSION_0_1,
+  type Allocation,
   type Community,
   type NetworkSeed,
   type OptimizationRequest,
@@ -64,6 +65,52 @@ export function areRequestsEqual(
     return a === b;
   }
   return stableSerialize(a) === stableSerialize(b);
+}
+
+export function areAllocationsEqual(
+  a: Allocation[] | null,
+  b: Allocation[] | null
+): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  const normA = [...a].sort((x, y) =>
+    x.community_id.localeCompare(y.community_id)
+  );
+  const normB = [...b].sort((x, y) =>
+    x.community_id.localeCompare(y.community_id)
+  );
+  return stableSerialize(normA) === stableSerialize(normB);
+}
+
+/**
+ * Reconciles manual operator allocation inputs with a target request's communities.
+ * Preserves existing quantities for matching community IDs unless preferBaseline is true
+ * or explicit allocations are provided.
+ */
+export function syncOperatorAllocationsForDraft(
+  draft: OptimizationRequest,
+  existing: Allocation[] = [],
+  options?: { preferBaseline?: boolean }
+): Allocation[] {
+  const existingMap = new Map(existing.map((a) => [a.community_id, a.quantity_kg]));
+  const baselineMap = new Map(
+    (draft.baseline_allocations ?? []).map((a) => [a.community_id, a.quantity_kg])
+  );
+  const preferBaseline = options?.preferBaseline === true;
+
+  return draft.communities.map((c) => {
+    if (preferBaseline && baselineMap.has(c.id)) {
+      return { community_id: c.id, quantity_kg: baselineMap.get(c.id)! };
+    }
+    if (existingMap.has(c.id)) {
+      return { community_id: c.id, quantity_kg: existingMap.get(c.id)! };
+    }
+    if (baselineMap.has(c.id)) {
+      return { community_id: c.id, quantity_kg: baselineMap.get(c.id)! };
+    }
+    return { community_id: c.id, quantity_kg: 0 };
+  });
 }
 
 /**

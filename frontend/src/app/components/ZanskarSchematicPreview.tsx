@@ -89,13 +89,16 @@ export function ZanskarSchematicPreview({
 
     const byId = new Map(projected.map((n) => [n.id, n]));
 
-    // Group undirected parallel roads so shared endpoints curve cleanly apart
+    // Group undirected parallel roads and sort canonically by road ID
     const pairCounts = new Map<string, string[]>();
     for (const road of draft.roads) {
       const pairKey = [road.from_id, road.to_id].sort().join("::");
       const list = pairCounts.get(pairKey) ?? [];
       list.push(road.id);
       pairCounts.set(pairKey, list);
+    }
+    for (const list of pairCounts.values()) {
+      list.sort((a, b) => a.localeCompare(b));
     }
 
     return { nodes: projected, nodeMap: byId, parallelGroups: pairCounts };
@@ -119,32 +122,45 @@ export function ZanskarSchematicPreview({
     [activeFlows]
   );
 
-  function computeRoadPath(road: Road): {
+  function computeRoadPath(
+    road: Road,
+    originId: string,
+    destId: string
+  ): {
     d: string;
     labelX: number;
     labelY: number;
   } | null {
-    const a = nodeMap.get(road.from_id);
-    const b = nodeMap.get(road.to_id);
-    if (!a || !b) return null;
+    const [canonFromId, canonToId] =
+      road.from_id <= road.to_id
+        ? [road.from_id, road.to_id]
+        : [road.to_id, road.from_id];
 
-    const pairKey = [road.from_id, road.to_id].sort().join("::");
+    const canonA = nodeMap.get(canonFromId);
+    const canonB = nodeMap.get(canonToId);
+    if (!canonA || !canonB) return null;
+
+    const reversed = originId === canonToId && destId === canonFromId;
+    const startNode = reversed ? canonB : canonA;
+    const endNode = reversed ? canonA : canonB;
+
+    const pairKey = `${canonFromId}::${canonToId}`;
     const siblings = parallelGroups.get(pairKey) ?? [road.id];
     const index = siblings.indexOf(road.id);
 
-    const midX = (a.x + b.x) / 2;
-    const midY = (a.y + b.y) / 2;
+    const midX = (canonA.x + canonB.x) / 2;
+    const midY = (canonA.y + canonB.y) / 2;
 
     if (siblings.length === 1) {
       return {
-        d: `M ${a.x} ${a.y} L ${b.x} ${b.y}`,
+        d: `M ${startNode.x} ${startNode.y} L ${endNode.x} ${endNode.y}`,
         labelX: midX,
         labelY: midY,
       };
     }
 
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
+    const dx = canonB.x - canonA.x;
+    const dy = canonB.y - canonA.y;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
@@ -154,9 +170,9 @@ export function ZanskarSchematicPreview({
     const cy = midY + ny * offset;
 
     return {
-      d: `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`,
-      labelX: (a.x + 2 * cx + b.x) / 4,
-      labelY: (a.y + 2 * cy + b.y) / 4,
+      d: `M ${startNode.x} ${startNode.y} Q ${cx} ${cy} ${endNode.x} ${endNode.y}`,
+      labelX: (canonA.x + 2 * cx + canonB.x) / 4,
+      labelY: (canonA.y + 2 * cy + canonB.y) / 4,
     };
   }
 
@@ -198,18 +214,32 @@ export function ZanskarSchematicPreview({
                 strokeWidth="1"
               />
             </pattern>
+            <marker
+              id="wv-flow-arrow-svg"
+              viewBox="0 0 10 10"
+              refX="6"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 1 1 L 9 5 L 1 9 L 3 5 z" fill="#123524" />
+            </marker>
           </defs>
           <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#wv-grid)" />
 
           {/* Road edges */}
           {draft.roads.map((road) => {
-            const geom = computeRoadPath(road);
-            if (!geom) return null;
-
-            const isClosedPre = !road.dispatch_open;
+            const isClosedPre =
+              !road.dispatch_open || road.dispatch_capacity_kg <= 0;
             const isClosedPost = postDispatchClosedSet.has(road.id);
             const flow = flowByRoadId.get(road.id);
-            const hasFlow = Boolean(flow && flow.quantity_kg > 1e-7);
+            const hasFlow =
+              !isClosedPre && Boolean(flow && flow.quantity_kg > 1e-7);
+            const originId = hasFlow && flow ? flow.from_id : road.from_id;
+            const destId = hasFlow && flow ? flow.to_id : road.to_id;
+            const geom = computeRoadPath(road, originId, destId);
+            if (!geom) return null;
             const isSelected = selectedRoadId === road.id;
 
             let stroke = "#2B5B44";
@@ -262,6 +292,8 @@ export function ZanskarSchematicPreview({
                   strokeWidth={strokeWidth}
                   strokeDasharray={dashArray}
                   strokeLinecap="round"
+                  markerMid={hasFlow ? "url(#wv-flow-arrow-svg)" : undefined}
+                  markerEnd={hasFlow ? "url(#wv-flow-arrow-svg)" : undefined}
                   pointerEvents="none"
                 />
                 {isSelected && (

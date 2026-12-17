@@ -1,21 +1,32 @@
-import { useEffect, useMemo, useState } from "react";
-import { Check, Play, Trash2 } from "lucide-react";
+import { useMemo } from "react";
+import { AlertTriangle, Check, Play, Trash2 } from "lucide-react";
 import type {
   Allocation,
+  ApiError,
   OptimizationRequest,
   Plan,
 } from "@contracts/ts/index";
 import type { ResultConsistencyReport } from "@/services/resultConsistency";
-import { formatKg, formatPct } from "@/app/state/workspaceUtils";
+import {
+  areAllocationsEqual,
+  formatKg,
+  formatPct,
+} from "@/app/state/workspaceUtils";
 import { validateOperatorAllocationsClient } from "@/services/validation";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
 
 export interface OperatorSandboxProps {
   draft: OptimizationRequest;
+  allocationsDraft: Allocation[];
   isSimulating: boolean;
   simulatedPlan: Plan | null;
   simulatedConsistency: ResultConsistencyReport | null;
+  isSimulationStale: boolean;
+  lastSimulatedAllocations: Allocation[] | null;
+  lastSimulateError: ApiError | null;
+  lastSimulateErrorRequestId: string | null;
   isMockMode: boolean;
+  onChangeAllocations: (allocations: Allocation[]) => void;
   onSimulate: (
     allocations: Allocation[],
     overrideRequest?: OptimizationRequest
@@ -26,57 +37,29 @@ export interface OperatorSandboxProps {
 
 export function OperatorSandbox({
   draft,
+  allocationsDraft,
   isSimulating,
   simulatedPlan,
   simulatedConsistency,
+  isSimulationStale,
+  lastSimulatedAllocations,
+  lastSimulateError,
+  lastSimulateErrorRequestId,
   isMockMode,
+  onChangeAllocations,
   onSimulate,
   onAttachBaseline,
   onLoadAndPreviewMatchedFixture,
 }: OperatorSandboxProps) {
-  const communityKey = draft.communities.map((c) => c.id).join(",");
-
-  const [amountsByCommunity, setAmountsByCommunity] = useState<
-    Record<string, number>
-  >(() => {
-    const map: Record<string, number> = {};
-    for (const c of draft.communities) {
-      const existing = draft.baseline_allocations?.find(
-        (a) => a.community_id === c.id
-      );
-      map[c.id] = existing?.quantity_kg ?? 0;
-    }
-    return map;
-  });
-
-  // Synchronize input map when community set or attached baseline changes externally
-  useEffect(() => {
-    setAmountsByCommunity((prev) => {
-      const next: Record<string, number> = {};
-      for (const c of draft.communities) {
-        const fromBaseline = draft.baseline_allocations?.find(
-          (a) => a.community_id === c.id
-        );
-        if (fromBaseline !== undefined) {
-          next[c.id] = fromBaseline.quantity_kg;
-        } else if (c.id in prev) {
-          next[c.id] = prev[c.id];
-        } else {
-          next[c.id] = 0;
-        }
-      }
-      return next;
-    });
-  }, [communityKey, draft.baseline_allocations]);
-
-  const allocations: Allocation[] = useMemo(
-    () =>
-      draft.communities.map((c) => ({
-        community_id: c.id,
-        quantity_kg: amountsByCommunity[c.id] ?? 0,
-      })),
-    [draft.communities, amountsByCommunity]
-  );
+  const allocations: Allocation[] = useMemo(() => {
+    const map = new Map(
+      allocationsDraft.map((a) => [a.community_id, a.quantity_kg])
+    );
+    return draft.communities.map((c) => ({
+      community_id: c.id,
+      quantity_kg: map.get(c.id) ?? 0,
+    }));
+  }, [draft.communities, allocationsDraft]);
 
   const structuralErrors = useMemo(
     () =>
@@ -95,39 +78,54 @@ export function OperatorSandbox({
   const totalProposedKg = allocations.reduce((s, a) => s + a.quantity_kg, 0);
   const exceedsBudget = totalProposedKg > effectiveBudgetKg;
   const hasBaselineAttached = draft.baseline_allocations !== null;
+  const baselineMatchesInputs =
+    hasBaselineAttached &&
+    areAllocationsEqual(draft.baseline_allocations, allocations);
+
+  const lastSimulatedTotalKg = useMemo(
+    () =>
+      lastSimulatedAllocations
+        ? lastSimulatedAllocations.reduce((s, a) => s + a.quantity_kg, 0)
+        : null,
+    [lastSimulatedAllocations]
+  );
 
   function handleFillEqualSplit() {
     if (draft.communities.length === 0) return;
     const perComm = Math.floor(effectiveBudgetKg / draft.communities.length);
-    const next: Record<string, number> = {};
-    for (const c of draft.communities) {
+    const next: Allocation[] = draft.communities.map((c) => {
       const headroom = Math.max(0, c.storage_capacity_kg - c.current_stock_kg);
-      next[c.id] = Math.min(perComm, headroom);
-    }
-    setAmountsByCommunity(next);
+      return {
+        community_id: c.id,
+        quantity_kg: Math.min(perComm, headroom),
+      };
+    });
+    onChangeAllocations(next);
   }
 
   function handleZeroAll() {
-    const next: Record<string, number> = {};
-    for (const c of draft.communities) {
-      next[c.id] = 0;
-    }
-    setAmountsByCommunity(next);
+    onChangeAllocations(
+      draft.communities.map((c) => ({
+        community_id: c.id,
+        quantity_kg: 0,
+      }))
+    );
   }
 
   function handleAmountChange(communityId: string, rawValue: string) {
     const parsed = Number(rawValue);
     if (!Number.isFinite(parsed)) return;
-    setAmountsByCommunity((prev) => ({
-      ...prev,
-      [communityId]: parsed,
-    }));
+    onChangeAllocations(
+      allocations.map((a) =>
+        a.community_id === communityId ? { ...a, quantity_kg: parsed } : a
+      )
+    );
   }
 
   return (
     <article className="flex flex-1 flex-col justify-between gap-gutter-sm rounded-panel bg-light-surface-container-low p-gutter-lg">
       <div className="space-y-2">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <span className="font-label text-label-sm text-light-on-surface-variant">
               Optional Operator Baseline (POST /v1/simulate)
@@ -137,7 +135,15 @@ export function OperatorSandbox({
             </h2>
           </div>
           {hasBaselineAttached && (
-            <StatusIndicator tone="ok" label="Attached" compact />
+            <StatusIndicator
+              tone={baselineMatchesInputs ? "info" : "warn"}
+              label={
+                baselineMatchesInputs
+                  ? "Attached (Unverified)"
+                  : "Attached (Modified)"
+              }
+              compact
+            />
           )}
         </div>
 
@@ -173,7 +179,8 @@ export function OperatorSandbox({
         {/* Per-Community Manual Allocation Inputs */}
         <div className="flex flex-col gap-1.5">
           {draft.communities.map((c) => {
-            const val = amountsByCommunity[c.id] ?? 0;
+            const val =
+              allocations.find((a) => a.community_id === c.id)?.quantity_kg ?? 0;
             const headroom = Math.max(
               0,
               c.storage_capacity_kg - c.current_stock_kg
@@ -220,8 +227,10 @@ export function OperatorSandbox({
         )}
 
         <p className="font-body text-[11px] text-light-on-surface-variant">
-          Network flow feasibility is evaluated authoritatively by the backend
-          solver via <code>POST /v1/simulate</code> — never guessed locally.
+          Attaching a baseline includes these quantities in{" "}
+          <code>baseline_allocations</code> as an unverified draft. Physical
+          network feasibility is confirmed only by the backend via{" "}
+          <code>POST /v1/simulate</code> or <code>POST /v1/optimize</code>.
         </p>
       </div>
 
@@ -241,14 +250,27 @@ export function OperatorSandbox({
           </button>
 
           {hasBaselineAttached ? (
-            <button
-              type="button"
-              onClick={() => onAttachBaseline(null)}
-              className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-sm text-light-error shadow-sm hover:bg-light-error-container"
-            >
-              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>Clear Baseline</span>
-            </button>
+            <>
+              {!baselineMatchesInputs && (
+                <button
+                  type="button"
+                  disabled={!isStructurallyValid}
+                  onClick={() => onAttachBaseline(allocations)}
+                  className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-vibrant-lime px-3 py-1.5 font-label text-label-sm text-dark-green-ink hover:bg-pale-lime disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>Update Baseline</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onAttachBaseline(null)}
+                className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-sm text-light-error shadow-sm hover:bg-light-error-container"
+              >
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>Clear Baseline</span>
+              </button>
+            </>
           ) : (
             <button
               type="button"
@@ -273,22 +295,79 @@ export function OperatorSandbox({
           </button>
         )}
 
-        {/* Authoritative Simulation Outcome (Mismatch-Protected) */}
+        {/* Latest Simulation Failure Notice (never hidden behind an earlier success) */}
+        {lastSimulateError && (
+          <div
+            role="alert"
+            className="space-y-1 rounded-secondary bg-light-error-container p-3 font-body text-body-sm text-light-on-error-container"
+          >
+            <p className="font-semibold">
+              Latest simulation failed ({lastSimulateError.code})
+            </p>
+            <p>{lastSimulateError.message}</p>
+            {lastSimulateErrorRequestId && (
+              <p className="font-mono text-[11px] opacity-80">
+                Request ID: {lastSimulateErrorRequestId}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Authoritative Simulation Outcome (Mismatch- & Staleness-Protected) */}
         {simulatedPlan && simulatedConsistency && (
           simulatedConsistency.compatible ? (
             <div className="space-y-2 pt-1">
-              <StatusIndicator
-                tone={
-                  simulatedConsistency.mode === "verified_live" ? "ok" : "info"
-                }
-                label={
-                  simulatedConsistency.mode === "verified_live"
-                    ? "Verified live simulation"
-                    : "Verified WP03 simulate fixture pair"
-                }
-                compact
-              />
-              <div className="space-y-1 rounded-secondary bg-light-surface-container-lowest p-3 font-label text-label-sm tabular-nums">
+              {isSimulationStale ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-secondary bg-warn-bg p-2.5 font-body text-body-sm text-warn-ink"
+                >
+                  <AlertTriangle
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
+                  <div>
+                    <p className="font-semibold">
+                      Stale simulation preview (inputs changed)
+                    </p>
+                    <p className="text-[11px]">
+                      This earlier preview (
+                      {lastSimulatedTotalKg !== null
+                        ? formatKg(lastSimulatedTotalKg, 0)
+                        : "prior draft"}
+                      ) no longer matches your current planning draft or manual
+                      allocations. Re-run Simulate Operator Plan to verify.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <StatusIndicator
+                  tone={
+                    simulatedConsistency.mode === "verified_live"
+                      ? "ok"
+                      : "info"
+                  }
+                  label={
+                    simulatedConsistency.mode === "verified_live"
+                      ? "Verified live simulation"
+                      : "Verified WP03 simulate fixture pair"
+                  }
+                  compact
+                />
+              )}
+
+              <div
+                className={`space-y-1 rounded-secondary p-3 font-label text-label-sm tabular-nums ${
+                  isSimulationStale
+                    ? "bg-light-surface-container-lowest/70 opacity-80"
+                    : "bg-light-surface-container-lowest"
+                }`}
+              >
+                {isSimulationStale && (
+                  <p className="font-label text-[11px] font-semibold uppercase tracking-wide text-warn-ink">
+                    Previous snapshot metrics (stale)
+                  </p>
+                )}
                 <div className="flex justify-between">
                   <span className="text-light-on-surface-variant">
                     Weighted unmet
