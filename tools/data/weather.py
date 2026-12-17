@@ -41,6 +41,9 @@ from tools.engine.validation import STRICT_UTC_DATETIME_RE
 OPEN_METEO_ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 FRESHNESS_THRESHOLD = timedelta(hours=6)
 MAX_ALLOWED_RETRIES = 2
+MAX_WEATHER_BUDGET_S = 10.0
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+_READ_CHUNK_BYTES = 65536
 SOURCE_REFERENCE = (
     "Open-Meteo Forecast API (https://api.open-meteo.com/v1/forecast); "
     "Weather data by Open-Meteo.com (CC-BY 4.0)"
@@ -186,7 +189,72 @@ def _validate_optional_measurement(value: Any, field_name: str, index: int) -> f
     return numeric
 
 
-def _default_http_get(url: str, timeout_s: float) -> tuple[int, str]:
+def _set_response_socket_timeout(response: Any, remaining_s: float) -> None:
+    """Propagate remaining monotonic budget onto the underlying socket when accessible."""
+    fp = getattr(response, "fp", None)
+    raw = getattr(fp, "raw", None)
+    sock = getattr(raw, "_sock", None) or getattr(fp, "_sock", None)
+    if sock is not None and hasattr(sock, "settimeout"):
+        sock.settimeout(max(0.001, remaining_s))
+
+
+def _read_response_bounded(
+    response: Any,
+    deadline: float | None,
+    clock_fn: Callable[[], float],
+) -> bytes:
+    """Read HTTP response body in chunks while enforcing monotonic deadline and size cap."""
+    chunks: list[bytes] = []
+    total_bytes = 0
+
+    while True:
+        if deadline is not None:
+            remaining = deadline - clock_fn()
+            if remaining <= 0.0:
+                raise TimeoutError("Open-Meteo response read exceeded shared deadline")
+            _set_response_socket_timeout(response, remaining)
+
+        try:
+            chunk = response.read(_READ_CHUNK_BYTES)
+        except TypeError:
+            chunk = response.read()
+            if chunk is None:
+                chunk = b""
+            if isinstance(chunk, str):
+                chunk = chunk.encode("utf-8")
+            total_bytes += len(chunk)
+            if total_bytes > MAX_RESPONSE_BYTES:
+                raise WeatherFetchError("Open-Meteo response exceeded maximum allowed size")
+            if deadline is not None and clock_fn() >= deadline:
+                raise TimeoutError("Open-Meteo response read exceeded shared deadline")
+            return chunk
+
+        if not chunk:
+            break
+        if isinstance(chunk, str):
+            chunk = chunk.encode("utf-8")
+        total_bytes += len(chunk)
+        if total_bytes > MAX_RESPONSE_BYTES:
+            raise WeatherFetchError("Open-Meteo response exceeded maximum allowed size")
+        chunks.append(chunk)
+
+    return b"".join(chunks)
+
+
+def _default_http_get(
+    url: str,
+    timeout_s: float,
+    *,
+    deadline: float | None = None,
+    clock_fn: Callable[[], float] = time.monotonic,
+) -> tuple[int, str]:
+    effective_timeout = float(timeout_s)
+    if deadline is not None:
+        remaining = deadline - clock_fn()
+        if remaining <= 0.0:
+            raise TimeoutError("Open-Meteo shared deadline expired before connect")
+        effective_timeout = min(effective_timeout, remaining)
+
     request = urllib.request.Request(
         url,
         headers={
@@ -195,15 +263,12 @@ def _default_http_get(url: str, timeout_s: float) -> tuple[int, str]:
         },
         method="GET",
     )
-    with urllib.request.urlopen(request, timeout=timeout_s) as response:
+    with urllib.request.urlopen(request, timeout=effective_timeout) as response:
         status_code = getattr(response, "status", None)
         if status_code is None:
             status_code = response.getcode()
-        raw_bytes = response.read()
-    if isinstance(raw_bytes, bytes):
-        body = raw_bytes.decode("utf-8")
-    else:
-        body = str(raw_bytes)
+        raw_bytes = _read_response_bounded(response, deadline, clock_fn)
+    body = raw_bytes.decode("utf-8")
     return int(status_code), body
 
 
@@ -216,6 +281,19 @@ def _build_open_meteo_url(point: GeoPoint) -> str:
         {
             "latitude": f"{point.latitude:.6f}",
             "longitude": f"{point.longitude:.6f}",
+            "hourly": "temperature_2m,snowfall",
+            "timezone": "UTC",
+            "forecast_days": "3",
+        }
+    )
+    return f"{OPEN_METEO_ENDPOINT}?{params}"
+
+
+def _build_open_meteo_batch_url(locations: list[GeoPoint]) -> str:
+    params = urllib.parse.urlencode(
+        {
+            "latitude": ",".join(f"{point.latitude:.6f}" for point in locations),
+            "longitude": ",".join(f"{point.longitude:.6f}" for point in locations),
             "hourly": "temperature_2m,snowfall",
             "timezone": "UTC",
             "forecast_days": "3",
@@ -297,32 +375,37 @@ def _parse_open_meteo_location_payload(point: GeoPoint, payload: Any) -> Weather
     )
 
 
-def _fetch_single_point(
-    point: GeoPoint,
+def _fetch_json_with_deadline(
+    url: str,
+    label: str,
     timeout_s: float,
     effective_retries: int,
+    deadline: float,
     http_get: Callable[[str, float], tuple[int, str]],
     sleep_fn: Callable[[float], None],
-) -> WeatherLocation:
-    url = _build_open_meteo_url(point)
+    clock_fn: Callable[[], float],
+) -> Any:
     last_exc: Exception | None = None
 
     for attempt in range(effective_retries + 1):
+        remaining = deadline - clock_fn()
+        if remaining <= 0.0:
+            raise WeatherFetchError(
+                f"Open-Meteo shared deadline exceeded before request for {label}"
+            )
+        attempt_timeout = min(timeout_s, remaining)
+        transient_reason: str | None = None
+
         try:
-            status_code, body_text = http_get(url, timeout_s)
+            status_code, body_text = http_get(url, attempt_timeout)
         except urllib.error.HTTPError as exc:
             if _is_transient_http_status(exc.code):
                 last_exc = exc
-                if attempt < effective_retries:
-                    sleep_fn(0.25 * (2**attempt))
-                    continue
+                transient_reason = f"transient HTTP {exc.code}"
+            else:
                 raise WeatherFetchError(
-                    f"Open-Meteo transient HTTP {exc.code} for {point.location_id} after "
-                    f"{attempt + 1} attempt(s)"
+                    f"Open-Meteo permanent HTTP {exc.code} for {label}"
                 ) from exc
-            raise WeatherFetchError(
-                f"Open-Meteo permanent HTTP {exc.code} for {point.location_id}"
-            ) from exc
         except (
             TimeoutError,
             socket.timeout,
@@ -331,40 +414,46 @@ def _fetch_single_point(
             OSError,
         ) as exc:
             last_exc = exc
-            if attempt < effective_retries:
-                sleep_fn(0.25 * (2**attempt))
-                continue
-            raise WeatherFetchError(
-                f"Open-Meteo network/timeout failure for {point.location_id} after "
-                f"{attempt + 1} attempt(s): {exc}"
-            ) from exc
+            transient_reason = f"network/timeout failure ({exc})"
+        else:
+            if status_code == 200:
+                try:
+                    return json.loads(body_text, parse_constant=_reject_non_finite_json)
+                except WeatherValidationError:
+                    raise
+                except json.JSONDecodeError as exc:
+                    raise WeatherValidationError(
+                        f"Malformed JSON from Open-Meteo for {label}: {exc}"
+                    ) from exc
 
-        if status_code != 200:
             if _is_transient_http_status(status_code):
                 last_exc = WeatherFetchError(f"HTTP {status_code}")
-                if attempt < effective_retries:
-                    sleep_fn(0.25 * (2**attempt))
-                    continue
+                transient_reason = f"transient HTTP {status_code}"
+            else:
                 raise WeatherFetchError(
-                    f"Open-Meteo transient HTTP {status_code} for {point.location_id} after "
-                    f"{attempt + 1} attempt(s)"
+                    f"Open-Meteo permanent HTTP {status_code} for {label}"
                 )
+
+        if attempt >= effective_retries:
             raise WeatherFetchError(
-                f"Open-Meteo permanent HTTP {status_code} for {point.location_id}"
-            )
+                f"Open-Meteo {transient_reason} for {label} after {attempt + 1} attempt(s)"
+            ) from last_exc
 
-        try:
-            decoded = json.loads(body_text, parse_constant=_reject_non_finite_json)
-        except WeatherValidationError:
-            raise
-        except json.JSONDecodeError as exc:
-            raise WeatherValidationError(
-                f"Malformed JSON from Open-Meteo for {point.location_id}: {exc}"
-            ) from exc
+        remaining_after = deadline - clock_fn()
+        backoff_s = 0.25 * (2**attempt)
+        if remaining_after <= 0.0 or backoff_s >= remaining_after:
+            raise WeatherFetchError(
+                f"Open-Meteo shared deadline exceeded before retry for {label} "
+                f"({transient_reason})"
+            ) from last_exc
 
-        return _parse_open_meteo_location_payload(point, decoded)
+        sleep_fn(backoff_s)
+        if deadline - clock_fn() <= 0.0:
+            raise WeatherFetchError(
+                f"Open-Meteo shared deadline exceeded during retry backoff for {label}"
+            ) from last_exc
 
-    raise WeatherFetchError(f"Failed to fetch weather for {point.location_id}: {last_exc}")
+    raise WeatherFetchError(f"Failed to fetch weather for {label}: {last_exc}")
 
 
 def fetch_open_meteo_weather(
@@ -372,11 +461,19 @@ def fetch_open_meteo_weather(
     timeout_s: float = 5.0,
     max_retries: int = 2,
     *,
+    budget_s: float = MAX_WEATHER_BUDGET_S,
+    batch: bool = True,
     http_get: Callable[[str, float], tuple[int, str]] | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
+    clock_fn: Callable[[], float] = time.monotonic,
     now_utc: datetime | None = None,
 ) -> WeatherResource:
-    """Fetch and strictly validate contextual Open-Meteo weather forecasts for GeoPoints."""
+    """Fetch and strictly validate contextual Open-Meteo weather forecasts for GeoPoints.
+
+    Enforces a single shared monotonic deadline of at most `MAX_WEATHER_BUDGET_S` (10.0s)
+    across all locations, retry attempts, and backoff sleeps. When `batch=True` and
+    multiple locations are requested, issues a single Open-Meteo multi-location query.
+    """
     if not isinstance(locations, list) or len(locations) == 0:
         raise WeatherValidationError("locations must be a non-empty list of GeoPoint")
     if not all(isinstance(loc, GeoPoint) for loc in locations):
@@ -393,19 +490,70 @@ def fetch_open_meteo_weather(
     if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
         raise ValueError(f"max_retries must be a non-negative integer, got {max_retries!r}")
 
-    effective_retries = min(max_retries, MAX_ALLOWED_RETRIES)
-    transport = http_get if http_get is not None else _default_http_get
+    budget_val = float(budget_s)
+    if not math.isfinite(budget_val) or budget_val <= 0.0:
+        raise ValueError(f"budget_s must be finite and > 0, got {budget_s!r}")
+    effective_budget = min(budget_val, MAX_WEATHER_BUDGET_S)
 
-    weather_locations = [
-        _fetch_single_point(
-            point=point,
+    effective_retries = min(max_retries, MAX_ALLOWED_RETRIES)
+    deadline = clock_fn() + effective_budget
+    transport = (
+        http_get
+        if http_get is not None
+        else (lambda url, req_timeout: _default_http_get(
+            url, req_timeout, deadline=deadline, clock_fn=clock_fn
+        ))
+    )
+
+    if len(locations) == 1:
+        decoded = _fetch_json_with_deadline(
+            url=_build_open_meteo_url(locations[0]),
+            label=locations[0].location_id,
             timeout_s=timeout_val,
             effective_retries=effective_retries,
+            deadline=deadline,
             http_get=transport,
             sleep_fn=sleep_fn,
+            clock_fn=clock_fn,
         )
-        for point in locations
-    ]
+        weather_locations = [_parse_open_meteo_location_payload(locations[0], decoded)]
+    elif batch:
+        decoded = _fetch_json_with_deadline(
+            url=_build_open_meteo_batch_url(locations),
+            label=f"batch[{len(locations)}]",
+            timeout_s=timeout_val,
+            effective_retries=effective_retries,
+            deadline=deadline,
+            http_get=transport,
+            sleep_fn=sleep_fn,
+            clock_fn=clock_fn,
+        )
+        if not isinstance(decoded, list) or len(decoded) != len(locations):
+            actual_len = len(decoded) if isinstance(decoded, list) else type(decoded).__name__
+            raise WeatherValidationError(
+                f"Expected Open-Meteo batch response list of length {len(locations)}, got {actual_len}"
+            )
+        weather_locations = [
+            _parse_open_meteo_location_payload(point, item)
+            for point, item in zip(locations, decoded)
+        ]
+    else:
+        weather_locations = [
+            _parse_open_meteo_location_payload(
+                point,
+                _fetch_json_with_deadline(
+                    url=_build_open_meteo_url(point),
+                    label=point.location_id,
+                    timeout_s=timeout_val,
+                    effective_retries=effective_retries,
+                    deadline=deadline,
+                    http_get=transport,
+                    sleep_fn=sleep_fn,
+                    clock_fn=clock_fn,
+                ),
+            )
+            for point in locations
+        ]
 
     retrieved_dt = (
         now_utc.astimezone(timezone.utc) if now_utc is not None else datetime.now(timezone.utc)
@@ -499,6 +647,7 @@ def get_weather_snapshot(
     locations: list[GeoPoint] | None = None,
     timeout_s: float = 5.0,
     max_retries: int = 2,
+    budget_s: float = MAX_WEATHER_BUDGET_S,
     force_refresh: bool = False,
     now_utc: datetime | None = None,
     fetcher: Callable[..., WeatherResource] | None = None,
@@ -536,6 +685,7 @@ def get_weather_snapshot(
                 target_locations,
                 timeout_s=timeout_s,
                 max_retries=max_retries,
+                budget_s=budget_s,
                 now_utc=current_dt,
             )
     except Exception:

@@ -15,6 +15,7 @@ import pytest
 from contracts.python.models import ID_PATTERN, WeatherResource
 from tools.data.weather import (
     CONTEXTUAL_ADVISORY_NOTE,
+    MAX_WEATHER_BUDGET_S,
     GeoPoint,
     WeatherCache,
     WeatherFetchError,
@@ -107,18 +108,27 @@ def test_weather_cache_protocol_and_geopoint_validation() -> None:
 
 
 def test_fetch_open_meteo_http_200_and_timestamp_normalization() -> None:
-    payload = _open_meteo_payload(
+    payload_padum = _open_meteo_payload(
         times=["2026-12-17T00:00", "2026-12-17T01:00:00", "2026-12-17T02:00:00+00:00"],
         temps=[-15.1, -16.2, -17.0],
         snows=[0.2, 0.0, 0.5],
     )
+    payload_karsha = _open_meteo_payload(
+        times=["2026-12-17T00:00", "2026-12-17T01:00:00", "2026-12-17T02:00:00+00:00"],
+        temps=[-18.4, -19.1, -19.8],
+        snows=[0.3, 0.1, 0.0],
+    )
     now = datetime(2026, 12, 17, 14, 5, 30, tzinfo=timezone.utc)
+    calls = 0
 
     def fake_get(url: str, timeout_s: float) -> tuple[int, str]:
+        nonlocal calls
+        calls += 1
         assert "hourly=temperature_2m%2Csnowfall" in url
         assert "timezone=UTC" in url
+        assert "33.469141%2C33.531443" in url
         assert timeout_s == 4.5
-        return 200, json.dumps(payload)
+        return 200, json.dumps([payload_padum, payload_karsha])
 
     res = fetch_open_meteo_weather(
         [PADUM_POINT, KARSHA_POINT],
@@ -129,6 +139,7 @@ def test_fetch_open_meteo_http_200_and_timestamp_normalization() -> None:
         now_utc=now,
     )
 
+    assert calls == 1
     assert res.status == "fresh"
     assert res.provider == "open-meteo"
     assert res.id is not None
@@ -138,6 +149,8 @@ def test_fetch_open_meteo_http_200_and_timestamp_normalization() -> None:
     assert res.valid_from == "2026-12-17T00:00:00Z"
     assert res.valid_to == "2026-12-17T02:00:00Z"
     assert len(res.locations) == 2
+    assert res.locations[0].location_id == "WH_PADUM"
+    assert res.locations[1].location_id == "COM_KARSHA"
     assert [pt.timestamp_utc for pt in res.locations[0].hourly] == [
         "2026-12-17T00:00:00Z",
         "2026-12-17T01:00:00Z",
@@ -376,3 +389,206 @@ def test_get_weather_snapshot_handles_cache_write_failures_gracefully() -> None:
     assert res.status == "fresh"
     assert res.id == expected.id
     assert write_fail_cache.save_calls == 1
+
+
+def test_batch_response_length_mismatch_rejected_without_retry() -> None:
+    calls = 0
+
+    def fake_get(_url: str, _timeout: float) -> tuple[int, str]:
+        nonlocal calls
+        calls += 1
+        return 200, json.dumps([_open_meteo_payload()])
+
+    with pytest.raises(WeatherValidationError, match="Expected Open-Meteo batch response list"):
+        fetch_open_meteo_weather(
+            [PADUM_POINT, KARSHA_POINT],
+            max_retries=2,
+            http_get=fake_get,
+            sleep_fn=lambda _: None,
+        )
+    assert calls == 1
+
+
+def test_shared_monotonic_deadline_bounds_multi_location_and_clamps_budget() -> None:
+    points = default_zanskar_geopoints()
+    assert len(points) == 6
+
+    now = 1000.0
+    observed_timeouts: list[float] = []
+    observed_sleeps: list[float] = []
+
+    def clock() -> float:
+        return now
+
+    def fake_sleep(seconds: float) -> None:
+        nonlocal now
+        observed_sleeps.append(seconds)
+        now += seconds
+
+    def fake_get(_url: str, timeout_s: float) -> tuple[int, str]:
+        nonlocal now
+        observed_timeouts.append(timeout_s)
+        # First location: 1 transient timeout (4.0s) then succeeds (1.0s) -> 5.25s used
+        if len(observed_timeouts) == 1:
+            now += 4.0
+            raise TimeoutError("loc1 timeout")
+        if len(observed_timeouts) == 2:
+            now += 1.0
+            return 200, json.dumps(_open_meteo_payload())
+        # Second location: timeout uses full remaining budget and stops before loc3..loc6
+        now += timeout_s
+        raise TimeoutError("loc2 timeout")
+
+    with pytest.raises(WeatherFetchError, match="shared deadline"):
+        fetch_open_meteo_weather(
+            points,
+            timeout_s=5.0,
+            max_retries=2,
+            budget_s=25.0,  # Must clamp to MAX_WEATHER_BUDGET_S (10.0s)
+            batch=False,
+            http_get=fake_get,
+            sleep_fn=fake_sleep,
+            clock_fn=clock,
+        )
+
+    assert MAX_WEATHER_BUDGET_S == 10.0
+    # Elapsed monotonic time must not exceed 10.0s across all 6 locations & retries
+    assert now - 1000.0 <= 10.0
+    # loc1 attempt 1 (5.0), sleep 0.25, loc1 attempt 2 (5.0), loc2 attempt 1 (clamped to 4.75)
+    assert observed_timeouts == [5.0, 5.0, 4.75]
+    assert observed_sleeps == [0.25]
+
+
+def test_deadline_exhaustion_skips_backoff_sleep_and_remaining_retries() -> None:
+    now = 500.0
+    sleep_calls = 0
+    attempt_timeouts: list[float] = []
+
+    def clock() -> float:
+        return now
+
+    def fake_sleep(_seconds: float) -> None:
+        nonlocal sleep_calls
+        sleep_calls += 1
+
+    def slow_timeout(_url: str, timeout_s: float) -> tuple[int, str]:
+        nonlocal now
+        attempt_timeouts.append(timeout_s)
+        # Consume 9.90s of the 10.0s budget -> only 0.10s remains (< 0.25s backoff)
+        now += 9.90
+        raise TimeoutError("slow connect")
+
+    with pytest.raises(WeatherFetchError, match="shared deadline exceeded before retry"):
+        fetch_open_meteo_weather(
+            [PADUM_POINT, KARSHA_POINT],
+            timeout_s=10.0,
+            max_retries=2,
+            http_get=slow_timeout,
+            sleep_fn=fake_sleep,
+            clock_fn=clock,
+        )
+
+    assert attempt_timeouts == [10.0]
+    assert sleep_calls == 0
+
+
+def test_underlying_transport_enforces_deadline_during_chunked_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = 100.0
+    recorded_socket_timeouts: list[float] = []
+    urlopen_timeouts: list[float] = []
+
+    class FakeSocket:
+        def settimeout(self, value: float) -> None:
+            recorded_socket_timeouts.append(value)
+
+    class FakeRaw:
+        _sock = FakeSocket()
+
+    class FakeFP:
+        raw = FakeRaw()
+
+    class SlowChunkResponse:
+        status = 200
+        fp = FakeFP()
+
+        def __init__(self) -> None:
+            self._calls = 0
+
+        def read(self, _size: int = -1) -> bytes:
+            nonlocal now
+            self._calls += 1
+            if self._calls == 1:
+                now += 6.0
+                return b'{"latitude":33.46,'
+            # Next read happens after clock advances past 10s deadline
+            now += 5.0
+            return b'"longitude":76.87}'
+
+        def __enter__(self) -> SlowChunkResponse:
+            return self
+
+        def __exit__(self, *_args: Any) -> None:
+            return None
+
+    def fake_urlopen(_req: urllib.request.Request, timeout: float = 5.0) -> SlowChunkResponse:
+        urlopen_timeouts.append(timeout)
+        return SlowChunkResponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    with pytest.raises(WeatherFetchError, match="shared deadline"):
+        fetch_open_meteo_weather(
+            [PADUM_POINT],
+            timeout_s=5.0,
+            max_retries=2,
+            clock_fn=lambda: now,
+            sleep_fn=lambda _: None,
+        )
+
+    assert urlopen_timeouts == [5.0]
+    assert recorded_socket_timeouts == [10.0, 4.0]
+
+
+def test_get_weather_snapshot_falls_back_to_stale_cache_when_deadline_expires(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base_time = datetime(2026, 12, 17, 12, 0, 0, tzinfo=timezone.utc)
+    cached_snapshot = fetch_open_meteo_weather(
+        [PADUM_POINT, KARSHA_POINT],
+        http_get=lambda _u, _t: (200, json.dumps([_open_meteo_payload(), _open_meteo_payload()])),
+        sleep_fn=lambda _: None,
+        now_utc=base_time,
+    )
+    cache = InMemoryWeatherCache(initial=cached_snapshot.model_dump())
+
+    # Simulate real urlopen timing out past the 10s deadline (never reaching 25s Lambda timeout)
+    def slow_urlopen(_req: urllib.request.Request, timeout: float = 5.0) -> Any:
+        assert timeout <= MAX_WEATHER_BUDGET_S
+        raise TimeoutError("Open-Meteo timed out")
+
+    monkeypatch.setattr(urllib.request, "urlopen", slow_urlopen)
+
+    seven_hours_later = base_time + timedelta(hours=7)
+    res_stale = get_weather_snapshot(
+        cache,
+        locations=[PADUM_POINT, KARSHA_POINT],
+        timeout_s=5.0,
+        max_retries=2,
+        now_utc=seven_hours_later,
+    )
+    assert res_stale.status == "stale"
+    assert res_stale.id == cached_snapshot.id
+    assert len(res_stale.locations) == 2
+
+    res_unavail = get_weather_snapshot(
+        None,
+        locations=[PADUM_POINT, KARSHA_POINT],
+        timeout_s=5.0,
+        max_retries=2,
+        now_utc=seven_hours_later,
+    )
+    assert res_unavail.status == "unavailable"
+    assert res_unavail.id is None
+    assert res_unavail.locations == []
