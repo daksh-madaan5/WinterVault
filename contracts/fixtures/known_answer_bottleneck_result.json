@@ -1,0 +1,238 @@
+{
+  "schema_version": "0.1",
+  "run_id": "run-fixture-bottleneck-01",
+  "input_sha256": "6273de7c2870fd5b12fffc12c320b4d8a5ce7d75b8859bc33a4c62c8d1afeb8a",
+  "solver_version": "scipy-highs-1.18.1-synthetic-fixture",
+  "status": "optimal",
+  "plan": {
+    "strategy": "optimized",
+    "allocations": [
+      {
+        "community_id": "COM_1",
+        "quantity_kg": 20.0
+      },
+      {
+        "community_id": "COM_2",
+        "quantity_kg": 20.0
+      }
+    ],
+    "flows": [
+      {
+        "road_id": "RD_J1_C1",
+        "from_id": "JNC_1",
+        "to_id": "COM_1",
+        "quantity_kg": 20.0
+      },
+      {
+        "road_id": "RD_J1_C2",
+        "from_id": "JNC_1",
+        "to_id": "COM_2",
+        "quantity_kg": 20.0
+      },
+      {
+        "road_id": "RD_WH_J1",
+        "from_id": "WH_PADUM",
+        "to_id": "JNC_1",
+        "quantity_kg": 40.0
+      }
+    ],
+    "weighted_unmet_kg": 20.0,
+    "worst_unmet_kg": 20.0,
+    "minimum_coverage_ratio": 0.6666666666666666,
+    "outcomes": [
+      {
+        "scenario_id": "SCN_BOTTLENECK",
+        "total_unmet_kg": 20.0,
+        "communities": [
+          {
+            "community_id": "COM_1",
+            "requirement_kg": 30.0,
+            "unmet_kg": 10.0,
+            "coverage_ratio": 0.6666666666666666
+          },
+          {
+            "community_id": "COM_2",
+            "requirement_kg": 30.0,
+            "unmet_kg": 10.0,
+            "coverage_ratio": 0.6666666666666666
+          }
+        ]
+      }
+    ]
+  },
+  "baselines": [
+    {
+      "strategy": "population",
+      "allocations": [
+        {
+          "community_id": "COM_1",
+          "quantity_kg": 20.0
+        },
+        {
+          "community_id": "COM_2",
+          "quantity_kg": 20.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_J1_C1",
+          "from_id": "JNC_1",
+          "to_id": "COM_1",
+          "quantity_kg": 20.0
+        },
+        {
+          "road_id": "RD_J1_C2",
+          "from_id": "JNC_1",
+          "to_id": "COM_2",
+          "quantity_kg": 20.0
+        },
+        {
+          "road_id": "RD_WH_J1",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_1",
+          "quantity_kg": 40.0
+        }
+      ],
+      "weighted_unmet_kg": 20.0,
+      "worst_unmet_kg": 20.0,
+      "minimum_coverage_ratio": 0.6666666666666666,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_BOTTLENECK",
+          "total_unmet_kg": 20.0,
+          "communities": [
+            {
+              "community_id": "COM_1",
+              "requirement_kg": 30.0,
+              "unmet_kg": 10.0,
+              "coverage_ratio": 0.6666666666666666
+            },
+            {
+              "community_id": "COM_2",
+              "requirement_kg": 30.0,
+              "unmet_kg": 10.0,
+              "coverage_ratio": 0.6666666666666666
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "equal",
+      "allocations": [
+        {
+          "community_id": "COM_1",
+          "quantity_kg": 20.0
+        },
+        {
+          "community_id": "COM_2",
+          "quantity_kg": 20.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_J1_C1",
+          "from_id": "JNC_1",
+          "to_id": "COM_1",
+          "quantity_kg": 20.0
+        },
+        {
+          "road_id": "RD_J1_C2",
+          "from_id": "JNC_1",
+          "to_id": "COM_2",
+          "quantity_kg": 20.0
+        },
+        {
+          "road_id": "RD_WH_J1",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_1",
+          "quantity_kg": 40.0
+        }
+      ],
+      "weighted_unmet_kg": 20.0,
+      "worst_unmet_kg": 20.0,
+      "minimum_coverage_ratio": 0.6666666666666666,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_BOTTLENECK",
+          "total_unmet_kg": 20.0,
+          "communities": [
+            {
+              "community_id": "COM_1",
+              "requirement_kg": 30.0,
+              "unmet_kg": 10.0,
+              "coverage_ratio": 0.6666666666666666
+            },
+            {
+              "community_id": "COM_2",
+              "requirement_kg": 30.0,
+              "unmet_kg": 10.0,
+              "coverage_ratio": 0.6666666666666666
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "gap",
+      "allocations": [
+        {
+          "community_id": "COM_1",
+          "quantity_kg": 20.0
+        },
+        {
+          "community_id": "COM_2",
+          "quantity_kg": 20.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_J1_C1",
+          "from_id": "JNC_1",
+          "to_id": "COM_1",
+          "quantity_kg": 20.0
+        },
+        {
+          "road_id": "RD_J1_C2",
+          "from_id": "JNC_1",
+          "to_id": "COM_2",
+          "quantity_kg": 20.0
+        },
+        {
+          "road_id": "RD_WH_J1",
+          "from_id": "WH_PADUM",
+          "to_id": "JNC_1",
+          "quantity_kg": 40.0
+        }
+      ],
+      "weighted_unmet_kg": 20.0,
+      "worst_unmet_kg": 20.0,
+      "minimum_coverage_ratio": 0.6666666666666666,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_BOTTLENECK",
+          "total_unmet_kg": 20.0,
+          "communities": [
+            {
+              "community_id": "COM_1",
+              "requirement_kg": 30.0,
+              "unmet_kg": 10.0,
+              "coverage_ratio": 0.6666666666666666
+            },
+            {
+              "community_id": "COM_2",
+              "requirement_kg": 30.0,
+              "unmet_kg": 10.0,
+              "coverage_ratio": 0.6666666666666666
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "maximum_feasible_minimum_coverage": null,
+  "warnings": [
+    "Synthetic WP03 contract fixture (not actual solver execution evidence)"
+  ],
+  "runtime_ms": 14.1
+}

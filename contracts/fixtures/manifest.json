@@ -8,7 +8,313 @@
       "kind": "OptimizationRequest",
       "expected_schema_valid": true,
       "expected_semantic_valid": true,
-      "category": "valid",
+      "category": "valid_minimal",
+      "synthetic": true
+    },
+    {
+      "id": "valid_representative_request",
+      "file": "valid_representative_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "valid_representative",
+      "synthetic": true
+    },
+    {
+      "id": "valid_representative_with_operator_request",
+      "file": "valid_representative_with_operator_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "valid_representative_operator",
+      "synthetic": true
+    },
+    {
+      "id": "infeasible_request",
+      "file": "infeasible_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "infeasible",
+      "synthetic": true
+    },
+    {
+      "id": "valid_partial_zero_demand_request",
+      "file": "valid_partial_zero_demand_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "edge_zero_demand",
+      "synthetic": true
+    },
+    {
+      "id": "valid_tiny_scale_request",
+      "file": "valid_tiny_scale_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "edge_tiny_scale",
+      "synthetic": true
+    },
+    {
+      "id": "valid_large_scale_request",
+      "file": "valid_large_scale_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "edge_large_scale",
+      "synthetic": true
+    },
+    {
+      "id": "known_answer_bottleneck_request",
+      "file": "known_answer_bottleneck_request.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "known_answer",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_missing_warehouse_operational_source",
+      "file": "invalid_missing_warehouse_operational_source.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": false,
+      "expected_semantic_valid": false,
+      "category": "invalid_schema",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_schema_unknown_field",
+      "file": "invalid_schema_unknown_field.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": false,
+      "expected_semantic_valid": false,
+      "category": "invalid_schema",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_schema_bad_datetime",
+      "file": "invalid_schema_bad_datetime.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": false,
+      "expected_semantic_valid": false,
+      "category": "invalid_schema",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_non_utc_timestamp",
+      "file": "invalid_semantic_non_utc_timestamp.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_weight_sum",
+      "file": "invalid_semantic_weight_sum.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_all_zero_demand",
+      "file": "invalid_semantic_all_zero_demand.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_stock_exceeds_storage",
+      "file": "invalid_semantic_stock_exceeds_storage.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_road_self_loop_and_unknown_endpoint",
+      "file": "invalid_semantic_road_self_loop_and_unknown_endpoint.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_disjoint_node_collision",
+      "file": "invalid_semantic_disjoint_node_collision.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_scenario_keys_and_horizon",
+      "file": "invalid_semantic_scenario_keys_and_horizon.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "invalid_semantic_operator_allocations_mismatch",
+      "file": "invalid_semantic_operator_allocations_mismatch.json",
+      "kind": "OptimizationRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": false,
+      "category": "invalid_semantic",
+      "synthetic": true
+    },
+    {
+      "id": "optimal_result_without_operator",
+      "file": "optimal_result_without_operator.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "result_optimal",
+      "synthetic": true
+    },
+    {
+      "id": "optimal_result_with_operator",
+      "file": "optimal_result_with_operator.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "result_optimal_operator",
+      "synthetic": true
+    },
+    {
+      "id": "infeasible_result",
+      "file": "infeasible_result.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "result_infeasible",
+      "synthetic": true
+    },
+    {
+      "id": "optimize_timeout_result",
+      "file": "optimize_timeout_result.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "result_timeout",
+      "synthetic": true
+    },
+    {
+      "id": "optimize_error_result",
+      "file": "optimize_error_result.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "result_error",
+      "synthetic": true
+    },
+    {
+      "id": "known_answer_bottleneck_result",
+      "file": "known_answer_bottleneck_result.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "known_answer",
+      "synthetic": true
+    },
+    {
+      "id": "valid_partial_zero_demand_result",
+      "file": "valid_partial_zero_demand_result.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "edge_zero_demand",
+      "synthetic": true
+    },
+    {
+      "id": "valid_large_scale_result",
+      "file": "valid_large_scale_result.json",
+      "kind": "OptimizationResult",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "edge_large_scale",
+      "synthetic": true
+    },
+    {
+      "id": "simulate_request_valid",
+      "file": "simulate_request_valid.json",
+      "kind": "SimulateRequest",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "simulate",
+      "synthetic": true
+    },
+    {
+      "id": "simulate_result_envelope",
+      "file": "simulate_result_envelope.json",
+      "kind": "ApiSuccessEnvelope_Plan",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "simulate",
+      "synthetic": true
+    },
+    {
+      "id": "simulate_timeout_error_envelope",
+      "file": "simulate_timeout_error_envelope.json",
+      "kind": "ApiErrorEnvelope",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "simulate_timeout",
+      "synthetic": true
+    },
+    {
+      "id": "api_422_invalid_input_envelope",
+      "file": "api_422_invalid_input_envelope.json",
+      "kind": "ApiErrorEnvelope",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "api_error",
+      "synthetic": true
+    },
+    {
+      "id": "network_seed_sample",
+      "file": "network_seed_sample.json",
+      "kind": "NetworkSeed",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "api_resource",
+      "synthetic": true
+    },
+    {
+      "id": "weather_resource_fresh",
+      "file": "weather_resource_fresh.json",
+      "kind": "WeatherResource",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "api_resource",
+      "synthetic": true
+    },
+    {
+      "id": "weather_resource_unavailable",
+      "file": "weather_resource_unavailable.json",
+      "kind": "WeatherResource",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "api_resource",
+      "synthetic": true
+    },
+    {
+      "id": "health_response",
+      "file": "health_response.json",
+      "kind": "HealthResponse",
+      "expected_schema_valid": true,
+      "expected_semantic_valid": true,
+      "category": "api_resource",
       "synthetic": true
     }
   ]

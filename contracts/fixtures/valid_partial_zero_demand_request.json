@@ -1,0 +1,124 @@
+{
+  "schema_version": "0.1",
+  "warehouse_id": "WH_PADUM",
+  "warehouse_operational_source": {
+    "kind": "synthetic",
+    "reference": "WP03 synthetic partial zero-demand fixture",
+    "as_of": "2026-12-17T12:00:00Z"
+  },
+  "available_stock_kg": 100.0,
+  "dispatch_capacity_kg": 100.0,
+  "dispatch_window_days": 3,
+  "planning_horizon_days": 30,
+  "minimum_coverage_target": 0.5,
+  "communities": [
+    {
+      "id": "COM_ACTIVE",
+      "name": "Active Demand Community",
+      "latitude": 33.532,
+      "longitude": 76.906,
+      "population": 1000,
+      "daily_demand_kg": 10.0,
+      "current_stock_kg": 10.0,
+      "storage_capacity_kg": 100.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic fixture",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census PCA 2011 synthetic placeholder",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_NO_ISOLATION",
+      "name": "Zero Isolation Days Community",
+      "latitude": 33.54,
+      "longitude": 76.92,
+      "population": 500,
+      "daily_demand_kg": 10.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 50.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic fixture",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "historical",
+        "reference": "Census PCA 2011 synthetic placeholder",
+        "as_of": "2011-02-09T00:00:00Z"
+      },
+      "operational_source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "junction_ids": [],
+  "roads": [
+    {
+      "id": "RD_PADUM_ACTIVE",
+      "from_id": "WH_PADUM",
+      "to_id": "COM_ACTIVE",
+      "distance_km": 10.0,
+      "dispatch_capacity_kg": 100.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic fixture",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "RD_PADUM_NO_ISOLATION",
+      "from_id": "WH_PADUM",
+      "to_id": "COM_NO_ISOLATION",
+      "distance_km": 12.0,
+      "dispatch_capacity_kg": 100.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic fixture",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "SCN_PARTIAL_ZERO",
+      "label": "One community isolated 5 days, one 0 days",
+      "weight": 1.0,
+      "isolation_days_by_community": {
+        "COM_ACTIVE": 5,
+        "COM_NO_ISOLATION": 0
+      },
+      "post_dispatch_closed_road_ids": [],
+      "source": {
+        "kind": "operator",
+        "reference": "WP03 synthetic partial zero-demand scenario",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "baseline_allocations": null,
+  "weather_snapshot_id": null
+}

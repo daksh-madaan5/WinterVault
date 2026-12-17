@@ -1,0 +1,190 @@
+{
+  "schema_version": "0.1",
+  "run_id": "run-fixture-partial-zero-01",
+  "input_sha256": "af91f4e7faf794d32b10a546eb3a677a38c745c1ae8a47723b02456a4c664fb2",
+  "solver_version": "scipy-highs-1.18.1-synthetic-fixture",
+  "status": "optimal",
+  "plan": {
+    "strategy": "optimized",
+    "allocations": [
+      {
+        "community_id": "COM_ACTIVE",
+        "quantity_kg": 40.0
+      },
+      {
+        "community_id": "COM_NO_ISOLATION",
+        "quantity_kg": 0.0
+      }
+    ],
+    "flows": [
+      {
+        "road_id": "RD_PADUM_ACTIVE",
+        "from_id": "WH_PADUM",
+        "to_id": "COM_ACTIVE",
+        "quantity_kg": 40.0
+      }
+    ],
+    "weighted_unmet_kg": 0.0,
+    "worst_unmet_kg": 0.0,
+    "minimum_coverage_ratio": 1.0,
+    "outcomes": [
+      {
+        "scenario_id": "SCN_PARTIAL_ZERO",
+        "total_unmet_kg": 0.0,
+        "communities": [
+          {
+            "community_id": "COM_ACTIVE",
+            "requirement_kg": 50.0,
+            "unmet_kg": 0.0,
+            "coverage_ratio": 1.0
+          },
+          {
+            "community_id": "COM_NO_ISOLATION",
+            "requirement_kg": 0.0,
+            "unmet_kg": 0.0,
+            "coverage_ratio": null
+          }
+        ]
+      }
+    ]
+  },
+  "baselines": [
+    {
+      "strategy": "population",
+      "allocations": [
+        {
+          "community_id": "COM_ACTIVE",
+          "quantity_kg": 40.0
+        },
+        {
+          "community_id": "COM_NO_ISOLATION",
+          "quantity_kg": 0.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_PADUM_ACTIVE",
+          "from_id": "WH_PADUM",
+          "to_id": "COM_ACTIVE",
+          "quantity_kg": 40.0
+        }
+      ],
+      "weighted_unmet_kg": 0.0,
+      "worst_unmet_kg": 0.0,
+      "minimum_coverage_ratio": 1.0,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_PARTIAL_ZERO",
+          "total_unmet_kg": 0.0,
+          "communities": [
+            {
+              "community_id": "COM_ACTIVE",
+              "requirement_kg": 50.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_NO_ISOLATION",
+              "requirement_kg": 0.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "equal",
+      "allocations": [
+        {
+          "community_id": "COM_ACTIVE",
+          "quantity_kg": 40.0
+        },
+        {
+          "community_id": "COM_NO_ISOLATION",
+          "quantity_kg": 0.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_PADUM_ACTIVE",
+          "from_id": "WH_PADUM",
+          "to_id": "COM_ACTIVE",
+          "quantity_kg": 40.0
+        }
+      ],
+      "weighted_unmet_kg": 0.0,
+      "worst_unmet_kg": 0.0,
+      "minimum_coverage_ratio": 1.0,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_PARTIAL_ZERO",
+          "total_unmet_kg": 0.0,
+          "communities": [
+            {
+              "community_id": "COM_ACTIVE",
+              "requirement_kg": 50.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_NO_ISOLATION",
+              "requirement_kg": 0.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "strategy": "gap",
+      "allocations": [
+        {
+          "community_id": "COM_ACTIVE",
+          "quantity_kg": 40.0
+        },
+        {
+          "community_id": "COM_NO_ISOLATION",
+          "quantity_kg": 0.0
+        }
+      ],
+      "flows": [
+        {
+          "road_id": "RD_PADUM_ACTIVE",
+          "from_id": "WH_PADUM",
+          "to_id": "COM_ACTIVE",
+          "quantity_kg": 40.0
+        }
+      ],
+      "weighted_unmet_kg": 0.0,
+      "worst_unmet_kg": 0.0,
+      "minimum_coverage_ratio": 1.0,
+      "outcomes": [
+        {
+          "scenario_id": "SCN_PARTIAL_ZERO",
+          "total_unmet_kg": 0.0,
+          "communities": [
+            {
+              "community_id": "COM_ACTIVE",
+              "requirement_kg": 50.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": 1.0
+            },
+            {
+              "community_id": "COM_NO_ISOLATION",
+              "requirement_kg": 0.0,
+              "unmet_kg": 0.0,
+              "coverage_ratio": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "maximum_feasible_minimum_coverage": null,
+  "warnings": [
+    "Synthetic WP03 contract fixture (not actual solver execution evidence)"
+  ],
+  "runtime_ms": 11.2
+}

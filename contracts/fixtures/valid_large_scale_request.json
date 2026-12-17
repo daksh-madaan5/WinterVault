@@ -1,0 +1,366 @@
+{
+  "schema_version": "0.1",
+  "warehouse_id": "WH_LARGE",
+  "warehouse_operational_source": {
+    "kind": "synthetic",
+    "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+    "as_of": "2026-12-17T12:00:00Z"
+  },
+  "available_stock_kg": 100000000.0,
+  "dispatch_capacity_kg": 100000000.0,
+  "dispatch_window_days": 7,
+  "planning_horizon_days": 90,
+  "minimum_coverage_target": 0.0,
+  "communities": [
+    {
+      "id": "COM_LARGE_01",
+      "name": "Large Scale Community 01",
+      "latitude": 33.51,
+      "longitude": 76.91000000000001,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_02",
+      "name": "Large Scale Community 02",
+      "latitude": 33.52,
+      "longitude": 76.92,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_03",
+      "name": "Large Scale Community 03",
+      "latitude": 33.53,
+      "longitude": 76.93,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_04",
+      "name": "Large Scale Community 04",
+      "latitude": 33.54,
+      "longitude": 76.94000000000001,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_05",
+      "name": "Large Scale Community 05",
+      "latitude": 33.55,
+      "longitude": 76.95,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_06",
+      "name": "Large Scale Community 06",
+      "latitude": 33.56,
+      "longitude": 76.96000000000001,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_07",
+      "name": "Large Scale Community 07",
+      "latitude": 33.57,
+      "longitude": 76.97,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_08",
+      "name": "Large Scale Community 08",
+      "latitude": 33.58,
+      "longitude": 76.98,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_09",
+      "name": "Large Scale Community 09",
+      "latitude": 33.59,
+      "longitude": 76.99000000000001,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_10",
+      "name": "Large Scale Community 10",
+      "latitude": 33.6,
+      "longitude": 77.0,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_11",
+      "name": "Large Scale Community 11",
+      "latitude": 33.61,
+      "longitude": 77.01,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    },
+    {
+      "id": "COM_LARGE_12",
+      "name": "Large Scale Community 12",
+      "latitude": 33.62,
+      "longitude": 77.02000000000001,
+      "population": 10000,
+      "daily_demand_kg": 10000000.0,
+      "current_stock_kg": 0.0,
+      "storage_capacity_kg": 1000000000.0,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale coordinates",
+        "as_of": null
+      },
+      "population_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale population",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "junction_ids": [],
+  "roads": [
+    {
+      "id": "RD_LARGE_01",
+      "from_id": "WH_LARGE",
+      "to_id": "COM_LARGE_01",
+      "distance_km": 10.0,
+      "dispatch_capacity_kg": 100000000.0,
+      "dispatch_open": true,
+      "geography_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale road",
+        "as_of": null
+      },
+      "operational_source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "SCN_LARGE_MAX",
+      "label": "90-day max-scale horizon",
+      "weight": 1.0,
+      "isolation_days_by_community": {
+        "COM_LARGE_01": 90,
+        "COM_LARGE_02": 90,
+        "COM_LARGE_03": 90,
+        "COM_LARGE_04": 90,
+        "COM_LARGE_05": 90,
+        "COM_LARGE_06": 90,
+        "COM_LARGE_07": 90,
+        "COM_LARGE_08": 90,
+        "COM_LARGE_09": 90,
+        "COM_LARGE_10": 90,
+        "COM_LARGE_11": 90,
+        "COM_LARGE_12": 90
+      },
+      "post_dispatch_closed_road_ids": [],
+      "source": {
+        "kind": "synthetic",
+        "reference": "WP03 synthetic large-scale (1.08e10 max unmet) fixture",
+        "as_of": "2026-12-17T12:00:00Z"
+      }
+    }
+  ],
+  "baseline_allocations": null,
+  "weather_snapshot_id": null
+}

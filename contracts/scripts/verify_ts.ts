@@ -12,7 +12,13 @@ import { fileURLToPath } from "node:url";
 import {
   CANONICAL_SCHEMA_ID,
   createContractValidators,
+  isStrictUtcTimestamp,
+  isValidId,
   runValidator,
+  type ApiErrorEnvelope,
+  type HealthResponse,
+  type NetworkSeed,
+  type WeatherResource,
 } from "../ts/index.js";
 
 interface FixtureManifestEntry {
@@ -120,9 +126,48 @@ function main(): void {
         obj !== null &&
         typeof obj === "object" &&
         typeof obj.request_id === "string" &&
+        obj.request_id.length > 0 &&
         runValidator(validators.validatePlan, obj.data).valid;
+    } else if (entry.kind === "ApiErrorEnvelope") {
+      const env = payload as ApiErrorEnvelope;
+      actualValid =
+        env !== null &&
+        typeof env === "object" &&
+        typeof env.request_id === "string" &&
+        env.error !== null &&
+        typeof env.error === "object" &&
+        typeof env.error.code === "string" &&
+        typeof env.error.message === "string" &&
+        Array.isArray(env.error.details);
+    } else if (entry.kind === "NetworkSeed") {
+      const seed = payload as NetworkSeed;
+      actualValid =
+        seed !== null &&
+        typeof seed === "object" &&
+        isValidId(seed.warehouse?.id ?? "") &&
+        Array.isArray(seed.junctions) &&
+        Array.isArray(seed.communities) &&
+        Array.isArray(seed.roads) &&
+        seed.defaults?.warehouse_operational_source !== undefined;
+    } else if (entry.kind === "WeatherResource") {
+      const w = payload as WeatherResource;
+      actualValid =
+        w !== null &&
+        typeof w === "object" &&
+        w.provider === "open-meteo" &&
+        (w.id === null || isValidId(w.id)) &&
+        (w.retrieved_at === null || isStrictUtcTimestamp(w.retrieved_at)) &&
+        Array.isArray(w.locations);
+    } else if (entry.kind === "HealthResponse") {
+      const h = payload as HealthResponse;
+      actualValid =
+        h !== null &&
+        typeof h === "object" &&
+        h.status === "ok" &&
+        h.schema_version === "0.1" &&
+        typeof h.solver_version === "string";
     } else {
-      actualValid = payload !== null && typeof payload === "object";
+      actualValid = false;
     }
 
     const ok = actualValid === entry.expected_schema_valid;
