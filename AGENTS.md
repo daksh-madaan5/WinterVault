@@ -1,5 +1,5 @@
 # WinterVault — System Pilot instructions
-Status: ACTIVE | Blueprint 0.1 approved 2026-12-17; Dependency-aware package readiness gates active (PROC-001): WP03 authorized (Daksh); local packages gated by dependencies, interfaces, and relevant Link checks; AWS deployment & cloud verification locked pending AWS Link & owner authorization.
+Status: ACTIVE | Blueprint 0.1 approved 2026-12-17; Dependency-aware package readiness gates and final team allocation active (`PROC-001` & `PROC-002`): see `management/TEAM_EXECUTION_PLAN.md` and `management/WORK_PACKAGES.md`; AWS deployment & live cloud smoke locked pending `WP01` AWS Link & account-owner authorization.
 
 ## Start here (every session)
 1. Read `CLAUDE.md` (constitution), `GEMINI.md` (payload contract), `task_plan.md` (gate) and the relevant work package/SOP. Check `progress.md` for blockers and `management/DECISIONS.md` for accepted decisions.
