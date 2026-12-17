@@ -1,0 +1,33 @@
+# WinterVault — Research memory
+Updated 2026-12-17 (Blueprint 0.1 frozen; Phase L authorized). Status labels: DOCUMENTED (source reviewed), PROPOSED (design), UNVERIFIED (requires handshake/test). No field validation or team cloud access performed.
+
+## Evidence and useful resources
+| Finding | Source | Status / implication |
+|---|---|---|
+| Ladakh administration directed three months' advance rations for remote snowbound beneficiaries in Nov 2025 | [Official release](https://ladakh.gov.in/director-fcsca-and-youth-services-ladakh-reviews-winter-ration-sports-projects-during-three-day-kargil-tour/) | DOCUMENTED; real prepositioning workflow |
+| Winter stock review and snow clearance in Kargil/Zanskar | [2022 official release](https://ladakh.gov.in/cec-feroz-khan-reviews-stocking-of-essentials-for-winter/) | DOCUMENTED historical context, not present closures |
+| Kargil village census catalogue | [Census PCA 2011](https://censusindia.mha.gov.in/nada/index.php/catalog/6195) | VERIFIED (2026-12-17 Link): downloaded `DDW_PCA0104_2011_MDDS with UI.xlsx` (`87,687` B, SHA-256 `ef56998f...`); 25 Zanskar villages (`Subdistt=00015`, `TRU=Rural`, `No_HH`/`TOT_P`); `© ORGI Digital Library, All Rights Reserved`; compound MDDS names vs OSM; historical 2011 vintage |
+| Road and settlement data | [Geofabrik Northern Zone](https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf), [OSM API v0.6](https://api.openstreetmap.org/api/0.6/map.json), [OSM attribution](https://www.openstreetmap.org/copyright) | VERIFIED (2026-12-17 Link): Nominatim + OSM API v0.6 (`200 OK`, Padum/Karsha/Stongde/Zangla/Sani + highway ways) and Geofabrik `northern-zone-latest.osm.pbf` (`225.9 MB`, `200 OK`); ODbL 1.0 attribution required; Overpass public mirrors transiently `502`/XML |
+| Weather forecast and ensembles | [Open-Meteo forecast](https://open-meteo.com/en/docs), [ensemble](https://open-meteo.com/en/docs/ensemble-api) | VERIFIED (2026-12-17 Link): Padum (`33.4691, 76.8782`) `200 OK` (`1059 ms`), `°C`/`cm`, 72 aligned UTC hours (`YYYY-MM-DDTHH:MM` needs `:00Z` suffix), CC-BY 4.0 non-commercial (`600/min`, `5000/hr`, `10000/day`); contextual only |
+| Ration policy and operational reports | [NFSA Ladakh](https://nfsa.gov.in/State/LA), [SMART-PDS](https://epos.ladakh.gov.in/) | Candidate; current inventory and eligibility coverage unverified; no assumption that all residents receive PHH entitlement |
+| Competitors | [WFP innovation](https://innovation.wfp.org/), [NFSA](https://nfsa.gov.in/) | Existing humanitarian logistics and PDS overlap; no claim of global novelty |
+| LP solver | [SciPy linprog source](https://github.com/scipy/scipy/blob/main/scipy/optimize/_linprog.py), [SciPy docs](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linprog.html) | DOCUMENTED HiGHS support; pinned version and deployed behavior pending |
+| Graph analysis | [NetworkX repository](https://github.com/networkx/networkx) | DOCUMENTED candidate; no code imported |
+| Serverless deployment | [SAM CLI](https://github.com/aws/aws-sam-cli), [SAM templates](https://github.com/aws/aws-sam-cli-app-templates), [Lambda Python images](https://docs.aws.amazon.com/lambda/latest/dg/python-image.html) | DOCUMENTED capabilities; Docker/AWS handshake pending |
+| API timeout | [HTTP API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html) | DOCUMENTED 30s max integration; bounded sync workload |
+| Antigravity rules | [Official docs](https://antigravity.google/docs/rules/) | DOCUMENTED root AGENTS.md/GEMINI.md discovery; explicitly read CLAUDE.md |
+| Event rules | [Winter Hacks](https://www.wemakedevs.org/aws/winter), [Rulebook](https://www.wemakedevs.org/aws/winter/rules) | DOCUMENTED: Dec 17 08:00 to end Dec 20 IST; AWS demonstrated; public repo, short writeup and video under 3 min; AI attribution and licensing; individual eligibility/check-in |
+
+## Unknowns and proposed mitigations
+- Current warehouse stock, truck availability, road closure duration and actual demand not verified. Use editable representative inputs labeled synthetic/operator. Do not extrapolate historical census without disclosed method.
+- Proposed Zanskar case study: Padum, Karsha, Stongde, Zangla and nearby settlements; verify IDs, names, coordinates and network before claiming actual geography.
+- No calibration dataset for closure probability; weather is contextual evidence only. Scenarios are operator assumptions.
+- Earlier discussion reported a small synthetic LP test with 48.8% improvement vs population baseline but about 0.17% vs gap heuristic. No reproducible code/input artifact is present in this pack; treat as UNVERIFIED, do not publish as measured evidence. Rerun and retain exact fixtures and results.
+- AWS account, region, free-plan service permissions and billing unknown. Claude $10 credits reported by team, not verified. Do not ask for keys in chat or commit them.
+- Candidate architecture: Python 3.12, SciPy HiGHS, NetworkX, React/TypeScript, MapLibre, Lambda `linux/amd64` container/SAM. No deployed integration yet.
+- Pre-implementation audit (2026-12-17) identified and fixed draft schema/SOP inconsistencies (e.g., aggregate `total_unmet_kg` upper bound overflow, missing `GET /v1/network` warehouse/junction coordinates & defaults, baseline target/projection tie-breaking, shared solver deadline, `WP03` artificial `WP01` dependency) and logged ADRs `011`–`013` for human approval. See `management/DOCUMENTATION_AUDIT.md`.
+- Blueprint 0.1 finalization (2026-12-17): Froze `GEMINI.md` at `0.1` (`warehouse_operational_source` added per ADR 011 Option 1), accepted ADRs `001`–`013` (with ADR 012 Amended Option 3 and ADR 013 Option 2), synchronized P0 AWS architecture (Lambda Python 3.12 container, API Gateway HTTP API, ECR, SAM, Amplify Hosting, CloudWatch, S3 weather cache with graceful fallback; DynamoDB/EventBridge/SQS/Claude/Bedrock deferred), and unlocked Phase L (`Link`) while keeping Architect implementation locked. See `management/BLUEPRINT_FINALIZATION.md`.
+- Local environment & Phase L check (2026-12-17): `git 2.56.1.windows.2`, `node v26.15.0`, `npm 11.21.3` verified; Open-Meteo, Census PCA 2011 (25 Zanskar villages), and OSM Zanskar data verified (`management/LINK_REPORT.md`). Python 3.12 (`WindowsApps` stub only), `pip`, `docker`, `wsl`, `aws`, `sam`, and `.git` remain absent/uninstalled (`BLOCKED`/`NOT RUN` for Tasks 3, 6, 7). System Pilot externally verified `jsonschema.Draft202012Validator.check_schema()` on `GEMINI.md` `0.1`.
+
+## Research logging format
+Date | finding | source URL / local artifact | verified method | implication | next action. Never record credentials. Check licences and pin versions before reuse.
