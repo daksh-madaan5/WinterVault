@@ -1,0 +1,33 @@
+[project]
+name = "wintervault"
+version = "0.1.0"
+description = "Deterministic winter food-grain prepositioning decision-support engine for Zanskar"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "jsonschema==4.26.0",
+    "networkx==3.7",
+    "numpy==2.5.5",
+    "pydantic==2.14.4",
+    "rfc3339-validator==0.1.4",
+    "scipy==1.18.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "integration: integration tests connecting multiple WinterVault packages",
+    "requires_optimizer: integration tests gated on WP05 tools.engine.optimizer",
+    "requires_evaluator: integration tests gated on WP06-A tools.engine.evaluator",
+    "requires_baselines: integration tests gated on WP06-B tools.engine.baselines",
+    "requires_backend: integration tests gated on WP07 backend.router/handler",
+]
