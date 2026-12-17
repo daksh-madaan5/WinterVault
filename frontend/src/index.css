@@ -1,0 +1,252 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+
+  /* Brand & command rail */
+  --color-rail-bg: #0f291e;
+  --color-rail-surface: #173b2c;
+  --color-rail-border: #244f3d;
+  --color-rail-ink: #f2f7f3;
+  --color-rail-muted: #b5c9bd;
+
+  /* Primary lime action accent (always paired with deep pine ink) */
+  --color-accent-lime: #9fe870;
+  --color-accent-lime-hover: #8cd95c;
+  --color-accent-ink: #0b1f16;
+
+  /* Light ledger surfaces */
+  --color-canvas: #f5f8f4;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #edf3ec;
+  --color-border: #d3ded2;
+  --color-border-strong: #8fa696;
+
+  /* Typography inks (WCAG AA/AAA verified on light surfaces) */
+  --color-ink: #102018;
+  --color-ink-secondary: #3b5246;
+  --color-ink-muted: #526a5d;
+
+  /* Semantic status palette */
+  --color-ok-ink: #14532d;
+  --color-ok-bg: #ecfdf3;
+  --color-ok-border: #86efac;
+
+  --color-warn-ink: #7c2d12;
+  --color-warn-bg: #fff7ed;
+  --color-warn-border: #fdba74;
+
+  --color-danger-ink: #991b1b;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fca5a5;
+
+  --color-info-ink: #0c4a6e;
+  --color-info-bg: #f0f9ff;
+  --color-info-border: #7dd3fc;
+
+  --color-neutral-ink: #334155;
+  --color-neutral-bg: #f1f5f9;
+  --color-neutral-border: #cbd5e1;
+
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-ink);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  /* Explicit high-contrast keyboard focus rings */
+  :where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+    outline: 2px solid #14532d;
+    outline-offset: 2px;
+  }
+
+  .rail-scope :where(a, button, input, select):focus-visible {
+    outline: 2px solid var(--color-accent-lime);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visually hidden utility with focus escape hatch for skip link */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.375rem;
+  background-color: var(--color-accent-lime);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(11, 31, 22, 0.25);
+}
+
+/* Responsive accessible data table container */
+.table-wrapper {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-inline-size: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+}
+
+.table-wrapper table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.table-wrapper thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.table-wrapper thead th {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-ink);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.table-wrapper thead th.text-right {
+  text-align: right;
+}
+
+.table-wrapper tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.table-wrapper tbody td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-ink-secondary);
+  vertical-align: middle;
+}
+
+.table-wrapper tbody tr:last-child th,
+.table-wrapper tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table-wrapper tbody tr:hover th,
+.table-wrapper tbody tr:hover td {
+  background-color: #f9fbf8;
+}
+
+/* Explicit property transitions only */
+.wv-transition {
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-ui);
+}
+
+/* Popover menu styling for narrow viewports */
+.mobile-nav-popover {
+  position: fixed;
+  inset: auto;
+  inset-block-start: 3.75rem;
+  inset-inline-end: 0.75rem;
+  inline-size: min(88dvw, 19rem);
+  max-block-size: calc(100dvh - 5rem);
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-rail-border);
+  border-radius: 0.5rem;
+  background-color: var(--color-rail-bg);
+  color: var(--color-rail-ink);
+  overflow: auto;
+}
+
+.mobile-nav-popover::backdrop {
+  background-color: rgba(11, 31, 22, 0.45);
+}
+
+@supports not selector(:popover-open) {
+  .mobile-nav-popover:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-transition,
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+  }
+
+  .table-wrapper,
+  .wv-panel {
+    border: 1px solid CanvasText;
+  }
+}
