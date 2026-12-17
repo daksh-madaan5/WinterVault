@@ -116,12 +116,12 @@ export function AppShell({ children }: AppShellProps) {
       }
       if (activeTab === "compare") {
         return {
-          text: `${activeResult.baselines.length + 1} Strategies Evaluated`,
+          text: `${activeResult.baselines.length + 1} Strategies`,
           tone: "bg-pale-lime/65 text-dark-green-ink",
         };
       }
       return {
-        text: `Optimal · ${activeResult.run_id}`,
+        text: "Optimal Verified",
         tone: "bg-pale-lime/65 text-dark-green-ink",
       };
     }
@@ -260,19 +260,19 @@ export function AppShell({ children }: AppShellProps) {
       </div>
 
       {/* Synchronized Floating Navigation Capsule */}
-      <header className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-full bg-light-surface-container-lowest px-gutter-md py-gutter-sm shadow-sm">
-        <div className="flex min-w-0 items-center gap-gutter-sm">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-light-surface-container-lowest px-4 py-2 shadow-sm lg:flex-nowrap">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={() => actions.setActiveTab("overview")}
-            className="flex items-center gap-gutter-sm rounded-full text-left"
+            className="flex shrink-0 items-center gap-2 rounded-full text-left"
           >
             <BrandMark />
             <span className="font-display text-headline-sm text-deep-forest">
               WinterVault
             </span>
           </button>
-          <span className="hidden truncate rounded-full bg-light-surface-container-low px-gutter-sm py-1 font-label text-label-sm text-light-on-surface-variant sm:inline-flex">
+          <span className="hidden max-w-[148px] truncate rounded-full bg-light-surface-container-low px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant xl:inline-flex">
             {activeFixtureLabel
               ? activeFixtureLabel
               : "Zanskar · Synthetic Ops"}
@@ -281,7 +281,7 @@ export function AppShell({ children }: AppShellProps) {
 
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-1 rounded-full bg-light-surface-container-low p-1 lg:flex"
+          className="hidden shrink-0 items-center gap-0.5 rounded-full bg-light-surface-container-low p-1 lg:flex"
         >
           {NAV_ITEMS.map((item) => {
             const isCurrent = activeTab === item.id;
@@ -291,7 +291,7 @@ export function AppShell({ children }: AppShellProps) {
                 type="button"
                 aria-current={isCurrent ? "page" : undefined}
                 onClick={() => actions.setActiveTab(item.id)}
-                className={`wv-transition whitespace-nowrap rounded-full px-gutter-md py-1.5 font-label text-label-lg ${
+                className={`wv-transition whitespace-nowrap rounded-full px-3 py-1.5 font-label text-label-md xl:px-4 xl:text-label-lg ${
                   isCurrent
                     ? "bg-deep-forest text-vibrant-lime"
                     : "text-light-on-surface-variant hover:text-dark-green-ink"
@@ -303,9 +303,9 @@ export function AppShell({ children }: AppShellProps) {
           })}
         </nav>
 
-        <div className="flex items-center gap-gutter-sm">
+        <div className="flex shrink-0 items-center gap-2">
           <span
-            className={`hidden items-center gap-1.5 whitespace-nowrap rounded-full px-gutter-sm py-1.5 font-label text-label-md md:inline-flex ${statusPill.tone}`}
+            className={`hidden items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-label text-label-sm xl:inline-flex ${statusPill.tone}`}
           >
             <span
               aria-hidden="true"

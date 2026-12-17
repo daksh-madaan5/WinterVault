@@ -230,6 +230,14 @@ export function ZanskarTerrainMap({
   const boundsRef = useRef(geoBundle.bounds);
   boundsRef.current = geoBundle.bounds;
 
+  const getFitPadding = (targetMode: TerrainMapMode) =>
+    targetMode === "plan"
+      ? { top: 28, bottom: 44, left: 48, right: 48 }
+      : { top: 88, bottom: 132, left: 76, right: 76 };
+
+  const getMaxZoom = (targetMode: TerrainMapMode) =>
+    targetMode === "plan" ? 10.6 : 11.4;
+
   // Initialize MapLibre GL once when WebGL is available
   useEffect(() => {
     if (effectiveFallback !== null || !containerRef.current) {
@@ -241,8 +249,11 @@ export function ZanskarTerrainMap({
       map = new maplibregl.Map({
         container: containerRef.current,
         style: createZanskarTerrainStyle(),
-        center: geoBundle.center,
-        zoom: mode === "plan" ? 10 : 10.6,
+        bounds: boundsRef.current,
+        fitBoundsOptions: {
+          padding: getFitPadding(mode),
+          maxZoom: getMaxZoom(mode),
+        },
         pitch: 0,
         bearing: 0,
         attributionControl: false,
@@ -288,13 +299,17 @@ export function ZanskarTerrainMap({
     };
 
     const handleLoad = () => {
+      map.resize();
       setMapReady(true);
-      const pad =
-        mode === "plan"
-          ? { top: 26, bottom: 26, left: 32, right: 32 }
-          : { top: 76, bottom: 84, left: 68, right: 68 };
-      map.fitBounds(boundsRef.current, { padding: pad, duration: 0, maxZoom: 12.2 });
     };
+
+    const rafId =
+      typeof requestAnimationFrame === "function"
+        ? requestAnimationFrame(() => map.resize())
+        : null;
+    const settleTimer = setTimeout(() => {
+      map.resize();
+    }, 180);
 
     const handleRoadClick = (e: maplibregl.MapLayerMouseEvent) => {
       const roadId = e.features?.[0]?.properties?.id;
@@ -328,6 +343,10 @@ export function ZanskarTerrainMap({
     }
 
     return () => {
+      if (rafId !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(rafId);
+      }
+      clearTimeout(settleTimer);
       resizeObserver?.disconnect();
       for (const marker of markersRef.current) {
         marker.remove();
@@ -377,22 +396,27 @@ export function ZanskarTerrainMap({
     }
   }, [geoBundle, mapReady, mode, showLabels, effectiveFallback]);
 
-  // Re-fit bounds smoothly when network topology changes (e.g., switching Zanskar seed <-> WP03 fixture)
+  // Re-fit bounds ONLY when network topology actually changes (e.g., Zanskar seed <-> WP03 fixture)
   const topologyKey = `${seed.warehouse.id}:${draft.communities
     .map((c) => c.id)
     .join(",")}`;
+  const prevTopologyKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || effectiveFallback !== null) return;
-    const pad =
-      mode === "plan"
-        ? { top: 26, bottom: 26, left: 32, right: 32 }
-        : { top: 76, bottom: 84, left: 68, right: 68 };
-    map.fitBounds(geoBundle.bounds, {
-      padding: pad,
-      duration: 300,
-      maxZoom: 12.2,
-    });
+    if (prevTopologyKeyRef.current === null) {
+      prevTopologyKeyRef.current = topologyKey;
+      return;
+    }
+    if (prevTopologyKeyRef.current !== topologyKey) {
+      prevTopologyKeyRef.current = topologyKey;
+      map.resize();
+      map.fitBounds(geoBundle.bounds, {
+        padding: getFitPadding(mode),
+        duration: 280,
+        maxZoom: getMaxZoom(mode),
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topologyKey, mapReady]);
 
@@ -418,10 +442,11 @@ export function ZanskarTerrainMap({
   }
 
   function handleFitBounds() {
+    mapRef.current?.resize();
     mapRef.current?.fitBounds(geoBundle.bounds, {
-      padding: { top: 76, bottom: 84, left: 68, right: 68 },
+      padding: getFitPadding(mode),
       duration: 320,
-      maxZoom: 12.2,
+      maxZoom: getMaxZoom(mode),
     });
   }
 
@@ -542,9 +567,9 @@ export function ZanskarTerrainMap({
         </div>
       )}
 
-      {/* Bottom Floating Legend & Geographic Attribution */}
+      {/* Bottom Floating Legend & Geographic Attribution (hidden inside narrow mobile canvas so markers stay unobstructed) */}
       {mode !== "plan" ? (
-        <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 flex flex-wrap items-end justify-between gap-2 pr-28">
+        <div className="pointer-events-none absolute inset-x-4 bottom-3 z-10 hidden flex-wrap items-end justify-between gap-2 pr-28 sm:flex">
           <div className="pointer-events-auto flex flex-wrap items-center gap-x-3.5 gap-y-1.5 rounded-secondary bg-light-surface-container-lowest/95 px-3.5 py-2 font-label text-label-sm text-dark-green-ink shadow-sm">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full border border-deep-forest bg-vibrant-lime" />
