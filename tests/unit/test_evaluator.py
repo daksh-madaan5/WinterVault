@@ -356,3 +356,297 @@ def test_metrics_all_zero_demand_gives_null_minimum_coverage() -> None:
     assert plan.outcomes[0].communities[0].coverage_ratio is None
     assert plan.weighted_unmet_kg == 0.0
     assert plan.worst_unmet_kg == 0.0
+
+
+# ---------------------------------------------------------------------------
+# B. Flow normalization
+# ---------------------------------------------------------------------------
+
+
+def test_flow_normalization_forward_reverse_netting_and_omission() -> None:
+    req = _make_request(
+        communities=[_make_community("C1"), _make_community("C2")],
+        roads=[
+            _make_road("R_FWD", "WH_1", "C1"),
+            _make_road("R_REV", "C2", "WH_1"),
+            _make_road("R_NET", "C1", "C2"),
+            _make_road("R_EXACT_OMIT", "WH_1", "C2"),
+            _make_road("R_TINY_OMIT", "C1", "WH_1"),
+        ],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 2, "C2": 2})],
+    )
+    raw = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 10.0, "C2": 20.0},
+        raw_edge_flows={
+            "R_FWD": ("WH_1", "C1", 15.0, 0.0),
+            "R_REV": ("C2", "WH_1", 0.0, 15.0),
+            "R_NET": ("C1", "C2", 12.0, 7.0),
+            "R_EXACT_OMIT": ("WH_1", "C2", 1e-7, 0.0),
+            "R_TINY_OMIT": ("C1", "WH_1", 5e-8, 1e-8),
+        },
+        solver_status="optimal",
+        objective_values={},
+    )
+    plan = materialize_and_verify_plan(req, raw, {"C1", "C2"}, check_alpha=False)
+    by_road = {f.road_id: f for f in plan.flows}
+    assert set(by_road.keys()) == {"R_FWD", "R_NET", "R_REV"}
+    assert by_road["R_FWD"].from_id == "WH_1" and by_road["R_FWD"].to_id == "C1"
+    assert by_road["R_FWD"].quantity_kg == pytest.approx(15.0)
+    assert by_road["R_REV"].from_id == "WH_1" and by_road["R_REV"].to_id == "C2"
+    assert by_road["R_REV"].quantity_kg == pytest.approx(15.0)
+    assert by_road["R_NET"].from_id == "C1" and by_road["R_NET"].to_id == "C2"
+    assert by_road["R_NET"].quantity_kg == pytest.approx(5.0)
+
+
+def test_flow_normalization_rejects_closed_unknown_endpoints_negative_nonfinite() -> None:
+    req = _make_request(
+        communities=[_make_community("C1")],
+        roads=[
+            _make_road("R_OPEN", "WH_1", "C1", dispatch_open=True),
+            _make_road("R_CLOSED", "WH_1", "C1", dispatch_open=False),
+        ],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 1})],
+    )
+    # Closed road with positive flow
+    raw_closed = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 10.0},
+        raw_edge_flows={"R_CLOSED": ("WH_1", "C1", 10.0, 0.0)},
+        solver_status="optimal",
+        objective_values={},
+    )
+    with pytest.raises(PlanVerificationError) as exc_closed:
+        materialize_and_verify_plan(req, raw_closed, {"C1"}, check_alpha=False)
+    assert any("Closed road" in v for v in exc_closed.value.violations)
+
+    # Unknown road
+    raw_unknown = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 0.0},
+        raw_edge_flows={"R_NONE": ("WH_1", "C1", 1.0, 0.0)},
+        solver_status="optimal",
+        objective_values={},
+    )
+    with pytest.raises(PlanVerificationError) as exc_unk:
+        materialize_and_verify_plan(req, raw_unknown, {"C1"}, check_alpha=False)
+    assert any("Unknown road_id" in v for v in exc_unk.value.violations)
+
+    # Wrong endpoints
+    raw_end = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 0.0},
+        raw_edge_flows={"R_OPEN": ("WH_1", "J_WRONG", 1.0, 0.0)},
+        solver_status="optimal",
+        objective_values={},
+    )
+    with pytest.raises(PlanVerificationError) as exc_end:
+        materialize_and_verify_plan(req, raw_end, {"C1"}, check_alpha=False)
+    assert any("Endpoints" in v for v in exc_end.value.violations)
+
+    # Materially negative raw flow
+    raw_neg = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 0.0},
+        raw_edge_flows={"R_OPEN": ("WH_1", "C1", -0.5, 0.0)},
+        solver_status="optimal",
+        objective_values={},
+    )
+    with pytest.raises(PlanVerificationError) as exc_neg:
+        materialize_and_verify_plan(req, raw_neg, {"C1"}, check_alpha=False)
+    assert any("negative raw flow" in v for v in exc_neg.value.violations)
+
+    # Non-finite raw flow
+    raw_nan = RawSolution(
+        strategy="optimized",
+        allocations_by_id={"C1": 0.0},
+        raw_edge_flows={"R_OPEN": ("WH_1", "C1", float("nan"), 0.0)},
+        solver_status="optimal",
+        objective_values={},
+    )
+    with pytest.raises(PlanVerificationError) as exc_nan:
+        materialize_and_verify_plan(req, raw_nan, {"C1"}, check_alpha=False)
+    assert any("Non-finite raw flow" in v for v in exc_nan.value.violations)
+
+
+def test_verify_rejects_duplicate_road_in_serialized_flows() -> None:
+    req = _make_request(
+        communities=[_make_community("C1")],
+        roads=[_make_road("R1", "WH_1", "C1")],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 1})],
+    )
+    plan = Plan.model_construct(
+        strategy="optimized",
+        allocations=[Allocation(community_id="C1", quantity_kg=10.0)],
+        flows=[
+            Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=5.0),
+            Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=5.0),
+        ],
+        weighted_unmet_kg=0.0,
+        worst_unmet_kg=0.0,
+        minimum_coverage_ratio=1.0,
+        outcomes=[],
+    )
+    violations = verify_plan_feasibility(req, plan, {"C1"}, check_alpha=False)
+    assert any("Duplicate road_id" in v for v in violations)
+
+
+# ---------------------------------------------------------------------------
+# D. Physical verification
+# ---------------------------------------------------------------------------
+
+
+def test_physical_verification_warehouse_junction_community_and_limits() -> None:
+    req = _make_request(
+        communities=[
+            _make_community("C1", daily_demand_kg=10.0, current_stock_kg=10.0, storage_capacity_kg=50.0),
+            _make_community("C2", daily_demand_kg=10.0, current_stock_kg=0.0, storage_capacity_kg=50.0),
+        ],
+        junction_ids=["J1"],
+        roads=[
+            _make_road("R_WJ", "WH_1", "J1", dispatch_capacity_kg=40.0),
+            _make_road("R_JC1", "J1", "C1", dispatch_capacity_kg=30.0),
+            _make_road("R_JC2", "J1", "C2", dispatch_capacity_kg=30.0),
+            _make_road("R_CLOSED", "WH_1", "C2", dispatch_capacity_kg=100.0, dispatch_open=False),
+        ],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 3, "C2": 3})],
+        available_stock_kg=60.0,
+        dispatch_capacity_kg=50.0,
+    )
+
+    # Valid balanced plan
+    valid_plan = evaluate_plan(
+        req,
+        strategy="optimized",
+        allocations=[
+            Allocation(community_id="C1", quantity_kg=20.0),
+            Allocation(community_id="C2", quantity_kg=20.0),
+        ],
+        flows=[
+            Flow(road_id="R_WJ", from_id="WH_1", to_id="J1", quantity_kg=40.0),
+            Flow(road_id="R_JC1", from_id="J1", to_id="C1", quantity_kg=20.0),
+            Flow(road_id="R_JC2", from_id="J1", to_id="C2", quantity_kg=20.0),
+        ],
+    )
+    assert verify_plan_feasibility(req, valid_plan, {"C1", "C2"}, check_alpha=False) == []
+
+    # Invalid warehouse & junction & community balance (missing R_WJ flow)
+    bad_balance = valid_plan.model_copy(
+        update={
+            "flows": [
+                Flow(road_id="R_JC1", from_id="J1", to_id="C1", quantity_kg=20.0),
+                Flow(road_id="R_JC2", from_id="J1", to_id="C2", quantity_kg=20.0),
+            ]
+        }
+    )
+    v_bal = verify_plan_feasibility(req, bad_balance, {"C1", "C2"}, check_alpha=False)
+    assert any("Warehouse" in v for v in v_bal)
+    assert any("Junction" in v for v in v_bal)
+
+    # Community inflow mismatch
+    bad_comm_flow = valid_plan.model_copy(
+        update={
+            "flows": [
+                Flow(road_id="R_WJ", from_id="WH_1", to_id="J1", quantity_kg=40.0),
+                Flow(road_id="R_JC1", from_id="J1", to_id="C1", quantity_kg=25.0),
+                Flow(road_id="R_JC2", from_id="J1", to_id="C2", quantity_kg=15.0),
+            ]
+        }
+    )
+    v_comm = verify_plan_feasibility(req, bad_comm_flow, {"C1", "C2"}, check_alpha=False)
+    assert any("Community 'C1' net inflow" in v for v in v_comm)
+    assert any("Community 'C2' net inflow" in v for v in v_comm)
+
+    # Road capacity violation (45 > 40 on R_WJ)
+    bad_cap = valid_plan.model_copy(
+        update={
+            "allocations": [
+                Allocation(community_id="C1", quantity_kg=25.0),
+                Allocation(community_id="C2", quantity_kg=20.0),
+            ],
+            "flows": [
+                Flow(road_id="R_WJ", from_id="WH_1", to_id="J1", quantity_kg=45.0),
+                Flow(road_id="R_JC1", from_id="J1", to_id="C1", quantity_kg=25.0),
+                Flow(road_id="R_JC2", from_id="J1", to_id="C2", quantity_kg=20.0),
+            ],
+        }
+    )
+    v_cap = verify_plan_feasibility(req, bad_cap, {"C1", "C2"}, check_alpha=False)
+    assert any("exceeds capacity" in v for v in v_cap)
+
+    # Global dispatch budget violation (55 > min(60, 50) = 50) and storage cap (10 + 45 > 50)
+    bad_budget_storage = valid_plan.model_copy(
+        update={
+            "allocations": [
+                Allocation(community_id="C1", quantity_kg=45.0),
+                Allocation(community_id="C2", quantity_kg=10.0),
+            ],
+        }
+    )
+    v_bs = verify_plan_feasibility(req, bad_budget_storage, {"C1", "C2"}, check_alpha=False)
+    assert any("exceeds storage_capacity_kg" in v for v in v_bs)
+    assert any("exceeds dispatch budget" in v for v in v_bs)
+
+    # Unreachable allocation & closed road shipment
+    bad_unreach_closed = valid_plan.model_copy(
+        update={
+            "flows": [
+                Flow(road_id="R_WJ", from_id="WH_1", to_id="J1", quantity_kg=20.0),
+                Flow(road_id="R_JC1", from_id="J1", to_id="C1", quantity_kg=20.0),
+                Flow(road_id="R_CLOSED", from_id="WH_1", to_id="C2", quantity_kg=20.0),
+            ]
+        }
+    )
+    v_uc = verify_plan_feasibility(req, bad_unreach_closed, {"C1"}, check_alpha=False)
+    assert any("Unreachable community 'C2'" in v for v in v_uc)
+    assert any("Closed road 'R_CLOSED'" in v for v in v_uc)
+
+
+# ---------------------------------------------------------------------------
+# E. Fairness & numerical tolerances
+# ---------------------------------------------------------------------------
+
+
+def test_fairness_check_alpha_true_and_false_and_tolerances() -> None:
+    req = _make_request(
+        communities=[_make_community("C1", daily_demand_kg=10.0, current_stock_kg=0.0)],
+        roads=[_make_road("R1", "WH_1", "C1")],
+        scenarios=[_make_scenario("S1", 1.0, {"C1": 10})],  # D = 100
+        minimum_coverage_target=0.8,
+    )
+    # 79 kg -> 0.79 < 0.8
+    plan_short = evaluate_plan(
+        req,
+        strategy="population",
+        allocations=[Allocation(community_id="C1", quantity_kg=79.0)],
+        flows=[Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=79.0)],
+    )
+    # Allowed when check_alpha=False (e.g. baseline)
+    assert verify_plan_feasibility(req, plan_short, {"C1"}, check_alpha=False) == []
+    # Rejected when check_alpha=True
+    v_alpha = verify_plan_feasibility(req, plan_short, {"C1"}, check_alpha=True)
+    assert any("Coverage" in v for v in v_alpha)
+
+    # Just inside dimensionless ratio tolerance (1e-8) and physical tolerance:
+    # 80.0 - 5e-7 -> ratio = 0.8 - 5e-9 >= 0.8 - 1e-8, phys_diff = 5e-7 <= eps_feas(100) = 1e-6
+    qty_inside = 80.0 - 5e-7
+    plan_inside = evaluate_plan(
+        req,
+        strategy="optimized",
+        allocations=[Allocation(community_id="C1", quantity_kg=qty_inside)],
+        flows=[Flow(road_id="R1", from_id="WH_1", to_id="C1", quantity_kg=qty_inside)],
+    )
+    assert verify_plan_feasibility(req, plan_inside, {"C1"}, check_alpha=True) == []
+
+
+def test_tiny_and_large_scale_fixtures() -> None:
+    tiny_req = _load_request("valid_tiny_scale_request.json")
+    tiny_allocs = [Allocation(community_id=c.id, quantity_kg=0.0) for c in tiny_req.communities]
+    tiny_plan = evaluate_plan(tiny_req, strategy="optimized", allocations=tiny_allocs, flows=[])
+    assert verify_plan_feasibility(tiny_req, tiny_plan, {c.id for c in tiny_req.communities}, check_alpha=False) == []
+
+    large_req = _load_request("valid_large_scale_request.json")
+    large_res = _load_result("valid_large_scale_result.json")
+    assert large_res.plan is not None
+    reachable = {c.id for c in large_req.communities}
+    assert verify_plan_feasibility(large_req, large_res.plan, reachable, check_alpha=True) == []
