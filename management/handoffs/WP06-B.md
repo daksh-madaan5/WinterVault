@@ -21,7 +21,7 @@ from tools.engine.baselines import (
 - `OperatorInfeasibleError(details: list[str] | str)`: raised when operator-supplied allocations fail structural/physical validation or are unroutable under `PhysicalLPSystem`. Exposes `self.details: list[str]`.
 - `SolverTimeoutError`: raised when the shared monotonic `deadline` expires before or during any LP call.
 - `validate_and_solve_operator_raw(net: DispatchNetwork, system: PhysicalLPSystem, allocations: list[Allocation], deadline: float) -> RawSolution`
-- `generate_baseline_raws(net: DispatchNetwork, system: PhysicalLPSystem, operator_allocations: list[Allocation] | None, deadline: float, pre_solved_operator_raw: RawSolution | None = None) -> list[RawSolution]`
+- `generate_baseline_raws(net: DispatchNetwork, system: PhysicalLPSystem, operator_allocations: list[Allocation] | None, deadline: float, pre_solved_operator_raw: RawSolution | None = None) -> list[RawSolution]`: validates `pre_solved_operator_raw` (strategy, solver status, community IDs, allocations, and `raw_edge_flows` road IDs, endpoints, finiteness, and non-negativity) before reuse.
 
 `baselines.py` is pure, zero-I/O, does **not** import `evaluator.py`, and does **not** construct `Plan` objects or compute scenario `Plan` metrics.
 
@@ -76,8 +76,8 @@ For unreachable communities: `w_i = 0.0`, `ceil_i = 0.0`. For reachable communit
 
 Executed from repository root with `PYTHONPATH="."` (`Python 3.13.5`, `pytest 8.4.2`, `scipy 1.17.0`, `numpy 2.4.1`):
 
-- `python -m pytest -c NUL -p no:cacheprovider -v tests/unit/test_baselines.py` -> **13 passed** in `2.40s`.
-- Combined engine unit regression (`test_validation.py`, `test_graph.py`, `test_evaluator.py`, `test_optimizer.py`, `test_baselines.py`) -> **162 passed** in `3.43s`.
+- `python -m pytest -c NUL -p no:cacheprovider -v tests/unit/test_baselines.py` -> **15 passed** in `9.08s` (including P1 hardening for `pre_solved_operator_raw.raw_edge_flows` and HiGHS Stage A/B timeout tests).
+- Combined engine unit regression (`test_validation.py`, `test_graph.py`, `test_optimizer.py`, `test_baselines.py`, `test_evaluator.py`) -> **164 passed** in `11.31s`.
 
 ---
 

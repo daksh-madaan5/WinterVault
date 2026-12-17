@@ -542,10 +542,11 @@ def _solve_l1_projection_and_flows(
 
 def _validate_pre_solved_operator_raw(
     net: DispatchNetwork,
+    system: PhysicalLPSystem,
     operator_allocations: list[Allocation],
     pre_solved: RawSolution,
 ) -> None:
-    """Verify that pre_solved_operator_raw matches request communities, strategy, and quantities."""
+    """Verify that pre_solved_operator_raw matches request communities, strategy, quantities, and flows."""
     if not isinstance(pre_solved, RawSolution):
         raise ValueError("pre_solved_operator_raw must be a RawSolution")
     if pre_solved.strategy != "operator":
@@ -576,6 +577,35 @@ def _validate_pre_solved_operator_raw(
                 f"pre_solved_operator_raw allocation mismatch for community {cid!r}"
             )
 
+    if not isinstance(pre_solved.raw_edge_flows, dict):
+        raise ValueError("pre_solved_operator_raw.raw_edge_flows must be a dict")
+
+    open_edge_set = set(net.open_edge_ids)
+    for rid, entry in pre_solved.raw_edge_flows.items():
+        if rid not in open_edge_set:
+            raise ValueError(
+                f"pre_solved_operator_raw contains unknown or non-open road_id {rid!r}"
+            )
+        if not isinstance(entry, tuple) or len(entry) != 4:
+            raise ValueError(
+                f"pre_solved_operator_raw flow entry for road {rid!r} must be a 4-tuple"
+            )
+        u_id, v_id, f_uv, f_vu = entry
+        expected_endpoints = system.flow_endpoints[rid]
+        if (u_id, v_id) != expected_endpoints:
+            raise ValueError(
+                f"pre_solved_operator_raw endpoint mismatch for road {rid!r}: "
+                f"got {(u_id, v_id)!r}, expected {expected_endpoints!r}"
+            )
+        if not _is_finite_number(f_uv) or not _is_finite_number(f_vu):
+            raise ValueError(
+                f"pre_solved_operator_raw contains non-finite flow on road {rid!r}: ({f_uv!r}, {f_vu!r})"
+            )
+        if float(f_uv) < 0.0 or float(f_vu) < 0.0:
+            raise ValueError(
+                f"pre_solved_operator_raw contains negative flow on road {rid!r}: ({f_uv}, {f_vu})"
+            )
+
 
 def generate_baseline_raws(
     net: DispatchNetwork,
@@ -589,7 +619,9 @@ def generate_baseline_raws(
 
     if operator_allocations is not None:
         if pre_solved_operator_raw is not None:
-            _validate_pre_solved_operator_raw(net, operator_allocations, pre_solved_operator_raw)
+            _validate_pre_solved_operator_raw(
+                net, system, operator_allocations, pre_solved_operator_raw
+            )
             results.append(pre_solved_operator_raw)
         else:
             results.append(

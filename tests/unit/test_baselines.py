@@ -729,3 +729,105 @@ def test_shared_deadline_and_zero_eligible_communities() -> None:
     sys_lp = build_physical_flow_system(net_lp)
     with pytest.raises(SolverTimeoutError):
         generate_baseline_raws(net_lp, sys_lp, None, monotonic() - 0.1)
+
+
+def test_presolved_operator_flow_validation_hardening() -> None:
+    op_allocs = [
+        Allocation(community_id="C1", quantity_kg=20.0),
+        Allocation(community_id="C2", quantity_kg=30.0),
+    ]
+    req = _make_request(
+        communities=[_comm("C1", storage_capacity_kg=100.0), _comm("C2", storage_capacity_kg=100.0)],
+        roads=[
+            _road("R1", "W1", "C1", dispatch_capacity_kg=100.0),
+            _road("R2", "W1", "C2", dispatch_capacity_kg=100.0),
+            _road("R_CLOSED", "W1", "C1", dispatch_capacity_kg=100.0, dispatch_open=False),
+        ],
+        scenarios=[_scenario("S1", {"C1": 10, "C2": 10})],
+        available_stock_kg=100.0,
+        dispatch_capacity_kg=100.0,
+    )
+    net = build_dispatch_graph(req)
+    system = build_physical_flow_system(net)
+    deadline = monotonic() + 10.0
+
+    def _make_pre(raw_flows: object) -> RawSolution:
+        return RawSolution(
+            strategy="operator",
+            allocations_by_id={"C1": 20.0, "C2": 30.0},
+            raw_edge_flows=raw_flows,  # type: ignore[arg-type]
+            solver_status="optimal",
+            objective_values={"total_allocated_kg": 50.0, "total_distance_kg": 500.0},
+        )
+
+    # 1. Fake / unknown road ID and closed road ID
+    for bad_rid in ("FAKE_ROAD", "R_CLOSED"):
+        with pytest.raises(ValueError, match="unknown or non-open road_id"):
+            generate_baseline_raws(
+                net, system, op_allocs, deadline, _make_pre({bad_rid: ("W1", "C1", 20.0, 0.0)})
+            )
+
+    # 2. Endpoint mismatch (reversed or wrong node)
+    with pytest.raises(ValueError, match="endpoint mismatch"):
+        generate_baseline_raws(
+            net, system, op_allocs, deadline, _make_pre({"R1": ("C1", "W1", 20.0, 0.0)})
+        )
+
+    # 3. Negative flow
+    for bad_flows in (("W1", "C1", -1.0, 0.0), ("W1", "C1", 20.0, -0.5)):
+        with pytest.raises(ValueError, match="negative flow"):
+            generate_baseline_raws(
+                net, system, op_allocs, deadline, _make_pre({"R1": bad_flows})
+            )
+
+    # 4. NaN and Inf flow values
+    for bad_val in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="non-finite flow"):
+            generate_baseline_raws(
+                net, system, op_allocs, deadline, _make_pre({"R1": ("W1", "C1", bad_val, 0.0)})
+            )
+
+    # 5. Malformed flow tuples / container
+    for bad_entry in (("W1", "C1", 20.0), ["W1", "C1", 20.0, 0.0]):
+        with pytest.raises(ValueError, match="4-tuple"):
+            generate_baseline_raws(
+                net, system, op_allocs, deadline, _make_pre({"R1": bad_entry})
+            )
+    with pytest.raises(ValueError, match="must be a dict"):
+        generate_baseline_raws(net, system, op_allocs, deadline, _make_pre([]))
+
+
+def test_baseline_routing_highs_timeout_stage_a_and_stage_b() -> None:
+    req = _make_request(
+        communities=[_comm("C1", storage_capacity_kg=100.0)],
+        roads=[_road("R1", "W1", "C1", dispatch_capacity_kg=100.0)],
+        scenarios=[_scenario("S1", {"C1": 10})],
+        available_stock_kg=50.0,
+        dispatch_capacity_kg=50.0,
+    )
+    net = build_dispatch_graph(req)
+    system = build_physical_flow_system(net)
+    deadline = monotonic() + 10.0
+
+    # Stage A timeout (HiGHS status == 1)
+    with patch(
+        "tools.engine.baselines._run_highs",
+        return_value=OptimizeResult(status=1, success=False, message="Time limit in Stage A"),
+    ):
+        with pytest.raises(SolverTimeoutError, match="Stage A"):
+            generate_baseline_raws(net, system, None, deadline)
+
+    # Stage B timeout (Stage A optimal, Stage B status == 1)
+    # n_vars = n_base_vars (1 comm + 2 open-edge flows = 3) + 2*n_comm (2) = 5
+    stage_a_ok = OptimizeResult(
+        status=0,
+        success=True,
+        x=np.array([50.0, 50.0, 0.0, 0.0, 0.0], dtype=np.float64),
+    )
+    stage_b_timeout = OptimizeResult(status=1, success=False, message="Time limit in Stage B")
+    with patch(
+        "tools.engine.baselines._run_highs",
+        side_effect=[stage_a_ok, stage_b_timeout],
+    ):
+        with pytest.raises(SolverTimeoutError, match="Stage B"):
+            generate_baseline_raws(net, system, None, deadline)
