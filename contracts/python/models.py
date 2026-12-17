@@ -8,10 +8,11 @@ Semantic dictionary and HTTP resource/envelope types:
 
 from __future__ import annotations
 
-from typing import Annotated, Generic, Literal, TypeVar
+import math
+from typing import Annotated, Any, Generic, Literal, TypeVar
 
 import rfc3339_validator
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
 from contracts.python.engine_types import SolverStatus, Strategy
 
@@ -38,6 +39,18 @@ ErrorCode = Literal[
     "SERVICE_UNAVAILABLE",
     "GATEWAY_TIMEOUT",
 ]
+
+
+def _normalize_integral_json_number(value: Any) -> Any:
+    """Coerce finite integral JSON floats (e.g. 30.0) to int while rejecting bool/str/fraction."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        return int(value)
+    return value
+
+
+JsonInt = Annotated[int, BeforeValidator(_normalize_integral_json_number)]
 
 
 def _validate_rfc3339_datetime_value(value: str | None) -> str | None:
@@ -87,7 +100,7 @@ class Community(StrictContractModel):
     name: str = Field(min_length=1, max_length=120)
     latitude: float = Field(ge=-90.0, le=90.0)
     longitude: float = Field(ge=-180.0, le=180.0)
-    population: int = Field(ge=1, le=1_000_000)
+    population: Annotated[JsonInt, Field(ge=1, le=1_000_000)]
     daily_demand_kg: float = Field(gt=0.0, le=10_000_000.0)
     current_stock_kg: float = Field(ge=0.0, le=1_000_000_000.0)
     storage_capacity_kg: float = Field(ge=0.0, le=1_000_000_000.0)
@@ -115,7 +128,7 @@ class Scenario(StrictContractModel):
     id: IdStr
     label: str = Field(min_length=1, max_length=120)
     weight: float = Field(gt=0.0, le=1.0)
-    isolation_days_by_community: dict[IdStr, Annotated[int, Field(ge=0, le=90)]] = Field(
+    isolation_days_by_community: dict[IdStr, Annotated[JsonInt, Field(ge=0, le=90)]] = Field(
         min_length=1,
         max_length=12,
     )
@@ -181,8 +194,8 @@ class OptimizationRequest(StrictContractModel):
     warehouse_operational_source: Source
     available_stock_kg: float = Field(ge=0.0, le=1_000_000_000.0)
     dispatch_capacity_kg: float = Field(ge=0.0, le=1_000_000_000.0)
-    dispatch_window_days: int = Field(ge=1, le=7)
-    planning_horizon_days: int = Field(ge=1, le=90)
+    dispatch_window_days: Annotated[JsonInt, Field(ge=1, le=7)]
+    planning_horizon_days: Annotated[JsonInt, Field(ge=1, le=90)]
     minimum_coverage_target: float = Field(ge=0.0, le=1.0)
     communities: list[Community] = Field(min_length=1, max_length=12)
     junction_ids: list[IdStr] = Field(min_length=0, max_length=30)
@@ -243,8 +256,8 @@ class NetworkDefaults(StrictContractModel):
 
     available_stock_kg: float = Field(ge=0.0, le=1_000_000_000.0)
     dispatch_capacity_kg: float = Field(ge=0.0, le=1_000_000_000.0)
-    dispatch_window_days: int = Field(ge=1, le=7)
-    planning_horizon_days: int = Field(ge=1, le=90)
+    dispatch_window_days: Annotated[JsonInt, Field(ge=1, le=7)]
+    planning_horizon_days: Annotated[JsonInt, Field(ge=1, le=90)]
     minimum_coverage_target: float = Field(ge=0.0, le=1.0)
     warehouse_operational_source: Source
 

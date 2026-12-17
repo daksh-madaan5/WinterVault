@@ -211,7 +211,7 @@ def test_rejects_unknown_fields_and_missing_warehouse_source() -> None:
     ("mutator", "expected_path"),
     [
         (lambda r: r.update({"dispatch_window_days": "3"}), "/dispatch_window_days"),
-        (lambda r: r.update({"dispatch_window_days": 3.0}), "/dispatch_window_days"),
+        (lambda r: r.update({"dispatch_window_days": 3.5}), "/dispatch_window_days"),
         (lambda r: r.update({"dispatch_window_days": True}), "/dispatch_window_days"),
         (lambda r: r.update({"available_stock_kg": True}), "/available_stock_kg"),
         (lambda r: r.update({"available_stock_kg": "100"}), "/available_stock_kg"),
@@ -572,3 +572,83 @@ def test_engine_boundary_types_instantiation() -> None:
     )
     assert outcome.status == "optimal"
     assert outcome.raw_solution is raw_sol
+
+
+# ---------------------------------------------------------------------------
+# 10. Integral JSON float parity for schema-defined integer fields
+# ---------------------------------------------------------------------------
+
+
+def test_integral_json_floats_accepted_and_normalized_with_canonical_hash_parity() -> None:
+    int_raw = _minimal_request()
+    float_raw = _minimal_request()
+    float_raw["communities"][0]["population"] = 1200.0
+    float_raw["dispatch_window_days"] = 3.0
+    float_raw["planning_horizon_days"] = 30.0
+    float_raw["scenarios"][0]["isolation_days_by_community"]["COM_KARSHA"] = 5.0
+
+    # Canonical JSON Schema Draft 2020-12 accepts integral floats
+    assert iter_schema_errors(float_raw, def_name="OptimizationRequest") == []
+    assert iter_schema_errors(float_raw) == []
+
+    int_res = validate_request(int_raw)
+    float_res = validate_request(float_raw)
+
+    assert type(float_res.data.communities[0].population) is int
+    assert float_res.data.communities[0].population == 1200
+    assert type(float_res.data.dispatch_window_days) is int
+    assert float_res.data.dispatch_window_days == 3
+    assert type(float_res.data.planning_horizon_days) is int
+    assert float_res.data.planning_horizon_days == 30
+    assert type(float_res.data.scenarios[0].isolation_days_by_community["COM_KARSHA"]) is int
+    assert float_res.data.scenarios[0].isolation_days_by_community["COM_KARSHA"] == 5
+
+    # Equivalent integer representations produce identical canonical input_sha256
+    assert float_res.input_sha256 == int_res.input_sha256
+
+    # Partial zero-demand case also normalizes -0.0 and 0.0 to int 0
+    partial_raw = _load_fixture("valid_partial_zero_demand_request.json")
+    partial_float = copy.deepcopy(partial_raw)
+    partial_float["scenarios"][0]["isolation_days_by_community"]["COM_NO_ISOLATION"] = -0.0
+    partial_float["scenarios"][0]["isolation_days_by_community"]["COM_ACTIVE"] = 5.0
+    partial_int_res = validate_request(partial_raw)
+    partial_float_res = validate_request(partial_float)
+    assert type(partial_float_res.data.scenarios[0].isolation_days_by_community["COM_NO_ISOLATION"]) is int
+    assert partial_float_res.data.scenarios[0].isolation_days_by_community["COM_NO_ISOLATION"] == 0
+    assert partial_float_res.input_sha256 == partial_int_res.input_sha256
+
+    # NetworkDefaults also normalizes integral floats
+    seed_raw = _load_fixture("network_seed_sample.json")
+    seed_raw["defaults"]["dispatch_window_days"] = 3.0
+    seed_raw["defaults"]["planning_horizon_days"] = 30.0
+    seed = NetworkSeed.model_validate(seed_raw)
+    assert type(seed.defaults.dispatch_window_days) is int
+    assert type(seed.defaults.planning_horizon_days) is int
+
+
+@pytest.mark.parametrize(
+    ("setter", "expected_path"),
+    [
+        (lambda r, v: r["communities"][0].update({"population": v}), "/communities/0/population"),
+        (lambda r, v: r.update({"dispatch_window_days": v}), "/dispatch_window_days"),
+        (lambda r, v: r.update({"planning_horizon_days": v}), "/planning_horizon_days"),
+        (
+            lambda r, v: r["scenarios"][0]["isolation_days_by_community"].update({"COM_KARSHA": v}),
+            "/scenarios/0/isolation_days_by_community/COM_KARSHA",
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "bad_value",
+    ["3", "3.0", True, False, 3.5, 30.25, float("nan"), float("inf"), float("-inf")],
+)
+def test_integer_fields_reject_strings_booleans_fractions_and_nonfinite(
+    setter: Any,
+    expected_path: str,
+    bad_value: Any,
+) -> None:
+    raw = _minimal_request()
+    setter(raw, bad_value)
+    with pytest.raises(ValidationError) as exc_info:
+        validate_request(raw)
+    assert any(d.path == expected_path for d in exc_info.value.details)
