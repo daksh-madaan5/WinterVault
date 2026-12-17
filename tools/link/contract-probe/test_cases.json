@@ -1,0 +1,710 @@
+{
+  "description": "Shared synthetic test cases for cross-language JSON Schema 0.1 structural compatibility verification (not production WP03 fixtures).",
+  "cases": [
+    {
+      "name": "valid_minimal_optimization_request",
+      "expected_valid": true,
+      "category": "valid",
+      "description": "Minimal synthetic valid OptimizationRequest with warehouse_operational_source, 1 community, 1 road, 1 scenario, UTC date-time and null as_of.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00+00:00"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [
+          {
+            "id": "RD_PADUM_KARSHA",
+            "from_id": "WH_PADUM",
+            "to_id": "COM_KARSHA",
+            "distance_km": 10.5,
+            "dispatch_capacity_kg": 40000,
+            "dispatch_open": true,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe road geometry",
+              "as_of": null
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Probe road capacity and status",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [
+              "RD_PADUM_KARSHA"
+            ],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "invalid_missing_required_field",
+      "expected_valid": false,
+      "category": "invalid_structural",
+      "description": "Missing required field available_stock_kg.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "invalid_schema_version",
+      "expected_valid": false,
+      "category": "invalid_structural",
+      "description": "Incorrect schema_version ('0.2' instead of const '0.1').",
+      "payload": {
+        "schema_version": "0.2",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "invalid_negative_inventory",
+      "expected_valid": false,
+      "category": "invalid_structural",
+      "description": "Negative available_stock_kg (-10) violates minimum: 0.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "available_stock_kg": -10,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "invalid_identifier",
+      "expected_valid": false,
+      "category": "invalid_structural",
+      "description": "Invalid identifier warehouse_id ('WH PADUM!') violates ^[A-Za-z0-9_-]{1,64}$.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH PADUM!",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "invalid_unknown_property",
+      "expected_valid": false,
+      "category": "invalid_structural",
+      "description": "Unknown top-level property violates additionalProperties: false.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null,
+        "unexpected_extra_field": "disallowed"
+      }
+    },
+    {
+      "name": "invalid_field_type",
+      "expected_valid": false,
+      "category": "invalid_structural",
+      "description": "Incorrect field type: dispatch_window_days is string '3' instead of integer.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": "3",
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "invalid_missing_warehouse_operational_source",
+      "expected_valid": false,
+      "category": "invalid_structural",
+      "description": "Missing required ADR 011 field warehouse_operational_source.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "invalid_date_time_format",
+      "expected_valid": false,
+      "category": "invalid_format",
+      "description": "Invalid RFC 3339 date-time format in warehouse_operational_source.as_of ('not-a-date-time') verifies explicit format validation.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L contract probe synthetic warehouse stock",
+          "as_of": "not-a-date-time"
+        },
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 2000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [],
+        "scenarios": [
+          {
+            "id": "SCN_MODERATE",
+            "label": "Moderate winter isolation",
+            "weight": 1.0,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    },
+    {
+      "name": "structurally_valid_semantically_invalid",
+      "expected_valid": true,
+      "category": "semantic_boundary_demo",
+      "description": "Demonstrates JSON Schema vs WP03 semantic validation: structurally valid per GEMINI.md 0.1, but scenario weight != 1.0, road from_id is unknown, and current_stock_kg > storage_capacity_kg.",
+      "payload": {
+        "schema_version": "0.1",
+        "warehouse_id": "WH_PADUM",
+        "warehouse_operational_source": {
+          "kind": "synthetic",
+          "reference": "Phase L semantic boundary demonstration",
+          "as_of": "2026-12-17T12:00:00Z"
+        },
+        "available_stock_kg": 50000,
+        "dispatch_capacity_kg": 40000,
+        "dispatch_window_days": 3,
+        "planning_horizon_days": 30,
+        "minimum_coverage_target": 0.75,
+        "communities": [
+          {
+            "id": "COM_KARSHA",
+            "name": "Karsha (Synthetic Probe)",
+            "latitude": 33.532,
+            "longitude": 76.906,
+            "population": 1200,
+            "daily_demand_kg": 500,
+            "current_stock_kg": 25000,
+            "storage_capacity_kg": 20000,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe coordinate fixture",
+              "as_of": null
+            },
+            "population_source": {
+              "kind": "historical",
+              "reference": "Census PCA 2011 probe value",
+              "as_of": "2011-02-09T00:00:00Z"
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Synthetic operator demand and stock",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "junction_ids": [],
+        "roads": [
+          {
+            "id": "RD_UNKNOWN_ENDPOINT",
+            "from_id": "UNKNOWN_NODE",
+            "to_id": "COM_KARSHA",
+            "distance_km": 10.5,
+            "dispatch_capacity_kg": 40000,
+            "dispatch_open": true,
+            "geography_source": {
+              "kind": "synthetic",
+              "reference": "Probe road geometry",
+              "as_of": null
+            },
+            "operational_source": {
+              "kind": "operator",
+              "reference": "Probe road capacity and status",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "scenarios": [
+          {
+            "id": "SCN_BAD_WEIGHT",
+            "label": "Weight does not sum to 1.0",
+            "weight": 0.5,
+            "isolation_days_by_community": {
+              "COM_KARSHA": 20
+            },
+            "post_dispatch_closed_road_ids": [],
+            "source": {
+              "kind": "operator",
+              "reference": "Probe scenario assumption",
+              "as_of": "2026-12-17T12:00:00Z"
+            }
+          }
+        ],
+        "baseline_allocations": null,
+        "weather_snapshot_id": null
+      }
+    }
+  ]
+}
