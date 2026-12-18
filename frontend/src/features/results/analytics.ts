@@ -94,6 +94,31 @@ export const STRATEGY_META: Record<StrategyKey, StrategyVisualMeta> = {
 
 export const COVERAGE_RATIO_TOLERANCE = 1e-8;
 
+/**
+ * ADR 012 lexicographic kg tolerance:
+ *   eps_lex(Z*) = max(1e-7, min(1e-2, 1e-9 * |Z*|)) kg.
+ */
+export function computeLexicographicToleranceKg(referenceKg: number): number {
+  if (!Number.isFinite(referenceKg)) {
+    return 1e-7;
+  }
+  return Math.max(1e-7, Math.min(1e-2, 1e-9 * Math.abs(referenceKg)));
+}
+
+/**
+ * Symmetric ADR 012 tie tolerance (kg) when comparing two solver/evaluator
+ * weighted unmet objectives so Stage 2/3 HiGHS epsilon drift (e.g. ~8.3e-6 kg
+ * at 8,299.25 kg) is classified honestly as a tie rather than a fake "-0 kg" win.
+ */
+export function computeWeightedUnmetTieToleranceKg(
+  aKg: number,
+  bKg: number
+): number {
+  return (
+    computeLexicographicToleranceKg(aKg) + computeLexicographicToleranceKg(bKg)
+  );
+}
+
 export function classifyFairnessFloor(
   coverageRatio: number | null,
   targetAlpha: number
@@ -376,25 +401,37 @@ export function buildStrategyComparisonRows(
       plan.weighted_unmet_kg - optimizedPlan.weighted_unmet_kg;
     const deltaWorstUnmetKg =
       plan.worst_unmet_kg - optimizedPlan.worst_unmet_kg;
+    const unmetTieToleranceKg = computeWeightedUnmetTieToleranceKg(
+      optimizedPlan.weighted_unmet_kg,
+      plan.weighted_unmet_kg
+    );
 
     let comparisonOutcome: StrategyComparisonOutcome = "reference";
     let relativeWeightedReductionPct: number | null = null;
 
     if (plan.strategy !== "optimized") {
-      if (Math.abs(deltaWeightedUnmetKg) <= COVERAGE_RATIO_TOLERANCE) {
+      if (Math.abs(deltaWeightedUnmetKg) <= unmetTieToleranceKg) {
         comparisonOutcome = "tied";
-      } else if (deltaWeightedUnmetKg > COVERAGE_RATIO_TOLERANCE) {
+      } else if (deltaWeightedUnmetKg > unmetTieToleranceKg) {
         comparisonOutcome = "optimized_better";
       } else {
         comparisonOutcome = "baseline_better";
       }
 
       // Zero-denominator protection: NEVER divide by 0
-      if (plan.weighted_unmet_kg > COVERAGE_RATIO_TOLERANCE) {
+      if (
+        comparisonOutcome !== "tied" &&
+        plan.weighted_unmet_kg > computeLexicographicToleranceKg(0)
+      ) {
         relativeWeightedReductionPct =
           ((plan.weighted_unmet_kg - optimizedPlan.weighted_unmet_kg) /
             plan.weighted_unmet_kg) *
           100;
+      } else if (
+        comparisonOutcome === "tied" &&
+        plan.weighted_unmet_kg > computeLexicographicToleranceKg(0)
+      ) {
+        relativeWeightedReductionPct = 0;
       }
     }
 
@@ -445,9 +482,7 @@ export function buildHonestComparisonNarrative(
   }
 
   const allTiedUnmet = baselines.every(
-    (b) =>
-      Math.abs(b.weightedUnmetKg - opt.weightedUnmetKg) <=
-      COVERAGE_RATIO_TOLERANCE
+    (b) => b.comparisonOutcome === "tied"
   );
   const allTiedCoverage = baselines.every(
     (b) =>
@@ -458,7 +493,10 @@ export function buildHonestComparisonNarrative(
           COVERAGE_RATIO_TOLERANCE)
   );
 
-  if (opt.weightedUnmetKg <= COVERAGE_RATIO_TOLERANCE && allTiedUnmet) {
+  if (
+    opt.weightedUnmetKg <= computeLexicographicToleranceKg(0) &&
+    allTiedUnmet
+  ) {
     return {
       headline: `All evaluated strategies achieve 0 kg weighted unmet demand under the submitted assumptions.`,
       detail: `Returned outcomes show zero remaining shortage across all modeled scenarios for every evaluated strategy.`,
@@ -473,7 +511,7 @@ export function buildHonestComparisonNarrative(
   }
 
   const anyBaselineLowerUnmet = baselines.find(
-    (b) => b.weightedUnmetKg + COVERAGE_RATIO_TOLERANCE < opt.weightedUnmetKg
+    (b) => b.comparisonOutcome === "baseline_better"
   );
   if (anyBaselineLowerUnmet) {
     const violatedFloor = anyBaselineLowerUnmet.floorStatus === "below";
@@ -486,15 +524,21 @@ export function buildHonestComparisonNarrative(
   }
 
   const strictlyWorseUnmet = baselines.filter(
-    (b) => b.weightedUnmetKg - opt.weightedUnmetKg > COVERAGE_RATIO_TOLERANCE
+    (b) => b.comparisonOutcome === "optimized_better"
   );
   const tiedUnmetLowerCov = baselines.filter(
     (b) =>
-      Math.abs(b.weightedUnmetKg - opt.weightedUnmetKg) <=
-        COVERAGE_RATIO_TOLERANCE &&
+      b.comparisonOutcome === "tied" &&
       b.minCoverageRatio !== null &&
       opt.minCoverageRatio !== null &&
       b.minCoverageRatio + COVERAGE_RATIO_TOLERANCE < opt.minCoverageRatio
+  );
+  const tiedUnmetHigherOrEqualCov = baselines.filter(
+    (b) =>
+      b.comparisonOutcome === "tied" &&
+      (b.minCoverageRatio === null ||
+        opt.minCoverageRatio === null ||
+        b.minCoverageRatio + COVERAGE_RATIO_TOLERANCE >= opt.minCoverageRatio)
   );
   const belowFloorCount = baselines.filter(
     (b) => b.floorStatus === "below"
@@ -517,6 +561,14 @@ export function buildHonestComparisonNarrative(
     );
     detailParts.push(
       `Ties ${tiedNames} on weighted unmet (${formatKg(opt.weightedUnmetKg)}) while achieving higher minimum community coverage (${formatPct(opt.minCoverageRatio)} vs ${formatPct(lowestTiedCov)}).`
+    );
+  }
+  if (tiedUnmetHigherOrEqualCov.length > 0) {
+    const tiedSummaries = tiedUnmetHigherOrEqualCov.map(
+      (b) => `${b.shortLabel} (${formatPct(b.minCoverageRatio)} min coverage)`
+    );
+    detailParts.push(
+      `Ties ${tiedSummaries.join(" & ")} on weighted unmet (${formatKg(opt.weightedUnmetKg)} within solver tolerance).`
     );
   }
   if (belowFloorCount > 0) {

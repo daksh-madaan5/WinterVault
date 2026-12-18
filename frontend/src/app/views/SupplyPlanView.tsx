@@ -563,7 +563,7 @@ export function SupplyPlanView() {
           Technical Audit &amp; Provenance Metadata
         </summary>
         <div className="mt-gutter-sm space-y-2 font-mono text-mono-sm text-light-on-surface-variant">
-          <div className="grid grid-cols-1 gap-gutter-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-wrap gap-x-6 gap-y-1.5">
             <div>Run ID: {activeResult.run_id}</div>
             <div>Schema: v{activeResult.schema_version}</div>
             <div>Solver: {activeResult.solver_version}</div>

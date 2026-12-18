@@ -237,7 +237,9 @@ export function computeUpdatedRoadSource(
 }
 
 export function formatKg(value: number, maxFractionDigits = 1): string {
-  return `${value.toLocaleString("en-IN", {
+  const halfStep = 0.5 * Math.pow(10, -maxFractionDigits);
+  const normalized = Math.abs(value) < halfStep ? 0 : value;
+  return `${normalized.toLocaleString("en-IN", {
     maximumFractionDigits: maxFractionDigits,
   })} kg`;
 }
