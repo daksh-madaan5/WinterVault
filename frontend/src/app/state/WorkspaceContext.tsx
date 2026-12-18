@@ -44,8 +44,10 @@ import type {
   WorkspaceTab,
 } from "./workspaceTypes";
 import {
+  areAllocationsEqual,
   areRequestsEqual,
   buildRequestDraftFromSeed,
+  syncOperatorAllocationsForDraft,
 } from "./workspaceUtils";
 
 const initialState: WorkspaceState = {
@@ -67,6 +69,11 @@ const initialState: WorkspaceState = {
   activeResultConsistency: null,
   simulatedOperatorConsistency: null,
   lastSimulatedAllocations: null,
+  inFlightSimulateAllocations: null,
+  operatorAllocationDraft: [],
+  isSimulationStale: false,
+  lastSimulateError: null,
+  lastSimulateErrorRequestId: null,
   activeFixtureLabel: null,
   scenarioTemplates: [],
   health: null,
@@ -97,6 +104,7 @@ type Action =
       seed: NetworkSeed;
       request: OptimizationRequest;
       label: string;
+      initialOperatorAllocations?: Allocation[];
     }
   | {
       type: "LOAD_SEED_ERROR";
@@ -109,6 +117,7 @@ type Action =
       type: "UPDATE_DRAFT";
       updater: (prev: OptimizationRequest) => OptimizationRequest;
     }
+  | { type: "SET_OPERATOR_ALLOCATIONS"; allocations: Allocation[] }
   | { type: "RESET_DRAFT" }
   | {
       type: "OPTIMIZE_START";
@@ -134,6 +143,7 @@ type Action =
       type: "SIMULATE_START";
       seq: number;
       snapshot: OptimizationRequest;
+      allocations: Allocation[];
     }
   | {
       type: "SIMULATE_SUCCESS";
@@ -169,6 +179,27 @@ function computeStale(
   return !areRequestsEqual(requestDraft, lastSolvedRequest);
 }
 
+function computeSimulationStale(
+  simulatedPlan: Plan | null,
+  requestDraft: OptimizationRequest | null,
+  lastSimulatedRequest: OptimizationRequest | null,
+  currentAllocations: Allocation[],
+  lastSimulatedAllocations: Allocation[] | null
+): boolean {
+  if (
+    simulatedPlan === null ||
+    lastSimulatedRequest === null ||
+    lastSimulatedAllocations === null ||
+    requestDraft === null
+  ) {
+    return false;
+  }
+  return (
+    !areRequestsEqual(requestDraft, lastSimulatedRequest) ||
+    !areAllocationsEqual(currentAllocations, lastSimulatedAllocations)
+  );
+}
+
 function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState {
   switch (action.type) {
     case "SET_TAB":
@@ -197,6 +228,9 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         action.templates,
         action.weather
       );
+      const nextOpAllocations = syncOperatorAllocationsForDraft(nextDraft, [], {
+        preferBaseline: true,
+      });
       return {
         ...state,
         networkSeed: action.seed,
@@ -204,6 +238,7 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         weather: action.weather,
         health: action.health,
         requestDraft: nextDraft,
+        operatorAllocationDraft: nextOpAllocations,
         activeFixtureLabel: null,
         selectedNodeId: action.seed.warehouse.id,
         selectedRoadId: null,
@@ -211,31 +246,56 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
+        lastSimulateError: null,
+        lastSimulateErrorRequestId: null,
         isResultStale: computeStale(
           state.activeResult,
           nextDraft,
           state.lastSolvedRequest
+        ),
+        isSimulationStale: computeSimulationStale(
+          state.simulatedOperatorPlan,
+          nextDraft,
+          state.lastSimulatedRequest,
+          nextOpAllocations,
+          state.lastSimulatedAllocations
         ),
         statusAnnouncement: `Loaded ${action.seed.warehouse.name} with ${action.seed.communities.length} communities and ${action.templates.length} scenarios.`,
       };
     }
 
     case "LOAD_FIXTURE_DRAFT": {
+      const clonedReq = structuredClone(action.request);
+      const nextOpAllocations = action.initialOperatorAllocations
+        ? structuredClone(action.initialOperatorAllocations)
+        : syncOperatorAllocationsForDraft(clonedReq, [], {
+            preferBaseline: true,
+          });
       return {
         ...state,
         networkSeed: action.seed,
         scenarioTemplates: structuredClone(action.request.scenarios),
-        requestDraft: structuredClone(action.request),
+        requestDraft: clonedReq,
+        operatorAllocationDraft: nextOpAllocations,
         activeFixtureLabel: action.label,
         selectedNodeId: action.seed.warehouse.id,
         selectedRoadId: null,
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
+        lastSimulateError: null,
+        lastSimulateErrorRequestId: null,
         isResultStale: computeStale(
           state.activeResult,
-          action.request,
+          clonedReq,
           state.lastSolvedRequest
+        ),
+        isSimulationStale: computeSimulationStale(
+          state.simulatedOperatorPlan,
+          clonedReq,
+          state.lastSimulatedRequest,
+          nextOpAllocations,
+          state.lastSimulatedAllocations
         ),
         statusAnnouncement: `Loaded paired WP03 fixture draft: ${action.label}.`,
       };
@@ -270,6 +330,13 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
           nextDraft,
           state.lastSolvedRequest
         ),
+        isSimulationStale: computeSimulationStale(
+          state.simulatedOperatorPlan,
+          nextDraft,
+          state.lastSimulatedRequest,
+          state.operatorAllocationDraft,
+          state.lastSimulatedAllocations
+        ),
         statusAnnouncement: `Weather context status: ${action.weather.status}.`,
       };
     }
@@ -279,18 +346,56 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         return state;
       }
       const nextDraft = action.updater(state.requestDraft);
+      const nextOpAllocations = syncOperatorAllocationsForDraft(
+        nextDraft,
+        state.operatorAllocationDraft
+      );
       const nextStale = computeStale(
         state.activeResult,
         nextDraft,
         state.lastSolvedRequest
       );
+      const nextSimStale = computeSimulationStale(
+        state.simulatedOperatorPlan,
+        nextDraft,
+        state.lastSimulatedRequest,
+        nextOpAllocations,
+        state.lastSimulatedAllocations
+      );
+      let nextAnnouncement = state.statusAnnouncement;
+      if (nextStale && !state.isResultStale) {
+        nextAnnouncement =
+          "Inputs changed since last solve. Active results are now marked stale.";
+      } else if (nextSimStale && !state.isSimulationStale) {
+        nextAnnouncement =
+          "Planning assumptions changed since last operator simulation. Simulation preview is now marked stale.";
+      }
       return {
         ...state,
         requestDraft: nextDraft,
+        operatorAllocationDraft: nextOpAllocations,
         isResultStale: nextStale,
+        isSimulationStale: nextSimStale,
+        statusAnnouncement: nextAnnouncement,
+      };
+    }
+
+    case "SET_OPERATOR_ALLOCATIONS": {
+      const nextOpAllocations = structuredClone(action.allocations);
+      const nextSimStale = computeSimulationStale(
+        state.simulatedOperatorPlan,
+        state.requestDraft,
+        state.lastSimulatedRequest,
+        nextOpAllocations,
+        state.lastSimulatedAllocations
+      );
+      return {
+        ...state,
+        operatorAllocationDraft: nextOpAllocations,
+        isSimulationStale: nextSimStale,
         statusAnnouncement:
-          nextStale && !state.isResultStale
-            ? "Inputs changed since last solve. Active results are now marked stale."
+          nextSimStale && !state.isSimulationStale
+            ? "Operator allocation quantities changed since last simulation. Preview is now marked stale."
             : state.statusAnnouncement,
       };
     }
@@ -304,17 +409,32 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         state.scenarioTemplates,
         state.weather
       );
+      const resetOpAllocations = syncOperatorAllocationsForDraft(
+        resetDraft,
+        [],
+        { preferBaseline: true }
+      );
       return {
         ...state,
         requestDraft: resetDraft,
+        operatorAllocationDraft: resetOpAllocations,
         isResultStale: computeStale(
           state.activeResult,
           resetDraft,
           state.lastSolvedRequest
         ),
+        isSimulationStale: computeSimulationStale(
+          state.simulatedOperatorPlan,
+          resetDraft,
+          state.lastSimulatedRequest,
+          resetOpAllocations,
+          state.lastSimulatedAllocations
+        ),
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
+        lastSimulateError: null,
+        lastSimulateErrorRequestId: null,
         statusAnnouncement: "Scenario draft reset to active seed defaults.",
       };
     }
@@ -385,16 +505,35 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         ...state,
         activeSimulateSeq: action.seq,
         inFlightSimulateSnapshot: action.snapshot,
+        inFlightSimulateAllocations: action.allocations,
+        operatorAllocationDraft: structuredClone(action.allocations),
         pendingAction: "simulating",
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
+        lastSimulateError: null,
+        lastSimulateErrorRequestId: null,
         statusAnnouncement: "Simulating operator baseline allocations.",
       };
 
     case "SIMULATE_SUCCESS": {
       if (action.seq !== state.activeSimulateSeq) {
         return state;
+      }
+      const simStaleNow = computeSimulationStale(
+        action.plan,
+        state.requestDraft,
+        action.snapshot,
+        state.operatorAllocationDraft,
+        action.allocations
+      );
+      let announcement = "Operator allocation preview completed.";
+      if (!action.consistency.compatible) {
+        announcement =
+          "Illustrative operator simulation fixture received; input does not match the static fixture pair.";
+      } else if (simStaleNow) {
+        announcement =
+          "Operator simulation finished, but planning inputs or allocations changed mid-flight; preview is marked stale.";
       }
       return {
         ...state,
@@ -403,14 +542,16 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         lastSimulatedRequest: action.snapshot,
         lastSimulatedAllocations: action.allocations,
         inFlightSimulateSnapshot: null,
+        inFlightSimulateAllocations: null,
+        isSimulationStale: simStaleNow,
         pendingAction: "idle",
         lastSimulateRequestId: action.requestId,
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
-        statusAnnouncement: action.consistency.compatible
-          ? "Operator allocation preview completed."
-          : "Illustrative operator simulation fixture received; input does not match the static fixture pair.",
+        lastSimulateError: null,
+        lastSimulateErrorRequestId: null,
+        statusAnnouncement: announcement,
       };
     }
 
@@ -418,13 +559,24 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
       if (action.seq !== state.activeSimulateSeq) {
         return state;
       }
+      const prevSimStale = computeSimulationStale(
+        state.simulatedOperatorPlan,
+        state.requestDraft,
+        state.lastSimulatedRequest,
+        state.operatorAllocationDraft,
+        state.lastSimulatedAllocations
+      );
       return {
         ...state,
         inFlightSimulateSnapshot: null,
+        inFlightSimulateAllocations: null,
+        isSimulationStale: prevSimStale,
         pendingAction: "idle",
         errorState: action.error,
         errorRequestId: action.requestId,
         errorRetryable: action.retryable,
+        lastSimulateError: action.error,
+        lastSimulateErrorRequestId: action.requestId,
         statusAnnouncement: `Operator simulation failed (${action.error.code}): ${action.error.message}`,
       };
     }
@@ -659,6 +811,7 @@ export function WorkspaceProvider({
         type: "SIMULATE_START",
         seq: nextSeq,
         snapshot: submittedSnapshot,
+        allocations: allocationsCopy,
       });
 
       try {
@@ -765,6 +918,7 @@ export function WorkspaceProvider({
       seed,
       request: pairedSim.request,
       label: "WP03 simulate_request_valid.json pair",
+      initialOperatorAllocations: pairedSim.allocations,
     });
     return {
       request: structuredClone(pairedSim.request),
@@ -783,6 +937,8 @@ export function WorkspaceProvider({
         refreshWeather,
         updateRequestDraft: (updater) =>
           dispatch({ type: "UPDATE_DRAFT", updater }),
+        setOperatorAllocationDraft: (allocations) =>
+          dispatch({ type: "SET_OPERATOR_ALLOCATIONS", allocations }),
         resetDraftToSeed: () => dispatch({ type: "RESET_DRAFT" }),
         runOptimize,
         runSimulateOperator,

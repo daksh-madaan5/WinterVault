@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CloudSnow, RefreshCw } from "lucide-react";
+import { ArrowRight, CloudSnow, RefreshCw } from "lucide-react";
 import { useWorkspace } from "@/app/state/WorkspaceContext";
 import {
   formatKg,
@@ -8,7 +8,10 @@ import {
 } from "@/app/state/workspaceUtils";
 import { SourceBadge } from "@/app/components/SourceBadge";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
-import { ZanskarSchematicPreview } from "@/app/components/ZanskarSchematicPreview";
+import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
+import { computeReachableNodeIds } from "@/features/maps/networkGeoJson";
+
+type InspectorTab = "community" | "corridor" | "weather";
 
 export function OverviewView() {
   const { state, actions } = useWorkspace();
@@ -24,6 +27,7 @@ export function OverviewView() {
     pendingAction,
   } = state;
 
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("community");
   const [contextScenarioId, setContextScenarioId] = useState<string | null>(
     null
   );
@@ -43,17 +47,17 @@ export function OverviewView() {
 
   if (pendingAction === "loading_seed" && !networkSeed) {
     return (
-      <div className="space-y-6" aria-busy="true">
-        <h1
-          id="main-content"
-          tabIndex={-1}
-          className="text-display font-bold text-ink"
-        >
-          Regional supply readiness
+      <div
+        className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12"
+        aria-busy="true"
+      >
+        <h1 id="main-content" tabIndex={-1} className="visually-hidden">
+          WinterVault Regional Overview
         </h1>
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,1fr)]">
-          <div className="h-[460px] animate-pulse rounded-lg border border-line bg-surface-subtle" />
-          <div className="h-[460px] animate-pulse rounded-lg border border-line bg-surface-subtle" />
+        <div className="min-h-[560px] animate-pulse rounded-canvas bg-light-surface-container-low lg:col-span-8" />
+        <div className="flex flex-col gap-gutter-md lg:col-span-4">
+          <div className="h-60 animate-pulse rounded-panel bg-deep-forest/20" />
+          <div className="flex-1 animate-pulse rounded-panel bg-light-surface-container-lowest" />
         </div>
       </div>
     );
@@ -61,62 +65,110 @@ export function OverviewView() {
 
   if (!networkSeed || !requestDraft) {
     return (
-      <div className="space-y-4">
+      <section className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
         <h1
           id="main-content"
           tabIndex={-1}
-          className="text-display font-bold text-ink"
+          className="font-display text-headline-lg text-dark-green-ink"
         >
-          Regional supply readiness
+          Network seed unavailable
         </h1>
-        <div className="wv-panel rounded-lg border border-line bg-surface p-6">
-          <p className="text-body text-ink-secondary">
-            Network seed data has not loaded yet. Verify API connectivity or
-            reload the Zanskar planning seed.
-          </p>
-          <button
-            type="button"
-            onClick={() => void actions.reloadSeedAndWeather()}
-            className="wv-transition mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-md bg-accent-lime px-4 py-2 text-body font-semibold text-accent-ink hover:bg-accent-lime-hover"
-          >
-            <RefreshCw aria-hidden="true" className="h-4 w-4" />
-            <span>Reload network seed</span>
-          </button>
-        </div>
-      </div>
+        <p className="max-w-[60ch] font-body text-body-md text-light-on-surface-variant">
+          Unable to load the Zanskar supply network seed. Verify API
+          connectivity or reload the planning seed.
+        </p>
+        <button
+          type="button"
+          onClick={() => void actions.reloadSeedAndWeather()}
+          className="wv-transition inline-flex min-h-[40px] items-center gap-2 rounded-full bg-vibrant-lime px-gutter-md py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
+        >
+          <RefreshCw aria-hidden="true" className="h-4 w-4" />
+          <span>Reload Network Seed</span>
+        </button>
+      </section>
     );
   }
-
-  const selectedCommunity = requestDraft.communities.find(
-    (c) => c.id === selectedNodeId
-  );
-  const selectedJunction = networkSeed.junctions.find(
-    (j) => j.id === selectedNodeId
-  );
-  const selectedWarehouse =
-    selectedNodeId === networkSeed.warehouse.id ? networkSeed.warehouse : null;
-  const selectedRoad = requestDraft.roads.find((r) => r.id === selectedRoadId);
-
-  const effectiveBudgetKg = Math.min(
-    requestDraft.available_stock_kg,
-    requestDraft.dispatch_capacity_kg
-  );
-  const closedPreDispatchCount = requestDraft.roads.filter(
-    (r) => !r.dispatch_open
-  ).length;
-  const totalPopulation = requestDraft.communities.reduce(
-    (sum, c) => sum + c.population,
-    0
-  );
-  const totalDailyDemand = requestDraft.communities.reduce(
-    (sum, c) => sum + c.daily_demand_kg,
-    0
-  );
 
   const activeScenario =
     requestDraft.scenarios.find((s) => s.id === contextScenarioId) ??
     requestDraft.scenarios[0] ??
     null;
+
+  const effectiveBudgetKg = Math.min(
+    requestDraft.available_stock_kg,
+    requestDraft.dispatch_capacity_kg
+  );
+  const retainedBufferKg = Math.max(
+    0,
+    requestDraft.available_stock_kg - effectiveBudgetKg
+  );
+  const dispatchSharePct =
+    requestDraft.available_stock_kg > 0
+      ? Math.min(
+          100,
+          (effectiveBudgetKg / requestDraft.available_stock_kg) * 100
+        )
+      : 0;
+
+  const activeCommunity =
+    requestDraft.communities.find((c) => c.id === selectedNodeId) ??
+    requestDraft.communities[0] ??
+    null;
+
+  const activeRoad =
+    requestDraft.roads.find((r) => r.id === selectedRoadId) ??
+    requestDraft.roads[0] ??
+    null;
+
+  const parallelSiblings = activeRoad
+    ? requestDraft.roads.filter(
+        (r) =>
+          r.id !== activeRoad.id &&
+          ((r.from_id === activeRoad.from_id && r.to_id === activeRoad.to_id) ||
+            (r.from_id === activeRoad.to_id && r.to_id === activeRoad.from_id))
+      )
+    : [];
+
+  const postDispatchClosedSet = new Set(
+    activeScenario?.post_dispatch_closed_road_ids ?? []
+  );
+
+  const reachableNodeIds = computeReachableNodeIds(
+    requestDraft.warehouse_id,
+    requestDraft.roads
+  );
+
+  const selectedJunction =
+    networkSeed.junctions.find((j) => j.id === selectedNodeId) ?? null;
+  const isWarehouseSelected = selectedNodeId === networkSeed.warehouse.id;
+
+  // Reachability matches WP04 BFS semantics (open roads with positive dispatch capacity from warehouse)
+  function getCommunityAccessStatus(communityId: string) {
+    if (!reachableNodeIds.has(communityId)) {
+      return { label: "Unreachable Pre-Dispatch", tone: "danger" as const };
+    }
+    const incidentRoads = requestDraft!.roads.filter(
+      (r) => r.from_id === communityId || r.to_id === communityId
+    );
+    const openIncident = incidentRoads.filter(
+      (r) => r.dispatch_open && r.dispatch_capacity_kg > 0
+    );
+    if (openIncident.length < incidentRoads.length) {
+      return { label: "Partial Corridor Access", tone: "warn" as const };
+    }
+    return { label: "Open Corridor", tone: "ok" as const };
+  }
+
+  const communityHorizonNeedKg = activeCommunity
+    ? activeCommunity.daily_demand_kg * requestDraft.planning_horizon_days
+    : 0;
+  const communityStockPct =
+    activeCommunity && communityHorizonNeedKg > 0
+      ? Math.min(
+          100,
+          (activeCommunity.current_stock_kg / communityHorizonNeedKg) * 100
+        )
+      : 0;
 
   const weatherTone =
     weather?.status === "fresh"
@@ -126,514 +178,478 @@ export function OverviewView() {
         : "neutral";
   const weatherLabel =
     weather?.status === "fresh"
-      ? "Forecast fresh"
+      ? "Fresh"
       : weather?.status === "stale"
-        ? "Forecast stale"
-        : "Forecast unavailable";
+        ? "Stale"
+        : "Unavailable";
 
   const firstWeatherLocation = weather?.locations[0] ?? null;
   const firstHourly = firstWeatherLocation?.hourly[0] ?? null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-line pb-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-[65ch] space-y-1.5">
-          <h1
-            id="main-content"
-            tabIndex={-1}
-            className="text-display font-bold text-ink"
+    <div className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
+      {/* Left 8 Columns: Spatial Workspace Canvas */}
+      <section className="flex flex-col gap-gutter-sm lg:col-span-8">
+        {/* Scenario Overlay Selector Pill Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-panel bg-light-surface-container-lowest px-gutter-md py-2.5 shadow-sm">
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label="Scenario post-dispatch context selector"
           >
-            Regional supply readiness
-          </h1>
-          <p className="text-body text-ink-secondary">
-            Representative Zanskar Valley food-grain prepositioning workspace.
-            Padum acts as the central dispatch depot serving five communities
-            via Rinam transit junction across nine modeled corridor roads.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => actions.setActiveTab("scenarios")}
-            className="wv-transition inline-flex min-h-[40px] items-center rounded-md border border-line-strong bg-surface px-4 py-2 text-body font-medium text-ink hover:bg-surface-subtle"
-          >
-            Edit assumptions
-          </button>
-          <button
-            type="button"
-            disabled={pendingAction === "optimizing"}
-            onClick={() => {
-              actions.setActiveTab("optimize");
-              void actions.runOptimize();
-            }}
-            className="wv-transition inline-flex min-h-[40px] items-center rounded-md bg-accent-lime px-4 py-2 text-body font-semibold text-accent-ink hover:bg-accent-lime-hover disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {pendingAction === "optimizing"
-              ? "Optimizing..."
-              : "Run optimization"}
-          </button>
-        </div>
-      </div>
-
-      {/* Explicit provenance & advisory ledger strip */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
-        <div className="bg-surface px-4 py-3.5">
-          <p className="text-compact text-ink-muted">Effective dispatch budget</p>
-          <p className="mt-1 font-display text-heading font-bold text-ink tabular-nums">
-            {formatKg(effectiveBudgetKg, 0)}
-          </p>
-          <p className="mt-0.5 text-compact text-ink-muted tabular-nums">
-            {formatKg(requestDraft.available_stock_kg, 0)} stock ·{" "}
-            {requestDraft.dispatch_window_days}d window
-          </p>
-        </div>
-
-        <div className="bg-surface px-4 py-3.5">
-          <p className="text-compact text-ink-muted">Equitable coverage floor</p>
-          <p className="mt-1 font-display text-heading font-bold text-ink tabular-nums">
-            {formatPct(requestDraft.minimum_coverage_target, 0)}
-          </p>
-          <p className="mt-0.5 text-compact text-ink-muted tabular-nums">
-            Hard constraint across {requestDraft.scenarios.length} scenarios
-          </p>
-        </div>
-
-        <div className="bg-surface px-4 py-3.5">
-          <p className="text-compact text-ink-muted">Combined daily demand</p>
-          <p className="mt-1 font-display text-heading font-bold text-ink tabular-nums">
-            {formatKg(totalDailyDemand, 0)}/day
-          </p>
-          <p className="mt-0.5 text-compact text-ink-muted tabular-nums">
-            {totalPopulation.toLocaleString("en-IN")} people (Census 2011)
-          </p>
-        </div>
-
-        <div className="bg-surface px-4 py-3.5">
-          <p className="text-compact text-ink-muted">Pre-dispatch closures</p>
-          <p className="mt-1 font-display text-heading font-bold text-ink tabular-nums">
-            {closedPreDispatchCount} of {requestDraft.roads.length} roads
-          </p>
-          <p className="mt-0.5 text-compact text-ink-muted tabular-nums">
-            Horizon: {requestDraft.planning_horizon_days} days max
-          </p>
-        </div>
-      </div>
-
-      {/* Main asymmetric spatial workbench */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)]">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="overview-scenario-context"
-              className="text-compact font-medium text-ink-secondary"
-            >
-              Contextual post-dispatch closure overlay
-            </label>
-            <select
-              id="overview-scenario-context"
-              value={activeScenario?.id ?? ""}
-              onChange={(e) => setContextScenarioId(e.target.value)}
-              className="min-h-[36px] rounded-md border border-line-strong bg-surface px-3 py-1.5 text-compact text-ink"
-            >
-              {requestDraft.scenarios.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label} (weight {s.weight.toFixed(2)})
-                </option>
-              ))}
-            </select>
+            {requestDraft.scenarios.map((scenario) => {
+              const isSelected = activeScenario?.id === scenario.id;
+              return (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setContextScenarioId(scenario.id)}
+                  className={`wv-transition rounded-full px-3 py-1.5 font-label text-label-md ${
+                    isSelected
+                      ? "bg-deep-forest text-vibrant-lime"
+                      : "bg-light-surface-container-low text-light-on-surface-variant hover:text-dark-green-ink"
+                  }`}
+                >
+                  {scenario.label.split(" (")[0]} ·{" "}
+                  {Math.round(scenario.weight * 100)}%
+                </button>
+              );
+            })}
           </div>
+          <span className="font-mono text-mono-sm text-light-on-surface-variant">
+            {networkSeed.warehouse.latitude.toFixed(2)}°N ·{" "}
+            {networkSeed.warehouse.longitude.toFixed(2)}°E
+          </span>
+        </div>
 
-          <ZanskarSchematicPreview
+        {/* Rounded-Canvas Spatial MapLibre GL Himalayan Terrain Frame */}
+        <div className="flex-1 overflow-hidden rounded-canvas bg-light-surface-container-low shadow-sm">
+          <ZanskarTerrainMap
+            mode="overview"
             seed={networkSeed}
             draft={requestDraft}
             selectedNodeId={selectedNodeId}
             selectedRoadId={selectedRoadId}
             activeFlows={activeFlows}
             contextScenarioId={activeScenario?.id ?? null}
-            onSelectNode={actions.selectNode}
-            onSelectRoad={actions.selectRoad}
+            onSelectNode={(nodeId) => {
+              actions.selectNode(nodeId);
+              setInspectorTab("community");
+            }}
+            onSelectRoad={(roadId) => {
+              actions.selectRoad(roadId);
+              setInspectorTab("corridor");
+            }}
           />
-
-          <p className="text-compact text-ink-muted">
-            Operational stock, demand, road capacities, and scenario durations
-            are synthetic planning assumptions labeled by source. Post-dispatch
-            closures are scenario context only and never calculate isolation
-            days.
-          </p>
         </div>
+      </section>
 
-        {/* Right contextual inspector & telemetry column */}
-        <aside
-          aria-label="Node inspector and weather context"
-          className="space-y-5"
-        >
-          {/* Node or Road Inspector */}
-          <section className="wv-panel rounded-lg border border-line bg-surface">
-            <div className="border-b border-line bg-surface-subtle px-4 py-3">
-              <h2 className="text-heading font-semibold text-ink">
-                Network element inspector
-              </h2>
+      {/* Right 4 Columns: Deep Forest Warehouse Reserve + Contextual Inspector */}
+      <aside
+        aria-label="Warehouse reserves and regional inspector"
+        className="flex flex-col gap-gutter-md lg:col-span-4"
+      >
+        {/* Deep Forest Focal Depot Panel */}
+        <article className="forest-scope flex flex-col gap-gutter-md rounded-panel bg-deep-forest p-gutter-lg text-white">
+          <div className="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <span className="font-label text-label-sm text-pale-lime">
+                {networkSeed.warehouse.name.split(" (")[0]} ·{" "}
+                {requestDraft.warehouse_operational_source.kind}
+              </span>
+              <h1
+                id="main-content"
+                tabIndex={-1}
+                className="mt-0.5 font-display text-display-lg-mobile text-white tabular-nums xl:text-display-lg"
+              >
+                {formatKg(requestDraft.available_stock_kg, 0)}
+              </h1>
             </div>
+            <span className="shrink-0 rounded-full bg-vibrant-lime px-gutter-sm py-1 font-label text-label-sm font-semibold text-dark-green-ink">
+              {requestDraft.dispatch_window_days}-Day Window
+            </span>
+          </div>
 
-            <div className="space-y-3 px-4 py-4 text-compact">
-              {selectedWarehouse && (
-                <>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-body font-semibold text-ink">
-                        {selectedWarehouse.name}
-                      </p>
-                      <p className="text-ink-muted tabular-nums">
-                        ID: {selectedWarehouse.id} ·{" "}
-                        {selectedWarehouse.latitude.toFixed(4)}°N,{" "}
-                        {selectedWarehouse.longitude.toFixed(4)}°E
-                      </p>
-                    </div>
-                    <StatusIndicator tone="ok" label="Depot" compact />
-                  </div>
-                  <dl className="divide-y divide-line border-t border-line pt-1">
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">Available grain stock</dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {formatKg(requestDraft.available_stock_kg, 0)}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">Dispatch fleet capacity</dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {formatKg(requestDraft.dispatch_capacity_kg, 0)}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">Dispatch window</dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {requestDraft.dispatch_window_days} days
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="border-t border-line pt-3">
-                    <p className="mb-1 font-medium text-ink">
-                      Warehouse operational provenance
+          {/* Layered Effective Dispatch Budget vs Retained Stock Bar */}
+          <div className="flex flex-col gap-gutter-xs">
+            <div className="flex h-4 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full bg-vibrant-lime"
+                style={{ width: `${dispatchSharePct}%` }}
+                title={`Effective dispatch budget: ${formatKg(effectiveBudgetKg, 0)}`}
+              />
+              <div
+                className="h-full bg-pale-lime/35"
+                style={{ width: `${100 - dispatchSharePct}%` }}
+                title={`Retained depot stock: ${formatKg(retainedBufferKg, 0)}`}
+              />
+            </div>
+            <div className="flex flex-wrap justify-between gap-1 font-label text-label-sm text-pale-lime tabular-nums">
+              <span>
+                Effective Budget:{" "}
+                <strong className="text-white">
+                  {formatKg(effectiveBudgetKg, 0)}
+                </strong>{" "}
+                ({dispatchSharePct.toFixed(1)}%)
+              </span>
+              <span>
+                Retained Stock:{" "}
+                <strong className="text-white">
+                  {formatKg(retainedBufferKg, 0)}
+                </strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-gutter-xs pt-1">
+            <div className="rounded-secondary bg-white/10 p-2.5">
+              <span className="block font-label text-label-sm text-pale-lime">
+                Horizon
+              </span>
+              <span className="font-headline text-headline-sm text-white tabular-nums">
+                {requestDraft.planning_horizon_days} days
+              </span>
+            </div>
+            <div className="rounded-secondary bg-white/10 p-2.5">
+              <span className="block font-label text-label-sm text-pale-lime">
+                Min Floor
+              </span>
+              <span className="font-headline text-headline-sm text-vibrant-lime tabular-nums">
+                {formatPct(requestDraft.minimum_coverage_target, 0)}
+              </span>
+            </div>
+            <div className="rounded-secondary bg-white/10 p-2.5">
+              <span className="block font-label text-label-sm text-pale-lime">
+                Network
+              </span>
+              <span className="font-headline text-headline-sm text-white tabular-nums">
+                {requestDraft.communities.length} +{" "}
+                {networkSeed.junctions.length} Jct
+              </span>
+            </div>
+          </div>
+        </article>
+
+        {/* Contextual Inspector (Community | Corridor | Weather) */}
+        <article className="flex flex-1 flex-col gap-gutter-md rounded-panel bg-light-surface-container-lowest p-gutter-md shadow-sm">
+          <div
+            className="flex items-center gap-1 rounded-full bg-light-surface-container-low p-1"
+            role="tablist"
+            aria-label="Overview Inspector"
+          >
+            {(
+              [
+                { id: "community", label: "Community" },
+                { id: "corridor", label: "Corridor" },
+                { id: "weather", label: "Weather" },
+              ] as const
+            ).map((tab) => {
+              const active = inspectorTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setInspectorTab(tab.id)}
+                  className={`wv-transition flex-1 rounded-full px-2 py-1.5 font-label text-label-md ${
+                    active
+                      ? "bg-deep-forest text-vibrant-lime"
+                      : "text-light-on-surface-variant hover:text-dark-green-ink"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Tab 1: Community & Node Inspector */}
+          {inspectorTab === "community" && activeCommunity && (
+            <div className="flex flex-col gap-gutter-sm">
+              {(isWarehouseSelected || selectedJunction) && (
+                <div className="flex items-start justify-between gap-2 rounded-secondary bg-pale-lime/45 px-gutter-sm py-2">
+                  <div className="font-body text-body-sm text-dark-green-ink">
+                    <span className="font-label text-label-sm font-semibold text-deep-forest">
+                      {isWarehouseSelected
+                        ? `${networkSeed.warehouse.name.split(" (")[0]} · Central Warehouse`
+                        : `${selectedJunction!.name.split(" (")[0]} · Transit Junction`}
+                    </span>
+                    <p className="font-mono text-mono-sm text-light-on-surface-variant">
+                      {isWarehouseSelected
+                        ? `${networkSeed.warehouse.latitude.toFixed(4)}°N, ${networkSeed.warehouse.longitude.toFixed(4)}°E · ${networkSeed.warehouse.id}`
+                        : `${selectedJunction!.latitude.toFixed(4)}°N, ${selectedJunction!.longitude.toFixed(4)}°E · ${selectedJunction!.id} · ${
+                            reachableNodeIds.has(selectedJunction!.id)
+                              ? "Reachable"
+                              : "Unreachable"
+                          }`}
                     </p>
-                    <SourceBadge
-                      source={requestDraft.warehouse_operational_source}
-                      showReference
-                    />
                   </div>
-                </>
+                  <StatusIndicator
+                    tone={
+                      isWarehouseSelected ||
+                      (selectedJunction &&
+                        reachableNodeIds.has(selectedJunction.id))
+                        ? "ok"
+                        : "danger"
+                    }
+                    label={isWarehouseSelected ? "Supply Hub" : "Junction"}
+                    compact
+                  />
+                </div>
               )}
 
-              {selectedJunction && (
-                <>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-body font-semibold text-ink">
-                        {selectedJunction.name}
-                      </p>
-                      <p className="text-ink-muted tabular-nums">
-                        ID: {selectedJunction.id} ·{" "}
-                        {selectedJunction.latitude.toFixed(4)}°N,{" "}
-                        {selectedJunction.longitude.toFixed(4)}°E
-                      </p>
-                    </div>
-                    <StatusIndicator tone="info" label="Transit node" compact />
-                  </div>
-                  <p className="text-ink-secondary">
-                    Zero-demand transit junction enforcing flow conservation
-                    (inflow equals outflow). Carries no local storage or
-                    community grain requirement.
-                  </p>
-                  <div className="border-t border-line pt-3">
-                    <SourceBadge
-                      source={selectedJunction.geography_source}
-                      showReference
-                    />
-                  </div>
-                </>
-              )}
+              <div className="flex flex-wrap gap-1.5">
+                {requestDraft.communities.map((comm) => {
+                  const selected = comm.id === activeCommunity.id;
+                  return (
+                    <button
+                      key={comm.id}
+                      type="button"
+                      onClick={() => actions.selectNode(comm.id)}
+                      className={`wv-transition rounded-full px-2.5 py-1 font-label text-label-sm ${
+                        selected
+                          ? "bg-pale-lime font-semibold text-dark-green-ink"
+                          : "bg-light-surface-container-low text-light-on-surface-variant hover:text-dark-green-ink"
+                      }`}
+                    >
+                      {comm.name.split(" (")[0]}
+                    </button>
+                  );
+                })}
+              </div>
 
-              {selectedCommunity && (
-                <>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-body font-semibold text-ink">
-                        {selectedCommunity.name}
-                      </p>
-                      <p className="text-ink-muted tabular-nums">
-                        ID: {selectedCommunity.id} ·{" "}
-                        {selectedCommunity.latitude.toFixed(4)}°N,{" "}
-                        {selectedCommunity.longitude.toFixed(4)}°E
-                      </p>
-                    </div>
-                    <StatusIndicator tone="info" label="Community" compact />
+              <div className="flex flex-col gap-gutter-sm rounded-secondary bg-light-surface-container-low p-gutter-md">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-headline-md text-dark-green-ink">
+                      {activeCommunity.name.split(" (")[0]}
+                    </h2>
+                    <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+                      Census 2011 Pop:{" "}
+                      {activeCommunity.population.toLocaleString("en-IN")} ·{" "}
+                      {activeCommunity.population_source.kind}
+                    </span>
                   </div>
-                  <dl className="divide-y divide-line border-t border-line pt-1">
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">
-                        Population (Census 2011)
-                      </dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {selectedCommunity.population.toLocaleString("en-IN")}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">Daily grain demand</dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {formatKg(selectedCommunity.daily_demand_kg, 0)}/day
-                      </dd>
-                    </div>
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">Pre-dispatch local stock</dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {formatKg(selectedCommunity.current_stock_kg, 0)}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">Storage capacity</dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {formatKg(selectedCommunity.storage_capacity_kg, 0)}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="space-y-2 border-t border-line pt-3">
-                    <p className="font-medium text-ink">Provenance</p>
-                    <SourceBadge
-                      source={selectedCommunity.operational_source}
-                      showReference
-                    />
-                    <SourceBadge
-                      source={selectedCommunity.population_source}
-                      showReference
-                    />
-                  </div>
-                </>
-              )}
+                  <StatusIndicator
+                    {...getCommunityAccessStatus(activeCommunity.id)}
+                    compact
+                  />
+                </div>
 
-              {selectedRoad && (
-                <>
+                {/* Local Stock vs Full-Horizon Gross Need Bar */}
+                <div className="flex flex-col gap-1">
+                  <div className="flex justify-between font-label text-label-sm text-dark-green-ink tabular-nums">
+                    <span>
+                      Local Stock:{" "}
+                      <strong>
+                        {formatKg(activeCommunity.current_stock_kg, 0)}
+                      </strong>
+                    </span>
+                    <span>
+                      {requestDraft.planning_horizon_days}d Gross:{" "}
+                      <strong>{formatKg(communityHorizonNeedKg, 0)}</strong>
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-alpine-sage">
+                    <div
+                      className="h-full rounded-full bg-deep-forest"
+                      style={{ width: `${communityStockPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-gutter-xs font-label text-label-sm">
+                  <div className="rounded-input bg-light-surface-container-lowest p-2.5">
+                    <span className="block text-light-on-surface-variant">
+                      Daily Demand
+                    </span>
+                    <span className="font-headline text-headline-sm text-dark-green-ink tabular-nums">
+                      {formatKg(activeCommunity.daily_demand_kg, 0)}/day
+                    </span>
+                  </div>
+                  <div className="rounded-input bg-light-surface-container-lowest p-2.5">
+                    <span className="block text-light-on-surface-variant">
+                      Storage Capacity
+                    </span>
+                    <span className="font-headline text-headline-sm text-dark-green-ink tabular-nums">
+                      {formatKg(activeCommunity.storage_capacity_kg, 0)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="font-label text-label-sm text-light-on-surface-variant">
+                    Ops provenance
+                  </span>
+                  <SourceBadge source={activeCommunity.operational_source} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 2: Corridor Inspector */}
+          {inspectorTab === "corridor" && (
+            <div className="flex flex-col gap-gutter-sm">
+              <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                {requestDraft.roads.map((road) => {
+                  const selected = road.id === activeRoad?.id;
+                  return (
+                    <button
+                      key={road.id}
+                      type="button"
+                      onClick={() => actions.selectRoad(road.id)}
+                      className={`wv-transition rounded-full px-2.5 py-1 font-label text-label-sm ${
+                        selected
+                          ? "bg-pale-lime font-semibold text-dark-green-ink"
+                          : "bg-light-surface-container-low text-light-on-surface-variant hover:text-dark-green-ink"
+                      }`}
+                    >
+                      {road.id.replace(/^RD_/, "")}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeRoad ? (
+                <div className="flex flex-col gap-gutter-sm rounded-secondary bg-light-surface-container-low p-gutter-md">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-body font-semibold text-ink">
-                        {selectedRoad.id}
-                      </p>
-                      <p className="text-ink-muted">
-                        {selectedRoad.from_id} to {selectedRoad.to_id}
-                      </p>
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        {parallelSiblings.length > 0
+                          ? `Parallel Corridor (${parallelSiblings.length + 1} edges)`
+                          : "Modeled Corridor"}
+                      </span>
+                      <h2 className="font-display text-headline-sm text-dark-green-ink">
+                        {activeRoad.from_id} ↔ {activeRoad.to_id}
+                      </h2>
                     </div>
                     <StatusIndicator
-                      tone={selectedRoad.dispatch_open ? "ok" : "danger"}
+                      tone={
+                        activeRoad.dispatch_open &&
+                        activeRoad.dispatch_capacity_kg > 0
+                          ? "ok"
+                          : "danger"
+                      }
                       label={
-                        selectedRoad.dispatch_open
-                          ? "Open pre-dispatch"
-                          : "Closed pre-dispatch"
+                        !activeRoad.dispatch_open
+                          ? "Closed Pre-Dispatch"
+                          : activeRoad.dispatch_capacity_kg <= 0
+                            ? "0 kg Cap (Blocked)"
+                            : "Open Pre-Dispatch"
                       }
                       compact
                     />
                   </div>
-                  <dl className="divide-y divide-line border-t border-line pt-1">
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">Corridor distance</dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {selectedRoad.distance_km.toFixed(1)} km
-                      </dd>
+
+                  <div className="grid grid-cols-2 gap-gutter-xs font-label text-label-sm">
+                    <div className="rounded-input bg-light-surface-container-lowest p-2.5">
+                      <span className="block text-light-on-surface-variant">
+                        Dispatch Capacity
+                      </span>
+                      <span className="font-headline text-headline-sm text-deep-forest tabular-nums">
+                        {formatKg(activeRoad.dispatch_capacity_kg, 0)}
+                      </span>
                     </div>
-                    <div className="flex justify-between py-2">
-                      <dt className="text-ink-muted">
-                        Shared bidirectional capacity
-                      </dt>
-                      <dd className="font-semibold text-ink tabular-nums">
-                        {formatKg(selectedRoad.dispatch_capacity_kg, 0)}
-                      </dd>
+                    <div className="rounded-input bg-light-surface-container-lowest p-2.5">
+                      <span className="block text-light-on-surface-variant">
+                        Modeled Distance
+                      </span>
+                      <span className="font-headline text-headline-sm text-dark-green-ink tabular-nums">
+                        {activeRoad.distance_km.toFixed(1)} km
+                      </span>
                     </div>
-                  </dl>
-                  <div className="space-y-2 border-t border-line pt-3">
-                    <SourceBadge
-                      source={selectedRoad.operational_source}
-                      showReference
-                    />
-                    <SourceBadge
-                      source={selectedRoad.geography_source}
-                      showReference
-                    />
                   </div>
-                </>
-              )}
 
-              {!selectedWarehouse &&
-                !selectedJunction &&
-                !selectedCommunity &&
-                !selectedRoad && (
-                  <p className="text-ink-muted">
-                    Select any node or corridor edge on the schematic to inspect
-                    its capacities and provenance.
-                  </p>
-                )}
-            </div>
-          </section>
+                  {postDispatchClosedSet.has(activeRoad.id) && activeScenario && (
+                    <div className="rounded-input bg-warn-bg p-2.5 font-body text-body-sm text-warn-ink">
+                      <strong>Contextual closure ({activeScenario.label.split(" (")[0]}):</strong>{" "}
+                      Post-dispatch road closure is scenario context only and
+                      never blocks pre-dispatch flow or computes isolation days.
+                    </div>
+                  )}
 
-          {/* Weather Context Panel */}
-          <section className="wv-panel rounded-lg border border-line bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-subtle px-4 py-3">
-              <div className="flex items-center gap-2">
-                <CloudSnow
-                  aria-hidden="true"
-                  className="h-4 w-4 text-ink-secondary"
-                />
-                <h2 className="text-heading font-semibold text-ink">
-                  Weather context
-                </h2>
-              </div>
-              <StatusIndicator tone={weatherTone} label={weatherLabel} compact />
-            </div>
-
-            <div className="space-y-3 px-4 py-4 text-compact">
-              {firstWeatherLocation && firstHourly ? (
-                <div className="grid grid-cols-2 gap-3 rounded-md border border-line bg-surface-subtle/60 p-3">
-                  <div>
-                    <p className="text-ink-muted">
-                      {firstWeatherLocation.name} temperature
-                    </p>
-                    <p className="mt-0.5 font-display text-heading font-bold text-ink tabular-nums">
-                      {firstHourly.temperature_c !== null
-                        ? `${firstHourly.temperature_c.toFixed(1)} °C`
-                        : "Missing"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-ink-muted">Hourly snowfall</p>
-                    <p className="mt-0.5 font-display text-heading font-bold text-ink tabular-nums">
-                      {firstHourly.snowfall_cm !== null
-                        ? `${firstHourly.snowfall_cm.toFixed(1)} cm`
-                        : "Missing"}
-                    </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                      {activeRoad.id}
+                    </span>
+                    <SourceBadge source={activeRoad.operational_source} />
                   </div>
                 </div>
               ) : (
-                <p className="text-ink-secondary">
-                  Weather forecast points are currently unavailable. Manual
-                  scenario planning and optimization remain fully available.
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  No corridors modeled in this network.
                 </p>
               )}
+            </div>
+          )}
 
-              <p className="text-ink-secondary">
-                {weather?.advisory_note ??
-                  "Weather forecasts from Open-Meteo are contextual only. They never predict road closures or compute isolation durations."}
-              </p>
+          {/* Tab 3: Weather Context */}
+          {inspectorTab === "weather" && (
+            <div className="flex flex-col gap-gutter-sm">
+              <div className="flex flex-col gap-gutter-sm rounded-secondary bg-light-surface-container-low p-gutter-md">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+                      <CloudSnow aria-hidden="true" className="h-3.5 w-3.5" />
+                      <span>
+                        {firstWeatherLocation?.name ?? "Padum Station"} Context
+                      </span>
+                    </span>
+                    <h2 className="mt-0.5 font-display text-headline-md text-dark-green-ink tabular-nums">
+                      {firstHourly
+                        ? `${
+                            firstHourly.temperature_c !== null
+                              ? `${firstHourly.temperature_c.toFixed(1)} °C`
+                              : "Missing °C"
+                          } · ${
+                            firstHourly.snowfall_cm !== null
+                              ? `${firstHourly.snowfall_cm.toFixed(1)} cm`
+                              : "Missing cm"
+                          }`
+                        : "Forecast unavailable"}
+                    </h2>
+                  </div>
+                  <StatusIndicator
+                    tone={weatherTone}
+                    label={weatherLabel}
+                    compact
+                  />
+                </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-ink-muted">
-                <span>
-                  Retrieved: {formatUtcTimestamp(weather?.retrieved_at ?? null)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void actions.refreshWeather()}
-                  className="wv-transition inline-flex min-h-[32px] items-center gap-1.5 rounded border border-line-strong bg-surface px-2.5 py-1 font-medium text-ink hover:bg-surface-subtle"
-                >
-                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>Refresh</span>
-                </button>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {weather?.advisory_note ??
+                    "Forecast weather from Open-Meteo provides regional situational context only. It does not predict road closures or automatically calculate isolation durations."}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-label text-label-sm text-light-on-surface-variant">
+                  <span className="font-mono text-mono-sm">
+                    {formatUtcTimestamp(weather?.retrieved_at ?? null)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void actions.refreshWeather()}
+                    className="wv-transition inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-light-surface-container-lowest px-3 py-1 font-label text-label-sm text-dark-green-ink shadow-sm hover:bg-pale-lime/60"
+                  >
+                    <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>Refresh</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </section>
-        </aside>
-      </div>
+          )}
 
-      {/* Communities & Provenance Ledger Table */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-heading font-semibold text-ink">
-            Communities and data provenance
-          </h2>
-          <span className="text-compact text-ink-muted">
-            Click any community row to inspect details above
-          </span>
-        </div>
-
-        <div
-          tabIndex={0}
-          role="region"
-          aria-labelledby="communities-ledger-caption"
-          className="table-wrapper"
-        >
-          <table>
-            <caption
-              id="communities-ledger-caption"
-              className="visually-hidden"
-            >
-              Zanskar communities, historical 2011 census population, synthetic
-              daily demand, pre-dispatch stock, storage capacity, and data
-              provenance
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Community</th>
-                <th scope="col" className="text-right">
-                  Population (2011)
-                </th>
-                <th scope="col" className="text-right">
-                  Daily demand
-                </th>
-                <th scope="col" className="text-right">
-                  Current stock
-                </th>
-                <th scope="col" className="text-right">
-                  Storage cap
-                </th>
-                <th scope="col" className="text-right">
-                  Free headroom
-                </th>
-                <th scope="col">Geography</th>
-                <th scope="col">Operations</th>
-              </tr>
-            </thead>
-            <tbody>
-              {requestDraft.communities.map((community) => {
-                const headroom =
-                  community.storage_capacity_kg - community.current_stock_kg;
-                const isSelected = selectedNodeId === community.id;
-                return (
-                  <tr
-                    key={community.id}
-                    onClick={() => actions.selectNode(community.id)}
-                    className={`cursor-pointer ${
-                      isSelected ? "bg-[#EDF7E8]" : ""
-                    }`}
-                  >
-                    <th scope="row">
-                      <span className="block text-ink">{community.name}</span>
-                      <span className="text-compact font-normal text-ink-muted">
-                        {community.id}
-                      </span>
-                    </th>
-                    <td className="text-right tabular-nums">
-                      {community.population.toLocaleString("en-IN")}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {formatKg(community.daily_demand_kg, 0)}/day
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {formatKg(community.current_stock_kg, 0)}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {formatKg(community.storage_capacity_kg, 0)}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {formatKg(headroom, 0)}
-                    </td>
-                    <td>
-                      <SourceBadge source={community.geography_source} />
-                    </td>
-                    <td>
-                      <SourceBadge source={community.operational_source} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <button
+            type="button"
+            onClick={() => actions.setActiveTab("optimize")}
+            className="wv-transition mt-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-deep-forest px-gutter-md py-2.5 font-label text-label-lg text-vibrant-lime hover:opacity-95"
+          >
+            <span>Review &amp; Run Optimization</span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </article>
+      </aside>
     </div>
   );
 }

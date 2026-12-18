@@ -51,6 +51,11 @@ export interface WorkspaceState {
   activeResultConsistency: ResultConsistencyReport | null;
   simulatedOperatorConsistency: ResultConsistencyReport | null;
   lastSimulatedAllocations: Allocation[] | null;
+  inFlightSimulateAllocations: Allocation[] | null;
+  operatorAllocationDraft: Allocation[];
+  isSimulationStale: boolean;
+  lastSimulateError: ApiError | null;
+  lastSimulateErrorRequestId: string | null;
   activeFixtureLabel: string | null;
 
   // Extended operational UI metadata owned by WP10 shell
@@ -75,6 +80,7 @@ export interface WorkspaceActions {
   updateRequestDraft: (
     updater: (prev: OptimizationRequest) => OptimizationRequest
   ) => void;
+  setOperatorAllocationDraft: (allocations: Allocation[]) => void;
   resetDraftToSeed: () => void;
   runOptimize: () => Promise<void>;
   runSimulateOperator: (

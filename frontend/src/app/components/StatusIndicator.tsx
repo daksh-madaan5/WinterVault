@@ -15,11 +15,11 @@ interface StatusIndicatorProps {
 }
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  ok: "bg-[#ECFDF3] text-[#14532D] border-[#86EFAC]",
-  warn: "bg-[#FFF7ED] text-[#7C2D12] border-[#FDBA74]",
-  danger: "bg-[#FEF2F2] text-[#991B1B] border-[#FCA5A5]",
-  info: "bg-[#F0F9FF] text-[#0C4A6E] border-[#7DD3FC]",
-  neutral: "bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]",
+  ok: "bg-pale-lime/70 text-dark-green-ink",
+  warn: "bg-warn-bg text-warn-ink",
+  danger: "bg-light-error-container text-light-on-error-container",
+  info: "bg-light-surface-container-low text-deep-forest",
+  neutral: "bg-alpine-sage/75 text-light-on-surface-variant",
 };
 
 export function StatusIndicator({
@@ -31,8 +31,8 @@ export function StatusIndicator({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border font-medium ${
-        compact ? "px-2 py-0.5 text-compact" : "px-2.5 py-1 text-compact"
+      className={`inline-flex items-center gap-1.5 rounded-full font-label font-semibold ${
+        compact ? "px-2.5 py-0.5 text-label-sm" : "px-3 py-1 text-label-md"
       } ${TONE_CLASSES[tone]}`}
     >
       {tone === "ok" && <CheckCircle2 aria-hidden="true" className={iconClass} />}

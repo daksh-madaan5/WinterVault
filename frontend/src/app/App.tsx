@@ -1,3 +1,4 @@
+import type { WinterVaultApiClient } from "@/services/apiClient";
 import { WorkspaceProvider, useWorkspace } from "@/app/state/WorkspaceContext";
 import { AppShell } from "@/app/layout/AppShell";
 import { OverviewView } from "@/app/views/OverviewView";
@@ -23,9 +24,13 @@ function WorkspaceRouter() {
   }
 }
 
-export function App() {
+export interface AppProps {
+  apiClient?: WinterVaultApiClient;
+}
+
+export function App({ apiClient }: AppProps = {}) {
   return (
-    <WorkspaceProvider>
+    <WorkspaceProvider apiClient={apiClient}>
       <AppShell>
         <WorkspaceRouter />
       </AppShell>
