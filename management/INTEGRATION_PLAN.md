@@ -1,5 +1,5 @@
 # Integration plan
-Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; Process Amendments `PROC-001` & `PROC-002` active (`WP03` tests verified on `feature/wp03-contracts`, pending merge to `main`; full four-engineer parallel allocation active in `management/TEAM_EXECUTION_PLAN.md`; AWS deployment locked pending `WP01` AWS Link & account-owner authorization).
+Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; Process Amendments `PROC-001` & `PROC-002` active | Updated 2026-12-18 against `main` (`2bdb40b93579246eeb37791a57796b192254e096`): local backend/frontend integration & local live-backend smoke COMPLETE (`260/260` pytest, `50/50` Vitest, `13/13` Playwright E2E, `1/1` local `07-live-smoke.spec.ts`); `WP11` IaC merged (AWS deployment NOT PERFORMED); `WP12-C`/`WP12-D` cloud smoke & `WP14` PENDING.
 
 ## Workflow
 - Freeze a single versioned schema (`GEMINI.md` `0.1`) and API contract (`API_CONTRACT.md`), then generate shared fixtures (`WP03`). Establish minimal app shell (`WP10`) and local API mock; both sides independently validate fixtures. Each package begins only when its package-specific readiness gate in `management/WORK_PACKAGES.md` opens (mock-based frontend and backend work does not require live AWS connectivity).
@@ -10,12 +10,10 @@ Status: FROZEN 0.1 | Blueprint Approved 2026-12-17; Process Amendments `PROC-001
   - **Srinivash:** Infrastructure manifests, backend configuration, and deployment (`infrastructure/`, `backend/`, `tests/integration/test_backend_integration.py`).
   - **Pankaj:** Frontend shared manifests, state, and entrypoints (`frontend/package.json`, `frontend/src/app/`, `frontend/src/services/`, `frontend/tests/e2e/`).
   - Package owners may integrate reviewed, tested work within their own scope rather than centralizing all routine approvals or merges through Daksh. One active owner per file at all times; record any file/package transfer in `management/WORK_PACKAGES.md` through Daksh before overlapping work begins.
-- **Merge order & early checkpoints:**
-  1. Merge `WP03` (`feature/wp03-contracts` -> `main`) first.
-  2. Immediately unblock parallel branches from `main`: `WP04` (Daksh), `WP06-A` (Aryan), `WP10` (Pankaj), `WP07` local mocks (Srinivash, alongside `WP01` on `link/aws-foundation`).
-  3. Publish early interface checkpoints to `main` when tested and reviewed, even if the remainder of a package is still under development (especially `WP04` `graph.py`, `WP06-A` `evaluator.py`, and `WP10` app shell/state).
-  4. Integrate `WP05`, `WP06-B`, `WP02`, `WP08`, `WP09` -> local `WP12-A`/`WP12-B`/`WP12-C` -> `WP11` (after `WP01` + account-owner approval) -> `WP12-C` live cloud smoke & `WP12-D` Playwright suite -> `WP14`.
-  - Frontend develops against `WP03` synthetic fixtures (`VITE_USE_MOCK_API`) before backend merge; clearly force `VITE_USE_MOCK_API=false` in production builds.
+- **Integration progress & remaining gates (as of `main` `2bdb40b93579246eeb37791a57796b192254e096`):**
+  1. **Completed & merged on `main`:** `WP03` contracts, `WP04` graph, `WP06-A` evaluator, `WP05` optimizer, `WP06-B` baselines, `WP02` data pipeline/seed, `WP07` backend (`PR #12`), `WP10`/`WP08`/`WP09` frontend (`PR #8`, `#10`, `#11`, `#14`), `WP12-A`/`WP12-B`/`WP12-C` (local), `WP12-D` (local + `1/1` real local-backend live smoke), and `WP11` IaC foundation (`PR #13`).
+  2. **Remaining pending gates:** `WP11` live AWS deployment (Gates 1–4 + Amplify Hosting, locked behind region selection & account-owner authorization) -> `WP12-C` live cloud smoke & `WP12-D` cloud live smoke (`WINTERVAULT_LIVE_URL=<amplify-url> npm run test:e2e:live`) -> `WP14` (demo video, write-up, attributions, public-access checks, and submission).
+  - Production builds force `VITE_USE_MOCK_API=false` (verified `0` `"Dev Mock Mode"` hits in `dist/`).
 - Integrate daily or when a dependency/checkpoint completes, not at the end. A broken `main` stops dependent merges; repair/revert minimally.
 
 ## `WP12` subdivision & shared configuration dependencies
