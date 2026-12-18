@@ -32,7 +32,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     optimizeDeps: {
-      include: ["ajv/dist/2020.js", "ajv-formats"],
+      include: ["ajv/dist/2020.js", "ajv-formats", "recharts"],
     },
     build: {
       rollupOptions: {

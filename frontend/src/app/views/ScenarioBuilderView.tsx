@@ -28,7 +28,10 @@ export function ScenarioBuilderView() {
 
   if (!requestDraft || !networkSeed) {
     return (
-      <section className="rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+      <section
+        data-route-view="scenarios"
+        className="rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm"
+      >
         <h1
           id="main-content"
           tabIndex={-1}
@@ -44,7 +47,7 @@ export function ScenarioBuilderView() {
   }
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div data-route-view="scenarios" className="flex flex-col gap-gutter-md">
       {/* 1. Deep-Forest Weighted Scenario Studio (Add, Remove, Rename, Weights, Per-Community Days, Post-Dispatch Context) */}
       <ScenarioStudio
         draft={requestDraft}

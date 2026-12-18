@@ -21,6 +21,7 @@ Per `management/WORK_PACKAGES.md` (`WP12-D`) and `architecture/TESTING_PROTOCOL.
 - `frontend/tests/e2e/05-http-csv-escape.spec.ts` — Runs against real HTTP `WinterVaultApiClient` (`VITE_USE_MOCK_API=false`) with Playwright `page.route` interception to verify real browser CSV download formula-prefix escaping (`=`, `+`, `-`, `@`, `\t`) + RFC 4180 quoting while keeping exact unrounded floats (`123.456789`, `30.125`) unprefixed, plus zero automatic retry on `503 SOLVER_TIMEOUT` (strictly `1` HTTP call).
 - `frontend/tests/e2e/06-production-preview.spec.ts` — Runs against built production bundle (`vite preview` on `dist/`) verifying `"Dev Mock Mode"` stripped from DOM and JS bundles, zero secrets in `dist/assets/*.js`, intentional `API Error (SERVICE_UNAVAILABLE)` safeguard when `VITE_API_BASE_URL` is unset (no silent mock fallback), deferred `vendor-recharts` loading on Overview, and clean lazy route rendering.
 - `frontend/tests/e2e/07-live-smoke.spec.ts` — Opt-in signed-out smoke spec for local `WP07` backend or deployed `WP11` AWS Amplify URL (`WINTERVAULT_LIVE_URL=<url> npm run test:e2e:live`).
+- `frontend/tests/e2e/08-route-isolation-regression.spec.ts` — P0 route-isolation regression suite verifying unique `[data-route-view]` roots across all 5 tabs, strict absence of Scenario Builder DOM on other tabs, rapid navigation without stale content, delayed lazy import showing route-specific loading fallback instead of retaining prior tab DOM, failed lazy chunk error boundary with clean tab-switch recovery, and shared state persistence across navigation.
 - `frontend/package.json`, `frontend/package-lock.json`, `frontend/tsconfig.node.json`, `frontend/.gitignore` — Coordinated within Pankaj's WP10/WP12-D frontend manifest ownership (`@playwright/test`, `@axe-core/playwright`, E2E scripts, Playwright report ignores).
 - `management/handoffs/WP12-D.md` — This handoff report.
 
@@ -68,14 +69,19 @@ Executed from `frontend/` on Windows 11 (Node `v22+`, Playwright `1.66.1`, Chrom
 | TypeScript check (app + Playwright E2E) | `npm run typecheck` | **PASS** (`0` errors) |
 | Vitest unit & component regression suite | `npm test` | **PASS** — **9/9 test files, 50/50 tests passed** (`11.96s`, including pre-result route and `Max Dispatch Budget` / `Above Dispatch Cap` regressions) |
 | Production Vite build + mock stripping | `VITE_USE_MOCK_API=true npm run build` | **PASS** (`8.48s`; `"Dev Mock Mode"` stripped from `dist/assets/*.js`) |
-| Full Playwright E2E + axe-core WCAG suite | `npm run test:e2e` | **PASS** — **10/10 tests passed** (`48.1s`, `0` retries, `0` console errors, `0` uncaught exceptions, including default 5-community pre-result navigation & `Max Dispatch Budget` / `Above Dispatch Cap` checks) |
+| Full Playwright E2E + axe-core WCAG suite | `npm run test:e2e` | **PASS** — **13/13 tests passed** (`59.0s`, `0` retries, `0` console errors, `0` uncaught exceptions — including P0 route-isolation, delayed lazy import, failed chunk error recovery, rapid navigation, and `dist/` production route isolation) |
 
 ### Test Breakdown (Distinguishing Test Layers Honestly)
 - **Component & Unit Tests (`Vitest`):** `50/50` PASS (pure math/analytics, CSV escaping, schema validation, API client, WorkspaceContext race/stale/simulation consistency, terrain/GeoJSON/label-collision).
-- **Dev-Mock Browser E2E (`mock-desktop` 1440×900 & `mock-mobile` 390×844):** `7/7` PASS against paired WP03 fixtures and canonical Zanskar seed (including `@axe-core/playwright` WCAG 2.2 AA across all 5 routes at both viewports).
+- **Dev-Mock Browser E2E (`mock-desktop` 1440×900 & `mock-mobile` 390×844):** `10/10` PASS against paired WP03 fixtures and canonical Zanskar seed (including `@axe-core/playwright` WCAG 2.2 AA across all 5 routes at both viewports and 3 P0 route-isolation/delayed-lazy/chunk-error tests).
 - **Real HTTP Client Contract Browser E2E (`http-contract`):** `2/2` PASS against `WinterVaultApiClient` with `VITE_USE_MOCK_API=false` and Playwright `page.route` interception (real browser CSV download formula-injection escaping + zero auto-retry on `503 SOLVER_TIMEOUT`).
-- **Production Bundle Preview E2E (`production-preview`):** `1/1` PASS against `dist/` via `vite preview`.
+- **Production Bundle Preview E2E (`production-preview`):** `1/1` PASS against `dist/` via `vite preview` (verifying `Dev Mock Mode` stripping, `SERVICE_UNAVAILABLE` safeguard, deferred `vendor-recharts`, and distinct `[data-route-view]` roots with zero Scenario Builder leakage).
 - **Local Real-Backend (`WP07`) & Deployed AWS Amplify (`WP11`) Integration:** **NOT EXECUTED — BLOCKED PENDING `WP07` AND `WP11`**. Mock and route-intercepted tests do **not** claim live backend/cloud integration.
+
+### P0 Route-Isolation Fix & Visual Acceptance Gate (2026-12-18)
+- **Root Cause Confirmed:** Unkeyed `<Suspense>` and `<RouteErrorBoundary>` in `frontend/src/app/App.tsx` retained previously mounted tab DOM (`ScenarioBuilderView`) inside the Suspense tree when a lazy route (`OptimizeView`, `CompareView`, `SupplyPlanView`) suspended and left `RouteErrorBoundary` unable to reset on tab switch; `recharts` was also missing from dev `optimizeDeps.include` in `frontend/vite.config.ts`.
+- **Fix Applied:** Introduced `RoutedWorkspace()` keying both `<RouteErrorBoundary key={state.activeTab}>` and `<Suspense key={state.activeTab}>` outside `<WorkspaceRouter />` (keeping `<WorkspaceProvider>` outside to preserve all workspace state), added unique `data-route-view` attributes on every route root (`overview`, `scenarios`, `optimize`, `compare`, `plan`), and added `"recharts"` to Vite dev `optimizeDeps.include`.
+- **Visual Acceptance Gate:** Cleared Vite caches and `dist/`, restarted clean `dev:mock` (`http://localhost:5173/`), captured and visually inspected 5 distinct pre-optimization screenshots (`Overview`, `Scenario Builder`, `Optimize`, `Compare`, `Supply Plan`) and 3 distinct post-optimization screenshots (`Optimize`, `Compare`, `Supply Plan`) with `0` failed chunks.
 
 ---
 

@@ -88,7 +88,10 @@ export function SupplyPlanView() {
     !lastSolvedRequest
   ) {
     return (
-      <section className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+      <section
+        data-route-view="plan"
+        className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm"
+      >
         <span className="rounded-full bg-light-surface-container-low px-3 py-1 font-label text-label-sm text-light-on-surface-variant">
           Prerequisite Required · Verified Optimal Plan
         </span>
@@ -128,6 +131,7 @@ export function SupplyPlanView() {
     return (
       <section
         role="status"
+        data-route-view="plan"
         className="flex flex-col gap-gutter-md rounded-canvas bg-warn-bg p-gutter-xl text-warn-ink"
       >
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -216,7 +220,7 @@ export function SupplyPlanView() {
   }
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div data-route-view="plan" className="flex flex-col gap-gutter-md">
       {/* 1. Deep Forest Advisory Recommendation Header */}
       <section className="forest-scope flex flex-col gap-gutter-md rounded-canvas bg-deep-forest p-gutter-lg text-white">
         <div className="grid grid-cols-1 items-center gap-gutter-md lg:grid-cols-12">

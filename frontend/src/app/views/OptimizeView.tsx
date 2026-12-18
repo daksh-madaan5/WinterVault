@@ -67,7 +67,10 @@ export function OptimizeView() {
   // STATE 1: RUNNING (Indeterminate motion, zero fake progress %)
   if (isOptimizing) {
     return (
-      <div className="flex flex-1 items-center justify-center py-gutter-lg">
+      <div
+        data-route-view="optimize"
+        className="flex flex-1 items-center justify-center py-gutter-lg"
+      >
         <section
           aria-live="polite"
           aria-busy="true"
@@ -101,7 +104,10 @@ export function OptimizeView() {
   // STATE 2: PRE-RUN REVIEW (No result yet)
   if (!activeResult) {
     return (
-      <div className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
+      <div
+        data-route-view="optimize"
+        className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12"
+      >
         <section className="flex flex-col justify-between gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm lg:col-span-8">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -242,7 +248,10 @@ export function OptimizeView() {
   // STATE 3: INFEASIBLE
   if (activeResult.status === "infeasible") {
     return (
-      <div className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
+      <div
+        data-route-view="optimize"
+        className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12"
+      >
         <section className="flex flex-col justify-between gap-gutter-md rounded-canvas bg-light-error-container p-gutter-lg text-light-on-error-container lg:col-span-7">
           <div className="space-y-2">
             <span className="font-label text-label-sm font-semibold">
@@ -335,7 +344,10 @@ export function OptimizeView() {
   // STATE 4: TIMEOUT OR ERROR
   if (activeResult.status === "timeout" || activeResult.status === "error") {
     return (
-      <div className="flex flex-1 items-center justify-center py-gutter-md">
+      <div
+        data-route-view="optimize"
+        className="flex flex-1 items-center justify-center py-gutter-md"
+      >
         <section className="flex w-full max-w-2xl flex-col gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
           <StatusIndicator
             tone={activeResult.status === "timeout" ? "warn" : "danger"}
@@ -397,6 +409,7 @@ export function OptimizeView() {
     return (
       <section
         role="status"
+        data-route-view="optimize"
         className="flex flex-col gap-gutter-md rounded-canvas bg-warn-bg p-gutter-xl text-warn-ink"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -487,7 +500,10 @@ export function OptimizeView() {
   });
 
   return (
-    <div className="flex flex-1 flex-col gap-gutter-md">
+    <div
+      data-route-view="optimize"
+      className="flex flex-1 flex-col gap-gutter-md"
+    >
       <div className="grid grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
         {/* Left 7 Columns: Directed Network Flow Visualization */}
       <section className="flex flex-col gap-gutter-sm lg:col-span-7">

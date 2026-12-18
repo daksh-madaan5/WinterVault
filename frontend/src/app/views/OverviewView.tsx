@@ -49,6 +49,7 @@ export function OverviewView() {
   if (pendingAction === "loading_seed" && !networkSeed) {
     return (
       <div
+        data-route-view="overview"
         className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12"
         aria-busy="true"
       >
@@ -66,7 +67,10 @@ export function OverviewView() {
 
   if (!networkSeed || !requestDraft) {
     return (
-      <section className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+      <section
+        data-route-view="overview"
+        className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm"
+      >
         <h1
           id="main-content"
           tabIndex={-1}
@@ -226,7 +230,10 @@ export function OverviewView() {
   const firstHourly = firstWeatherLocation?.hourly[0] ?? null;
 
   return (
-    <div className="flex flex-1 flex-col gap-gutter-sm">
+    <div
+      data-route-view="overview"
+      className="flex flex-1 flex-col gap-gutter-sm"
+    >
       {/* Compact Regional Framing Header (Meaningful Page H1 & Operational Scope) */}
       <div className="flex flex-wrap items-baseline justify-between gap-gutter-xs px-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
