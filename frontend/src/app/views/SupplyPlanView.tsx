@@ -9,7 +9,14 @@ import {
 } from "@/services/csvExport";
 import { getPairedOptimizeRequestForPreset } from "@/services/mockFixtures";
 import { SourceBadge } from "@/app/components/SourceBadge";
+import { StatusIndicator } from "@/app/components/StatusIndicator";
 import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
+import {
+  AGGREGATE_SCENARIO_KEY,
+  buildCommunityCoverageSeries,
+  buildCorridorUtilizationRows,
+  computeResourceBudgetBreakdown,
+} from "@/features/results/analytics";
 
 export function SupplyPlanView() {
   const { state, actions } = useWorkspace();
@@ -43,6 +50,25 @@ export function SupplyPlanView() {
     }
     return buildSupplyPlanCsv(activeResult, lastSolvedRequest);
   }, [exportAllowed, activeResult, lastSolvedRequest]);
+
+  const nodeNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    if (networkSeed) {
+      map.set(
+        networkSeed.warehouse.id,
+        networkSeed.warehouse.name.split(" (")[0]
+      );
+      for (const j of networkSeed.junctions) {
+        map.set(j.id, j.name.split(" (")[0]);
+      }
+    }
+    if (lastSolvedRequest) {
+      for (const c of lastSolvedRequest.communities) {
+        map.set(c.id, c.name.split(" (")[0]);
+      }
+    }
+    return map;
+  }, [networkSeed, lastSolvedRequest]);
 
   if (
     !activeResult ||
@@ -143,26 +169,16 @@ export function SupplyPlanView() {
   const communityMap = new Map(
     lastSolvedRequest.communities.map((c) => [c.id, c])
   );
-  const roadMap = new Map(lastSolvedRequest.roads.map((r) => [r.id, r]));
-  const weightByScenario = new Map(
-    lastSolvedRequest.scenarios.map((s) => [s.id, s.weight])
+  const budget = computeResourceBudgetBreakdown(plan, lastSolvedRequest);
+  const communityRows = buildCommunityCoverageSeries(
+    plan,
+    lastSolvedRequest,
+    AGGREGATE_SCENARIO_KEY
   );
-
-  const totalAllocatedKg = plan.allocations.reduce(
-    (sum, a) => sum + a.quantity_kg,
-    0
-  );
-  const effectiveDispatchCap = Math.min(
-    lastSolvedRequest.available_stock_kg,
-    lastSolvedRequest.dispatch_capacity_kg
-  );
-  const remainingDepotStockKg = Math.max(
-    0,
-    lastSolvedRequest.available_stock_kg - totalAllocatedKg
-  );
-  const unusedDispatchCapKg = Math.max(
-    0,
-    effectiveDispatchCap - totalAllocatedKg
+  const corridorRows = buildCorridorUtilizationRows(
+    plan,
+    lastSolvedRequest,
+    nodeNameById
   );
 
   async function handleCopyCsv() {
@@ -179,121 +195,198 @@ export function SupplyPlanView() {
   return (
     <div className="flex flex-col gap-gutter-md">
       {/* 1. Deep Forest Advisory Recommendation Header */}
-      <section className="forest-scope grid grid-cols-1 items-center gap-gutter-md rounded-canvas bg-deep-forest p-gutter-lg text-white lg:grid-cols-12">
-        <div className="flex flex-col gap-gutter-xs lg:col-span-6">
-          <span className="font-label text-label-sm text-pale-lime">
-            Advisory Planning Recommendation · Pre-Closure{" "}
-            {lastSolvedRequest.dispatch_window_days}-Day Window
-          </span>
-          <h1
-            id="main-content"
-            tabIndex={-1}
-            className="font-display text-display-lg-mobile text-white tabular-nums"
-          >
-            {formatKg(totalAllocatedKg, 0)} Recommended Allocation
-          </h1>
-          <p className="font-body text-body-sm text-pale-lime">
-            Advisory simulation output only — this platform never triggers
-            physical dispatch. Allocations minimize scenario-weighted unmet
-            demand within depot and corridor limits.
-          </p>
+      <section className="forest-scope flex flex-col gap-gutter-md rounded-canvas bg-deep-forest p-gutter-lg text-white">
+        <div className="grid grid-cols-1 items-center gap-gutter-md lg:grid-cols-12">
+          <div className="flex flex-col gap-gutter-xs lg:col-span-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-label text-label-sm text-pale-lime">
+                Advisory Planning Recommendation · Pre-Closure{" "}
+                {lastSolvedRequest.dispatch_window_days}-Day Window
+              </span>
+              {isResultStale && (
+                <StatusIndicator tone="warn" label="Stale snapshot" compact />
+              )}
+            </div>
+            <h1
+              id="main-content"
+              tabIndex={-1}
+              className="font-display text-display-lg-mobile text-white tabular-nums"
+            >
+              {formatKg(budget.totalAllocatedKg, 0)} Recommended Allocation
+            </h1>
+            <p className="font-body text-body-sm text-pale-lime">
+              Advisory simulation output only — this platform never triggers
+              physical dispatch or generates vehicle schedules. Allocations
+              minimize scenario-weighted unmet demand within depot and corridor
+              limits.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-gutter-xs tabular-nums sm:grid-cols-4 lg:col-span-6">
+            <div className="rounded-secondary bg-white/10 p-3">
+              <span className="block font-label text-label-sm text-pale-lime">
+                Remaining Stock
+              </span>
+              <span className="font-headline text-headline-sm text-white">
+                {formatKg(budget.remainingDepotStockKg, 0)}
+              </span>
+            </div>
+            <div className="rounded-secondary bg-white/10 p-3">
+              <span className="block font-label text-label-sm text-pale-lime">
+                Unused Cap
+              </span>
+              <span className="font-headline text-headline-sm text-white">
+                {formatKg(budget.unusedDispatchCapKg, 0)}
+              </span>
+            </div>
+            <div className="rounded-secondary bg-white/10 p-3">
+              <span className="block font-label text-label-sm text-pale-lime">
+                Min Coverage
+              </span>
+              <span className="font-headline text-headline-sm text-vibrant-lime">
+                {formatPct(plan.minimum_coverage_ratio)}
+              </span>
+            </div>
+            <div className="rounded-secondary bg-white/10 p-3">
+              <span className="block font-label text-label-sm text-pale-lime">
+                Weighted Unmet
+              </span>
+              <span className="font-headline text-headline-sm text-white">
+                {formatKg(plan.weighted_unmet_kg)}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-gutter-xs tabular-nums sm:grid-cols-4 lg:col-span-6">
-          <div className="rounded-secondary bg-white/10 p-3">
-            <span className="block font-label text-label-sm text-pale-lime">
-              Remaining Stock
-            </span>
-            <span className="font-headline text-headline-sm text-white">
-              {formatKg(remainingDepotStockKg, 0)}
-            </span>
+        {/* Depot Stock vs Dispatch Capacity Utilization Bar */}
+        <div className="flex flex-col gap-1.5 border-t border-white/10 pt-gutter-sm">
+          <div
+            className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/15"
+            role="img"
+            aria-label={
+              budget.availableStockKg > 0
+                ? `Warehouse stock allocation bar: ${formatKg(budget.totalAllocatedKg, 0)} recommended allocation, ${formatKg(budget.unusedDispatchCapKg, 0)} unused effective dispatch budget, ${formatKg(budget.dispatchCappedReserveKg, 0)} stock above dispatch cap (total remaining depot stock: ${formatKg(budget.remainingDepotStockKg, 0)})`
+                : "Warehouse stock allocation bar: 0 kg available depot stock"
+            }
+          >
+            {budget.availableStockKg > 0 && (
+              <>
+                <div
+                  className="h-full bg-vibrant-lime"
+                  style={{ width: `${budget.deliveredStockPct}%` }}
+                  title={`Recommended Allocation: ${formatKg(budget.totalAllocatedKg, 0)}`}
+                />
+                <div
+                  className="h-full bg-pale-lime/55"
+                  style={{ width: `${budget.unusedBudgetStockPct}%` }}
+                  title={`Unused Effective Budget: ${formatKg(budget.unusedDispatchCapKg, 0)}`}
+                />
+                <div
+                  className="h-full bg-white/30"
+                  style={{ width: `${budget.aboveBudgetStockPct}%` }}
+                  title={`Stock Above Dispatch Cap: ${formatKg(budget.dispatchCappedReserveKg, 0)}`}
+                />
+              </>
+            )}
           </div>
-          <div className="rounded-secondary bg-white/10 p-3">
-            <span className="block font-label text-label-sm text-pale-lime">
-              Unused Cap
+          <div className="flex flex-wrap justify-between gap-2 font-label text-[11px] text-pale-lime tabular-nums">
+            <span>
+              Allocated: {formatKg(budget.totalAllocatedKg, 0)} · Unused Budget:{" "}
+              {formatKg(budget.unusedDispatchCapKg, 0)} · Above Cap:{" "}
+              {formatKg(budget.dispatchCappedReserveKg, 0)} (Total Remaining:{" "}
+              {formatKg(budget.remainingDepotStockKg, 0)})
             </span>
-            <span className="font-headline text-headline-sm text-white">
-              {formatKg(unusedDispatchCapKg, 0)}
-            </span>
-          </div>
-          <div className="rounded-secondary bg-white/10 p-3">
-            <span className="block font-label text-label-sm text-pale-lime">
-              Min Coverage
-            </span>
-            <span className="font-headline text-headline-sm text-vibrant-lime">
-              {formatPct(plan.minimum_coverage_ratio)}
-            </span>
-          </div>
-          <div className="rounded-secondary bg-white/10 p-3">
-            <span className="block font-label text-label-sm text-pale-lime">
-              Weighted Unmet
-            </span>
-            <span className="font-headline text-headline-sm text-white">
-              {formatKg(plan.weighted_unmet_kg)}
+            <span>
+              Worst-Scenario Unmet: {formatKg(plan.worst_unmet_kg)} · Hard
+              Floor: {formatPct(lastSolvedRequest.minimum_coverage_target, 0)}
             </span>
           </div>
         </div>
       </section>
 
-      {/* 2. Community Allocations & 3. Directed Corridor Flows (Unmerged) */}
+      {/* 2. Community Allocations & 3. Directed Aggregate Corridor Flows */}
       <div className="grid grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
-        {/* Left 6 Columns: Recommended Community Allocations */}
+        {/* Left 6 Columns: Recommended Community Deliveries */}
         <section className="flex flex-col gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm lg:col-span-6">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-headline-md text-dark-green-ink">
-                Recommended Community Allocations
+                Recommended Community Deliveries
               </h2>
               <span className="font-body text-body-sm text-light-on-surface-variant">
-                Delivered grain quantities, minimum coverage, and weighted unmet
-                demand
+                Pre-closure delivery quantity, storage utilization, minimum
+                coverage, and remaining shortages
               </span>
             </div>
             <span className="font-label text-label-sm text-light-on-surface-variant">
-              {plan.allocations.length} Communities
+              {communityRows.length} Communities
             </span>
           </div>
 
-          <div className="flex flex-col gap-gutter-xs tabular-nums">
-            {plan.allocations.map((allocation) => {
-              const comm = communityMap.get(allocation.community_id);
-              let weightedUnmet = 0;
-              let minCov: number | null = null;
-              for (const outcome of plan.outcomes) {
-                const cOut = outcome.communities.find(
-                  (c) => c.community_id === allocation.community_id
-                );
-                if (!cOut) continue;
-                const w = weightByScenario.get(outcome.scenario_id) ?? 0;
-                weightedUnmet += w * cOut.unmet_kg;
-                if (cOut.coverage_ratio !== null) {
-                  minCov =
-                    minCov === null
-                      ? cOut.coverage_ratio
-                      : Math.min(minCov, cOut.coverage_ratio);
-                }
-              }
-
+          <div className="flex flex-col gap-gutter-sm tabular-nums">
+            {communityRows.map((row) => {
+              const comm = communityMap.get(row.communityId);
+              const postDeliveryStock = row.currentStockKg + row.allocatedKg;
               return (
                 <div
-                  key={allocation.community_id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-secondary bg-light-surface-container-low p-gutter-sm"
+                  key={row.communityId}
+                  className="flex flex-col gap-2 rounded-secondary bg-light-surface-container-low p-gutter-sm"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-headline text-headline-sm text-dark-green-ink">
-                        {comm?.name.split(" (")[0] ?? allocation.community_id}
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-headline text-headline-sm text-dark-green-ink">
+                          {row.name}
+                        </span>
+                        {comm && (
+                          <SourceBadge source={comm.operational_source} />
+                        )}
+                      </div>
+                      <span className="mt-0.5 block font-body text-body-sm text-light-on-surface-variant">
+                        Min Coverage:{" "}
+                        <strong className="text-dark-green-ink">
+                          {formatPct(row.coverageRatio)}
+                        </strong>{" "}
+                        · Weighted Unmet:{" "}
+                        <strong
+                          className={
+                            row.weightedUnmetKg !== null &&
+                            row.weightedUnmetKg > 0
+                              ? "text-shortage-ink"
+                              : "text-deep-forest"
+                          }
+                        >
+                          {row.weightedUnmetKg !== null
+                            ? formatKg(row.weightedUnmetKg)
+                            : "N/A"}
+                        </strong>{" "}
+                        · Worst:{" "}
+                        {row.worstUnmetKg !== null
+                          ? formatKg(row.worstUnmetKg)
+                          : "N/A"}
                       </span>
-                      {comm && <SourceBadge source={comm.operational_source} />}
                     </div>
-                    <span className="block font-body text-body-sm text-light-on-surface-variant">
-                      Min Coverage: {formatPct(minCov)} · Weighted Unmet:{" "}
-                      {formatKg(weightedUnmet)}
+                    <span className="font-display text-headline-sm text-deep-forest">
+                      {formatKg(row.allocatedKg)}
                     </span>
                   </div>
-                  <span className="font-display text-headline-sm text-deep-forest">
-                    {formatKg(allocation.quantity_kg)}
-                  </span>
+
+                  {/* Storage Utilization Bar */}
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between font-label text-[11px] text-light-on-surface-variant">
+                      <span>
+                        Post-delivery stock: {formatKg(postDeliveryStock, 0)} /{" "}
+                        {formatKg(row.storageCapacityKg, 0)} storage cap
+                      </span>
+                      <span>{row.storageUsedPct.toFixed(0)}% used</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-alpine-sage">
+                      <div
+                        className="h-full rounded-full bg-deep-forest"
+                        style={{ width: `${row.storageUsedPct}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -332,7 +425,7 @@ export function SupplyPlanView() {
           </div>
         </section>
 
-        {/* Right 6 Columns: Aggregate Directed Corridor Flows + Audit Metadata */}
+        {/* Right 6 Columns: Aggregate Directed Corridor Flows + Utilization + Audit */}
         <section className="flex flex-col justify-between gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm lg:col-span-6">
           <div className="flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between gap-2">
@@ -341,11 +434,12 @@ export function SupplyPlanView() {
                   Directed Corridor Flows (Aggregate)
                 </h2>
                 <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Modeled edge flows only; no unique delivery routes inferred
+                  Aggregate modeled edge flows only — not unique vehicle routes
+                  or dispatch schedules
                 </span>
               </div>
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                {plan.flows.length} Active Edge(s)
+                {corridorRows.length} Active Edge(s)
               </span>
             </div>
 
@@ -367,28 +461,58 @@ export function SupplyPlanView() {
               </div>
             )}
 
-            <div className="flex flex-col gap-1.5 font-body text-body-sm tabular-nums">
-              {plan.flows.length > 0 ? (
-                plan.flows.map((flow) => {
-                  const road = roadMap.get(flow.road_id);
-                  return (
-                    <div
-                      key={`${flow.road_id}-${flow.from_id}-${flow.to_id}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-light-surface-container-low px-3 py-2"
-                    >
-                      <span className="text-dark-green-ink">
-                        <span className="font-mono text-mono-sm text-light-on-surface-variant">
-                          {flow.road_id}
-                        </span>{" "}
-                        · {flow.from_id} → {flow.to_id}
-                      </span>
+            {/* Corridor Flows with Capacity Utilization Bars */}
+            <div className="flex flex-col gap-2 font-body text-body-sm tabular-nums">
+              {corridorRows.length > 0 ? (
+                corridorRows.map((row) => (
+                  <div
+                    key={`${row.roadId}-${row.fromId}-${row.toId}`}
+                    className="flex flex-col gap-1.5 rounded-secondary bg-light-surface-container-low px-3 py-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 text-dark-green-ink">
+                        <span className="font-semibold">
+                          {row.fromName} → {row.toName}
+                        </span>
+                        <span className="font-mono text-[11px] text-light-on-surface-variant">
+                          ({row.roadId})
+                        </span>
+                        {row.isParallel && (
+                          <span className="rounded-full bg-pale-lime px-2 py-0.5 font-label text-[10px] font-semibold text-dark-green-ink">
+                            Parallel
+                          </span>
+                        )}
+                        {row.isNearCapacity && (
+                          <span className="rounded-full bg-warn-bg px-2 py-0.5 font-label text-[10px] font-semibold text-warn-ink">
+                            Near Cap
+                          </span>
+                        )}
+                      </div>
                       <span className="font-label font-semibold text-deep-forest">
-                        {formatKg(flow.quantity_kg)}
-                        {road ? ` / ${formatKg(road.dispatch_capacity_kg, 0)}` : ""}
+                        {formatKg(row.quantityKg)}
+                        {row.capacityKg !== null
+                          ? ` / ${formatKg(row.capacityKg, 0)}`
+                          : ""}
+                        {row.utilizationPct !== null
+                          ? ` (${row.utilizationPct.toFixed(0)}%)`
+                          : ""}
                       </span>
                     </div>
-                  );
-                })
+
+                    {row.utilizationPct !== null && (
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-alpine-sage">
+                        <div
+                          className={`h-full rounded-full ${
+                            row.isNearCapacity
+                              ? "bg-warn-amber"
+                              : "bg-deep-forest"
+                          }`}
+                          style={{ width: `${row.utilizationPct}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))
               ) : (
                 <p className="rounded-control bg-light-surface-container-low p-3 text-light-on-surface-variant">
                   No positive corridor flows emitted (&gt; 1e-7 kg).
@@ -397,21 +521,52 @@ export function SupplyPlanView() {
             </div>
           </div>
 
-          {/* Progressive Disclosure: Audit & Provenance Metadata */}
+          {/* Progressive Disclosure: Full Technical Audit & Provenance Metadata */}
           <details className="rounded-panel bg-light-surface-container-low p-gutter-md">
             <summary className="cursor-pointer font-headline text-headline-sm text-dark-green-ink">
               Technical Audit &amp; Provenance Metadata
             </summary>
-            <div className="mt-gutter-sm grid grid-cols-1 gap-gutter-xs font-mono text-mono-sm text-light-on-surface-variant sm:grid-cols-2">
-              <div>Run ID: {activeResult.run_id}</div>
-              <div>Solver: {activeResult.solver_version}</div>
-              <div className="sm:col-span-2 break-all">
-                SHA-256: {activeResult.input_sha256}
+            <div className="mt-gutter-sm space-y-2 font-mono text-mono-sm text-light-on-surface-variant">
+              <div className="grid grid-cols-1 gap-gutter-xs sm:grid-cols-2">
+                <div>Run ID: {activeResult.run_id}</div>
+                <div>Schema: v{activeResult.schema_version}</div>
+                <div>Solver: {activeResult.solver_version}</div>
+                <div>Runtime: {activeResult.runtime_ms.toFixed(1)} ms</div>
               </div>
-              <div className="sm:col-span-2">
-                Depot source ({lastSolvedRequest.warehouse_operational_source.kind}
-                ): {lastSolvedRequest.warehouse_operational_source.reference}
+              <div className="break-all">
+                Input SHA-256: {activeResult.input_sha256}
               </div>
+              <div className="font-body text-body-sm">
+                <strong className="text-dark-green-ink">
+                  Submitted Scenarios:
+                </strong>{" "}
+                {lastSolvedRequest.scenarios
+                  .map(
+                    (s) =>
+                      `${s.label.split(" (")[0]} (${Math.round(s.weight * 100)}%, ${s.source.kind})`
+                  )
+                  .join(" · ")}
+              </div>
+              <div className="font-body text-body-sm">
+                <strong className="text-dark-green-ink">
+                  Warehouse Source (
+                  {lastSolvedRequest.warehouse_operational_source.kind}):
+                </strong>{" "}
+                {lastSolvedRequest.warehouse_operational_source.reference}
+              </div>
+              <div className="font-body text-body-sm">
+                <strong className="text-dark-green-ink">
+                  Data Attribution:
+                </strong>{" "}
+                Population © Census of India 2011 (ORGI) · Geography ©
+                OpenStreetMap contributors (ODbL 1.0) · Elevation Mapzen / AWS
+                Open Data Terrain Tiles · Weather Open-Meteo (CC-BY 4.0)
+              </div>
+              {activeResult.warnings.length > 0 && (
+                <div className="rounded-control bg-warn-bg p-2 font-body text-body-sm text-warn-ink">
+                  <strong>Warnings:</strong> {activeResult.warnings.join(" · ")}
+                </div>
+              )}
             </div>
           </details>
         </section>
@@ -423,7 +578,8 @@ export function SupplyPlanView() {
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <span className="font-label text-label-sm text-pale-lime">
-                Verified Export Preview · Deterministic RFC 4180 CSV
+                Verified Export Preview · Deterministic RFC 4180 CSV · Formula
+                Injection Protected
               </span>
               <h2 className="font-display text-headline-md text-white">
                 wintervault-plan-{activeResult.run_id}.csv

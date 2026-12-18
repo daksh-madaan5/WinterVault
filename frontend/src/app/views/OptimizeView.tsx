@@ -8,6 +8,7 @@ import { validateOptimizationRequestClient } from "@/services/validation";
 import { BrandMark } from "@/app/components/BrandMark";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
 import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
+import { OptimizeAnalytics } from "@/features/results/OptimizeAnalytics";
 
 export function OptimizeView() {
   const { state, actions } = useWorkspace();
@@ -460,8 +461,9 @@ export function OptimizeView() {
   });
 
   return (
-    <div className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
-      {/* Left 7 Columns: Directed Network Flow Visualization */}
+    <div className="flex flex-1 flex-col gap-gutter-md">
+      <div className="grid grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
+        {/* Left 7 Columns: Directed Network Flow Visualization */}
       <section className="flex flex-col gap-gutter-sm lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-panel bg-light-surface-container-lowest px-gutter-md py-2.5 shadow-sm">
           <span className="font-label text-label-md text-dark-green-ink">
@@ -612,6 +614,10 @@ export function OptimizeView() {
           </div>
         </article>
       </aside>
+      </div>
+
+      {/* Interactive Recharts Per-Scenario Shortages, Community Coverage & Resource Breakdown */}
+      <OptimizeAnalytics result={activeResult} solvedRequest={solvedReq} />
     </div>
   );
 }
