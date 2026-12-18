@@ -1,0 +1,4 @@
+# Playwright test outputs (WP12-D)
+playwright-report/
+test-results/
+blob-report/
