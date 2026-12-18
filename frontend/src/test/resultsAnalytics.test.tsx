@@ -23,11 +23,14 @@ import {
   buildScenarioShortageSeries,
   buildStrategyComparisonRows,
   classifyFairnessFloor,
+  computeLexicographicToleranceKg,
   computeResourceBudgetBreakdown,
+  computeWeightedUnmetTieToleranceKg,
   niceAxisMax,
   resolveValidScenarioSelection,
   STRATEGY_META,
 } from "@/features/results/analytics";
+import { formatKg } from "@/app/state/workspaceUtils";
 import { OptimizeAnalytics } from "@/features/results/OptimizeAnalytics";
 import { CompareAnalytics } from "@/features/results/CompareAnalytics";
 
@@ -298,6 +301,35 @@ describe("WP09 pure analytical derivations, ties, zero denominators, and honesty
       botReq.minimum_coverage_target
     );
     expect(botNarrative.detail).not.toMatch(/bottleneck|storage limits bind/i);
+
+    // 6. Real HiGHS ADR 012 eps_lex tie protection (canonical Zanskar: opt 8299.2500083 vs gap 8299.25000005)
+    expect(computeLexicographicToleranceKg(8299.25)).toBeCloseTo(8.29925e-6, 12);
+    expect(computeWeightedUnmetTieToleranceKg(8299.25000829925, 8299.25000005)).toBeGreaterThan(8.25e-6);
+    expect(formatKg(-8.249e-6)).toBe("0 kg");
+    expect(formatKg(-0.04, 1)).toBe("0 kg");
+
+    const highsTieResult = structuredClone(minRes);
+    highsTieResult.plan!.weighted_unmet_kg = 8299.25000829925;
+    highsTieResult.plan!.minimum_coverage_ratio = 0.6;
+    highsTieResult.baselines = highsTieResult.baselines.map((b) => {
+      if (b.strategy === "population") {
+        return { ...b, weighted_unmet_kg: 8692.497, minimum_coverage_ratio: 0.5086 };
+      }
+      if (b.strategy === "equal") {
+        return { ...b, weighted_unmet_kg: 9554.25, minimum_coverage_ratio: 0.475 };
+      }
+      return { ...b, weighted_unmet_kg: 8299.25000005, minimum_coverage_ratio: 0.6325227600669545 };
+    });
+    const highsTieRows = buildStrategyComparisonRows(highsTieResult, {
+      ...minReq,
+      minimum_coverage_target: 0.6,
+    });
+    const gapTieRow = highsTieRows.find((r) => r.strategy === "gap")!;
+    expect(gapTieRow.comparisonOutcome).toBe("tied");
+    const highsTieNarrative = buildHonestComparisonNarrative(highsTieRows, 0.6);
+    expect(highsTieNarrative.detail).toMatch(/Ties Demand-Gap \(63\.3% min coverage\) on weighted unmet/i);
+    expect(highsTieNarrative.detail).toMatch(/2 baseline strategies fall below the hard 60% fairness floor/i);
+    expect(highsTieNarrative.detail).not.toMatch(/-0 kg/i);
   });
 
   it("resets stale scenario selection across consecutive solves with different scenario IDs and shows accurate 3-stage explanation & zero-demand N/A", async () => {
