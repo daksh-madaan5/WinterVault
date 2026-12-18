@@ -1,0 +1,122 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: WinterVault P0 AWS infrastructure (HTTP API v2, Python 3.12 Lambda container, private S3 weather cache, CloudWatch Logs)
+
+Parameters:
+  AllowedCorsOrigins:
+    Type: CommaDelimitedList
+    Default: "http://localhost:5173"
+    Description: Comma-delimited list of allowed CORS origins (default local Vite dev origin; add approved Amplify origin at deployment).
+
+Resources:
+  WeatherCacheBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteMultipartUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  WinterVaultLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-api"
+      RetentionInDays: 7
+
+  WinterVaultFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WinterVaultLambdaLeastPrivilege
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: CloudWatchLogsStreamsAndEvents
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-api:*"
+              - Sid: WeatherCacheObjectReadWrite
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub "${WeatherCacheBucket.Arn}/weather/latest.json"
+
+  WinterVaultHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedCorsOrigins
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+      DefinitionBody:
+        openapi: "3.0.1"
+        info:
+          title: !Sub "${AWS::StackName}-http-api"
+          version: "0.1"
+        paths: {}
+
+  WinterVaultFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: WinterVaultLogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-api"
+      PackageType: Image
+      Architectures:
+        - x86_64
+      MemorySize: 2048
+      Timeout: 25
+      Role: !GetAtt WinterVaultFunctionRole.Arn
+      Environment:
+        Variables:
+          WEATHER_CACHE_BUCKET: !Ref WeatherCacheBucket
+      Events:
+        DefaultProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterVaultHttpApi
+            PayloadFormatVersion: "2.0"
+            TimeoutInMillis: 29000
+    Metadata:
+      DockerTag: wp11-local
+      DockerContext: ..
+      Dockerfile: infrastructure/Dockerfile
+
+Outputs:
+  HttpApiUrl:
+    Description: Base URL for the WinterVault HTTP API v2 endpoint
+    Value: !Sub "https://${WinterVaultHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  LambdaFunctionName:
+    Description: Name of the WinterVault Lambda function
+    Value: !Ref WinterVaultFunction
+  WeatherCacheBucketName:
+    Description: Name of the private S3 bucket for the weather snapshot cache
+    Value: !Ref WeatherCacheBucket

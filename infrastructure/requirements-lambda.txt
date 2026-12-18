@@ -1,0 +1,11 @@
+# WinterVault WP11 Lambda container runtime dependencies (Python 3.12, linux/amd64)
+# Mirrors runtime pins from root requirements.txt / pyproject.toml, excludes dev-only
+# packages (pytest), and pins boto3 matching public.ecr.aws/lambda/python:3.12.
+
+jsonschema==4.26.0
+networkx==3.7
+numpy==2.5.5
+pydantic==2.14.4
+rfc3339-validator==0.1.4
+scipy==1.18.1
+boto3==1.43.127
