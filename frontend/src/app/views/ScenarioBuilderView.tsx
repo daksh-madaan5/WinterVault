@@ -85,7 +85,9 @@ export function ScenarioBuilderView() {
               <ul className="space-y-1 font-body text-body-sm text-light-on-surface-variant">
                 <li>
                   • Weights sum to 1.0000 across {requestDraft.scenarios.length}{" "}
-                  scenarios
+                  {requestDraft.scenarios.length === 1
+                    ? "scenario"
+                    : "scenarios"}
                 </li>
                 <li>
                   • All isolation durations ≤{" "}

@@ -8,6 +8,7 @@ import {
 } from "@/app/state/workspaceUtils";
 import { SourceBadge } from "@/app/components/SourceBadge";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
+import { handleTablistKeyDown } from "@/app/components/tablistKeyboard";
 import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
 import { computeReachableNodeIds } from "@/features/maps/networkGeoJson";
 
@@ -162,13 +163,47 @@ export function OverviewView() {
   const communityHorizonNeedKg = activeCommunity
     ? activeCommunity.daily_demand_kg * requestDraft.planning_horizon_days
     : 0;
+  const activeIsolationDays =
+    activeCommunity && activeScenario
+      ? activeScenario.isolation_days_by_community[activeCommunity.id] ?? 0
+      : null;
+  const scenarioNeedKg =
+    activeCommunity && activeIsolationDays !== null
+      ? activeCommunity.daily_demand_kg * activeIsolationDays
+      : null;
+  const preDeliveryShortfallKg =
+    activeCommunity && scenarioNeedKg !== null
+      ? Math.max(0, scenarioNeedKg - activeCommunity.current_stock_kg)
+      : null;
+  const preDeliveryCoverageRatio =
+    activeCommunity && scenarioNeedKg !== null
+      ? scenarioNeedKg > 0
+        ? Math.min(1, activeCommunity.current_stock_kg / scenarioNeedKg)
+        : null
+      : null;
   const communityStockPct =
-    activeCommunity && communityHorizonNeedKg > 0
-      ? Math.min(
-          100,
-          (activeCommunity.current_stock_kg / communityHorizonNeedKg) * 100
-        )
-      : 0;
+    activeCommunity && scenarioNeedKg !== null && scenarioNeedKg > 0
+      ? Math.min(100, (activeCommunity.current_stock_kg / scenarioNeedKg) * 100)
+      : activeCommunity && communityHorizonNeedKg > 0
+        ? Math.min(
+            100,
+            (activeCommunity.current_stock_kg / communityHorizonNeedKg) * 100
+          )
+        : 0;
+
+  const nodeNameById = new Map<string, string>();
+  nodeNameById.set(
+    networkSeed.warehouse.id,
+    networkSeed.warehouse.name.split(" (")[0]
+  );
+  for (const j of networkSeed.junctions) {
+    nodeNameById.set(j.id, j.name.split(" (")[0]);
+  }
+  for (const c of requestDraft.communities) {
+    nodeNameById.set(c.id, c.name.split(" (")[0]);
+  }
+
+  const INSPECTOR_TABS = ["community", "corridor", "weather"] as const;
 
   const weatherTone =
     weather?.status === "fresh"
@@ -187,7 +222,25 @@ export function OverviewView() {
   const firstHourly = firstWeatherLocation?.hourly[0] ?? null;
 
   return (
-    <div className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
+    <div className="flex flex-1 flex-col gap-gutter-sm">
+      {/* Compact Regional Framing Header (Meaningful Page H1 & Operational Scope) */}
+      <div className="flex flex-wrap items-baseline justify-between gap-gutter-xs px-1">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1
+            id="main-content"
+            tabIndex={-1}
+            className="font-display text-headline-md text-dark-green-ink sm:text-headline-lg"
+          >
+            Zanskar Winter Pre-Positioning Overview
+          </h1>
+          <span className="font-body text-body-sm text-light-on-surface-variant">
+            Advisory pre-closure grain planning · Historical Census &amp; OSM
+            geography with synthetic operational defaults
+          </span>
+        </div>
+      </div>
+
+      <div className="grid flex-1 grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
       {/* Left 8 Columns: Spatial Workspace Canvas */}
       <section className="flex flex-col gap-gutter-sm lg:col-span-8">
         {/* Scenario Overlay Selector Pill Strip */}
@@ -255,16 +308,12 @@ export function OverviewView() {
           <div className="flex items-start justify-between gap-gutter-sm">
             <div>
               <span className="font-label text-label-sm text-pale-lime">
-                {networkSeed.warehouse.name.split(" (")[0]} ·{" "}
-                {requestDraft.warehouse_operational_source.kind}
+                {networkSeed.warehouse.name.split(" (")[0]} · Available Stock (
+                {requestDraft.warehouse_operational_source.kind})
               </span>
-              <h1
-                id="main-content"
-                tabIndex={-1}
-                className="mt-0.5 font-display text-display-lg-mobile text-white tabular-nums xl:text-display-lg"
-              >
+              <p className="mt-0.5 font-display text-display-lg-mobile text-white tabular-nums xl:text-display-lg">
                 {formatKg(requestDraft.available_stock_kg, 0)}
-              </h1>
+              </p>
             </div>
             <span className="shrink-0 rounded-full bg-vibrant-lime px-gutter-sm py-1 font-label text-label-sm font-semibold text-dark-green-ink">
               {requestDraft.dispatch_window_days}-Day Window
@@ -349,10 +398,20 @@ export function OverviewView() {
               return (
                 <button
                   key={tab.id}
+                  id={`overview-tab-${tab.id}`}
                   type="button"
                   role="tab"
+                  tabIndex={active ? 0 : -1}
                   aria-selected={active}
                   onClick={() => setInspectorTab(tab.id)}
+                  onKeyDown={(e) =>
+                    handleTablistKeyDown(
+                      e,
+                      INSPECTOR_TABS,
+                      inspectorTab,
+                      setInspectorTab
+                    )
+                  }
                   className={`wv-transition flex-1 rounded-full px-2 py-1.5 font-label text-label-md ${
                     active
                       ? "bg-deep-forest text-vibrant-lime"
@@ -367,7 +426,11 @@ export function OverviewView() {
 
           {/* Tab 1: Community & Node Inspector */}
           {inspectorTab === "community" && activeCommunity && (
-            <div className="flex flex-col gap-gutter-sm">
+            <div
+              role="tabpanel"
+              aria-labelledby="overview-tab-community"
+              className="flex flex-col gap-gutter-sm"
+            >
               {(isWarehouseSelected || selectedJunction) && (
                 <div className="flex items-start justify-between gap-2 rounded-secondary bg-pale-lime/45 px-gutter-sm py-2">
                   <div className="font-body text-body-sm text-dark-green-ink">
@@ -438,9 +501,9 @@ export function OverviewView() {
                   />
                 </div>
 
-                {/* Local Stock vs Full-Horizon Gross Need Bar */}
+                {/* Scenario-Reactive Pre-Delivery Exposure Bar */}
                 <div className="flex flex-col gap-1">
-                  <div className="flex justify-between font-label text-label-sm text-dark-green-ink tabular-nums">
+                  <div className="flex flex-wrap justify-between gap-1 font-label text-label-sm text-dark-green-ink tabular-nums">
                     <span>
                       Local Stock:{" "}
                       <strong>
@@ -448,16 +511,53 @@ export function OverviewView() {
                       </strong>
                     </span>
                     <span>
-                      {requestDraft.planning_horizon_days}d Gross:{" "}
-                      <strong>{formatKg(communityHorizonNeedKg, 0)}</strong>
+                      {activeScenario && activeIsolationDays !== null && scenarioNeedKg !== null ? (
+                        <>
+                          {activeScenario.label.split(" (")[0]} ({activeIsolationDays}d):{" "}
+                          <strong>{formatKg(scenarioNeedKg, 0)}</strong>
+                        </>
+                      ) : (
+                        <>
+                          {requestDraft.planning_horizon_days}d Gross:{" "}
+                          <strong>{formatKg(communityHorizonNeedKg, 0)}</strong>
+                        </>
+                      )}
                     </span>
                   </div>
                   <div className="h-3 w-full overflow-hidden rounded-full bg-alpine-sage">
                     <div
-                      className="h-full rounded-full bg-deep-forest"
+                      className={`h-full rounded-full ${
+                        preDeliveryShortfallKg !== null &&
+                        preDeliveryShortfallKg > 0
+                          ? "bg-shortage-terra"
+                          : "bg-deep-forest"
+                      }`}
                       style={{ width: `${communityStockPct}%` }}
                     />
                   </div>
+                  {activeScenario &&
+                    preDeliveryShortfallKg !== null &&
+                    scenarioNeedKg !== null && (
+                      <div className="flex flex-wrap justify-between gap-1 font-label text-[11px] tabular-nums">
+                        <span className="text-light-on-surface-variant">
+                          Pre-delivery coverage:{" "}
+                          <strong className="text-dark-green-ink">
+                            {formatPct(preDeliveryCoverageRatio)}
+                          </strong>
+                        </span>
+                        <span
+                          className={
+                            preDeliveryShortfallKg > 0
+                              ? "font-semibold text-shortage-ink"
+                              : "font-semibold text-deep-forest"
+                          }
+                        >
+                          {preDeliveryShortfallKg > 0
+                            ? `${formatKg(preDeliveryShortfallKg, 0)} pre-delivery shortfall`
+                            : "Covered by local stock"}
+                        </span>
+                      </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-gutter-xs font-label text-label-sm">
@@ -491,10 +591,21 @@ export function OverviewView() {
 
           {/* Tab 2: Corridor Inspector */}
           {inspectorTab === "corridor" && (
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+            <div
+              role="tabpanel"
+              aria-labelledby="overview-tab-corridor"
+              className="flex flex-col gap-gutter-sm"
+            >
+              <div className="flex flex-wrap gap-1.5">
                 {requestDraft.roads.map((road) => {
                   const selected = road.id === activeRoad?.id;
+                  const fromLabel = nodeNameById.get(road.from_id) ?? road.from_id;
+                  const toLabel = nodeNameById.get(road.to_id) ?? road.to_id;
+                  const suffix = road.id.includes("PRIMARY")
+                    ? " (Primary)"
+                    : road.id.includes("BYPASS")
+                      ? " (Bypass)"
+                      : "";
                   return (
                     <button
                       key={road.id}
@@ -506,7 +617,8 @@ export function OverviewView() {
                           : "bg-light-surface-container-low text-light-on-surface-variant hover:text-dark-green-ink"
                       }`}
                     >
-                      {road.id.replace(/^RD_/, "")}
+                      {fromLabel.split(" ")[0]}–{toLabel.split(" ")[0]}
+                      {suffix}
                     </button>
                   );
                 })}
@@ -522,7 +634,10 @@ export function OverviewView() {
                           : "Modeled Corridor"}
                       </span>
                       <h2 className="font-display text-headline-sm text-dark-green-ink">
-                        {activeRoad.from_id} ↔ {activeRoad.to_id}
+                        {nodeNameById.get(activeRoad.from_id) ??
+                          activeRoad.from_id}{" "}
+                        ↔{" "}
+                        {nodeNameById.get(activeRoad.to_id) ?? activeRoad.to_id}
                       </h2>
                     </div>
                     <StatusIndicator
@@ -587,7 +702,11 @@ export function OverviewView() {
 
           {/* Tab 3: Weather Context */}
           {inspectorTab === "weather" && (
-            <div className="flex flex-col gap-gutter-sm">
+            <div
+              role="tabpanel"
+              aria-labelledby="overview-tab-weather"
+              className="flex flex-col gap-gutter-sm"
+            >
               <div className="flex flex-col gap-gutter-sm rounded-secondary bg-light-surface-container-low p-gutter-md">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -650,6 +769,7 @@ export function OverviewView() {
           </button>
         </article>
       </aside>
+      </div>
     </div>
   );
 }

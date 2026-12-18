@@ -180,8 +180,7 @@ export function ScenarioStudio({
             tabIndex={-1}
             className="font-display text-headline-lg text-white"
           >
-            Scenario Weights &amp; {draft.planning_horizon_days}-Day Isolation
-            Bands
+            Winter Isolation Scenarios &amp; Planning Weights
           </h1>
         </div>
 
@@ -225,9 +224,14 @@ export function ScenarioStudio({
           className="rounded-secondary bg-light-error-container px-gutter-md py-2 font-body text-body-sm text-light-on-error-container"
         >
           Scenario weights currently sum to{" "}
-          <strong className="tabular-nums">{weightSum.toFixed(4)}</strong> and
-          must equal <strong className="tabular-nums">1.0000</strong> (±1e-8)
-          before optimization. Weights are never normalized silently.
+          <strong className="tabular-nums">{weightSum.toFixed(4)}</strong> (
+          <strong className="tabular-nums">
+            {weightSum > 1
+              ? `+${((weightSum - 1) * 100).toFixed(1)}% over`
+              : `${((1 - weightSum) * 100).toFixed(1)}% remaining`}
+          </strong>
+          ) and must equal <strong className="tabular-nums">1.0000</strong>{" "}
+          (±1e-8) before optimization. Weights are never normalized silently.
         </p>
       )}
 
@@ -249,35 +253,42 @@ export function ScenarioStudio({
               key={scenario.id}
               className="flex flex-col gap-gutter-sm rounded-panel bg-white/10 p-gutter-md"
             >
-              {/* Scenario Title + Weight + Remove */}
-              <div className="flex items-center justify-between gap-2">
+              {/* Scenario Title (Full-Width Top Row) + Weight & Remove Controls */}
+              <div className="flex flex-col gap-1.5">
                 <input
                   type="text"
                   aria-label={`Scenario label for ${scenario.id}`}
                   value={scenario.label}
                   maxLength={120}
                   onChange={(e) => handleLabelChange(sIdx, e.target.value)}
-                  className="min-w-0 flex-1 rounded-control border border-white/15 bg-white/10 px-2.5 py-1 font-headline text-headline-sm text-vibrant-lime placeholder:text-pale-lime/60"
+                  className="w-full rounded-control border border-white/15 bg-white/10 px-2.5 py-1.5 font-body text-body-md font-semibold text-vibrant-lime placeholder:text-pale-lime/60"
                 />
-                <input
-                  aria-label={`Planning weight for ${scenario.label}`}
-                  type="number"
-                  min={0.01}
-                  max={1}
-                  step={0.05}
-                  value={scenario.weight}
-                  onChange={(e) => handleWeightChange(sIdx, e.target.value)}
-                  className="w-20 shrink-0 rounded-full border border-white/15 bg-white/20 px-2.5 py-1 text-center font-mono text-mono-sm text-white tabular-nums"
-                />
-                <button
-                  type="button"
-                  disabled={!canRemoveScenario}
-                  aria-label={`Remove scenario ${scenario.label}`}
-                  onClick={() => handleRemoveScenario(scenario.id)}
-                  className="wv-transition inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-pale-lime hover:bg-light-error hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-label-sm text-pale-lime">
+                    Planning weight
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      aria-label={`Planning weight for ${scenario.label}`}
+                      type="number"
+                      min={0.01}
+                      max={1}
+                      step={0.05}
+                      value={scenario.weight}
+                      onChange={(e) => handleWeightChange(sIdx, e.target.value)}
+                      className="w-20 shrink-0 rounded-full border border-white/15 bg-white/20 px-2.5 py-1 text-center font-mono text-mono-sm text-white tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      disabled={!canRemoveScenario}
+                      aria-label={`Remove scenario ${scenario.label}`}
+                      onClick={() => handleRemoveScenario(scenario.id)}
+                      className="wv-transition inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-pale-lime hover:bg-light-error hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Weight Range Slider */}
@@ -319,9 +330,11 @@ export function ScenarioStudio({
                 {draft.communities.map((c) => {
                   const val = scenario.isolation_days_by_community[c.id] ?? 0;
                   const exceeds = val > draft.planning_horizon_days;
+                  const reqKg = Math.round(val * c.daily_demand_kg);
                   return (
                     <label
                       key={c.id}
+                      title={`${c.name.split(" (")[0]}: ${val} days × ${c.daily_demand_kg} kg/day = ${reqKg.toLocaleString("en-IN")} kg`}
                       className={`flex items-center justify-between gap-1 rounded-control px-2 py-1 ${
                         exceeds
                           ? "bg-light-error/30 ring-1 ring-amber-300"
@@ -331,18 +344,26 @@ export function ScenarioStudio({
                       <span className="truncate text-pale-lime">
                         {c.name.split(" (")[0]}
                       </span>
-                      <input
-                        aria-label={`Isolation days for ${c.name} in ${scenario.label}`}
-                        type="number"
-                        min={0}
-                        max={90}
-                        step={1}
-                        value={val}
-                        onChange={(e) =>
-                          handleIsolationDaysChange(sIdx, c.id, e.target.value)
-                        }
-                        className="w-12 rounded-control border-0 bg-deep-forest/80 px-1.5 py-0.5 text-right font-mono text-mono-sm text-white tabular-nums"
-                      />
+                      <span className="inline-flex shrink-0 items-center gap-0.5">
+                        <input
+                          aria-label={`Isolation days for ${c.name} in ${scenario.label}`}
+                          type="number"
+                          min={0}
+                          max={90}
+                          step={1}
+                          value={val}
+                          onChange={(e) =>
+                            handleIsolationDaysChange(sIdx, c.id, e.target.value)
+                          }
+                          className="w-12 rounded-control border-0 bg-deep-forest/80 px-1.5 py-0.5 text-right font-mono text-mono-sm text-white tabular-nums"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-[10px] text-pale-lime/80"
+                        >
+                          d
+                        </span>
+                      </span>
                     </label>
                   );
                 })}

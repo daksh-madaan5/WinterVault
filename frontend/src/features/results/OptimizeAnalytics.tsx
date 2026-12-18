@@ -15,11 +15,13 @@ import type {
   OptimizationResult,
 } from "@contracts/ts/index";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
+import { handleTablistKeyDown } from "@/app/components/tablistKeyboard";
 import {
   AGGREGATE_SCENARIO_KEY,
   buildCommunityCoverageSeries,
   buildScenarioShortageSeries,
   computeResourceBudgetBreakdown,
+  niceAxisMax,
   resolveValidScenarioSelection,
   type ScenarioSelectionKey,
 } from "./analytics";
@@ -28,14 +30,21 @@ import { SoftAlpineTooltipCard } from "./ChartTooltip";
 export interface OptimizeAnalyticsProps {
   result: OptimizationResult;
   solvedRequest: OptimizationRequest;
+  selectedScenarioId?: ScenarioSelectionKey;
+  onSelectScenario?: (next: ScenarioSelectionKey) => void;
 }
 
 export function OptimizeAnalytics({
   result,
   solvedRequest,
+  selectedScenarioId: controlledScenarioId,
+  onSelectScenario,
 }: OptimizeAnalyticsProps) {
-  const [selectedScenarioId, setSelectedScenarioId] =
+  const [internalScenarioId, setInternalScenarioId] =
     useState<ScenarioSelectionKey>(AGGREGATE_SCENARIO_KEY);
+
+  const selectedScenarioId = controlledScenarioId ?? internalScenarioId;
+  const setSelectedScenarioId = onSelectScenario ?? setInternalScenarioId;
 
   const plan = result.plan;
 
@@ -77,6 +86,11 @@ export function OptimizeAnalytics({
     ...scenarioSeries.map((s) => s.totalUnmetKg),
     10
   );
+  const scenarioAxisMax = niceAxisMax(maxScenarioUnmet);
+  const scenarioTabKeys: ScenarioSelectionKey[] = [
+    AGGREGATE_SCENARIO_KEY,
+    ...scenarioSeries.map((s) => s.scenarioId),
+  ];
 
   const activeScenarioPoint =
     effectiveScenarioId === AGGREGATE_SCENARIO_KEY
@@ -116,8 +130,17 @@ export function OptimizeAnalytics({
             <button
               type="button"
               role="tab"
+              tabIndex={effectiveScenarioId === AGGREGATE_SCENARIO_KEY ? 0 : -1}
               aria-selected={effectiveScenarioId === AGGREGATE_SCENARIO_KEY}
               onClick={() => setSelectedScenarioId(AGGREGATE_SCENARIO_KEY)}
+              onKeyDown={(e) =>
+                handleTablistKeyDown(
+                  e,
+                  scenarioTabKeys,
+                  effectiveScenarioId,
+                  setSelectedScenarioId
+                )
+              }
               className={`rounded-full px-3 py-1 font-label text-label-sm ${
                 effectiveScenarioId === AGGREGATE_SCENARIO_KEY
                   ? "bg-deep-forest font-semibold text-vibrant-lime"
@@ -133,8 +156,17 @@ export function OptimizeAnalytics({
                   key={sc.scenarioId}
                   type="button"
                   role="tab"
+                  tabIndex={active ? 0 : -1}
                   aria-selected={active}
                   onClick={() => setSelectedScenarioId(sc.scenarioId)}
+                  onKeyDown={(e) =>
+                    handleTablistKeyDown(
+                      e,
+                      scenarioTabKeys,
+                      effectiveScenarioId,
+                      setSelectedScenarioId
+                    )
+                  }
                   className={`rounded-full px-3 py-1 font-label text-label-sm ${
                     active
                       ? "bg-deep-forest font-semibold text-vibrant-lime"
@@ -166,7 +198,7 @@ export function OptimizeAnalytics({
                   tickLine={false}
                 />
                 <YAxis
-                  domain={[0, Math.ceil(maxScenarioUnmet * 1.15)]}
+                  domain={[0, scenarioAxisMax]}
                   tick={{ fill: "#3D5245", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
