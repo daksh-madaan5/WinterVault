@@ -21,7 +21,14 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
       })
     ).toBeVisible();
     await expect(page.getByText(/42,000 kg/i).first()).toBeVisible();
+    await expect(page.getByText(/Max Dispatch Budget:/i)).toBeVisible();
     await expect(page.getByText(/38,000 kg/i).first()).toBeVisible();
+    await expect(page.getByText(/Above Dispatch Cap:/i)).toBeVisible();
+    await expect(page.getByText(/4,000 kg/i).first()).toBeVisible();
+    await expect(page.getByText(/Retained Stock:/i)).toHaveCount(0);
+    await expect(
+      page.getByText(/Actual delivery may be lower due to road, storage, or demand constraints/i)
+    ).toBeVisible();
     await expect(page.getByText(/4-Day Window/i)).toBeVisible();
     await expect(page.getByText(/Padum Central Depot · Available Stock \(synthetic\)/i)).toBeVisible();
 
@@ -59,6 +66,32 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
         .getByRole("tabpanel")
         .getByText(/does not predict road closures|never predict/i)
     ).toBeVisible();
+
+    // Pre-result distinct route check on default 5-community seed (no solved plan yet)
+    await navigateToRoute(page, /^Optimize$/i);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /Review Planning Assumptions Before Solving/i,
+      })
+    ).toBeVisible();
+    await navigateToRoute(page, /^Compare$/i);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^Strategy comparison$/i })
+    ).toBeVisible();
+    await expect(
+      page.locator("header").getByRole("button", { name: /Go to Optimize/i })
+    ).toBeVisible();
+    await navigateToRoute(page, /^Supply Plan$/i);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /^Verified advisory supply plan$/i,
+      })
+    ).toBeVisible();
+    await expect(
+      page.locator("header").getByRole("button", { name: /^Export CSV$/i })
+    ).toBeDisabled();
 
     await assertNoHorizontalOverflow(page);
     errors.assertClean();
@@ -156,6 +189,32 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
     await expect(
       page.getByText(/Latest simulation failed \(SOLVER_TIMEOUT\)/i)
     ).toBeVisible();
+
+    // Pre-result distinct route check on default 5-community seed (no solved plan yet)
+    await navigateToRoute(page, /^Optimize$/i);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /Review Planning Assumptions Before Solving/i,
+      })
+    ).toBeVisible();
+    await navigateToRoute(page, /^Compare$/i);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^Strategy comparison$/i })
+    ).toBeVisible();
+    await expect(
+      page.locator("header").getByRole("button", { name: /Go to Optimize/i })
+    ).toBeVisible();
+    await navigateToRoute(page, /^Supply Plan$/i);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /^Verified advisory supply plan$/i,
+      })
+    ).toBeVisible();
+    await expect(
+      page.locator("header").getByRole("button", { name: /^Export CSV$/i })
+    ).toBeDisabled();
 
     await assertNoHorizontalOverflow(page);
     errors.assertClean();

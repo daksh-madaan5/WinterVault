@@ -99,7 +99,7 @@ export function OverviewView() {
     requestDraft.available_stock_kg,
     requestDraft.dispatch_capacity_kg
   );
-  const retainedBufferKg = Math.max(
+  const stockAboveDispatchCapKg = Math.max(
     0,
     requestDraft.available_stock_kg - effectiveBudgetKg
   );
@@ -109,6 +109,10 @@ export function OverviewView() {
           100,
           (effectiveBudgetKg / requestDraft.available_stock_kg) * 100
         )
+      : 0;
+  const aboveCapSharePct =
+    requestDraft.available_stock_kg > 0
+      ? Math.max(0, 100 - dispatchSharePct)
       : 0;
 
   const activeCommunity =
@@ -320,35 +324,52 @@ export function OverviewView() {
             </span>
           </div>
 
-          {/* Layered Effective Dispatch Budget vs Retained Stock Bar */}
+          {/* Layered Max Dispatch Budget vs Stock Above Dispatch Cap Bar */}
           <div className="flex flex-col gap-gutter-xs">
-            <div className="flex h-4 w-full overflow-hidden rounded-full bg-white/15">
-              <div
-                className="h-full bg-vibrant-lime"
-                style={{ width: `${dispatchSharePct}%` }}
-                title={`Effective dispatch budget: ${formatKg(effectiveBudgetKg, 0)}`}
-              />
-              <div
-                className="h-full bg-pale-lime/35"
-                style={{ width: `${100 - dispatchSharePct}%` }}
-                title={`Retained depot stock: ${formatKg(retainedBufferKg, 0)}`}
-              />
+            <div
+              className="flex h-4 w-full overflow-hidden rounded-full bg-white/15"
+              role="img"
+              aria-label={
+                requestDraft.available_stock_kg > 0
+                  ? `Depot capacity split: up to ${formatKg(effectiveBudgetKg, 0)} maximum dispatch budget (${dispatchSharePct.toFixed(1)}%) and ${formatKg(stockAboveDispatchCapKg, 0)} stock above dispatch cap`
+                  : "Depot capacity split: 0 kg available warehouse stock"
+              }
+            >
+              {requestDraft.available_stock_kg > 0 && (
+                <>
+                  <div
+                    className="h-full bg-vibrant-lime"
+                    style={{ width: `${dispatchSharePct}%` }}
+                    title={`Max dispatch budget: up to ${formatKg(effectiveBudgetKg, 0)} (min of stock and fleet capacity; actual allocation may be lower)`}
+                  />
+                  <div
+                    className="h-full bg-pale-lime/35"
+                    style={{ width: `${aboveCapSharePct}%` }}
+                    title={`Stock above dispatch cap: ${formatKg(stockAboveDispatchCapKg, 0)} (cannot be dispatched under current fleet limit)`}
+                  />
+                </>
+              )}
             </div>
             <div className="flex flex-wrap justify-between gap-1 font-label text-label-sm text-pale-lime tabular-nums">
               <span>
-                Effective Budget:{" "}
+                Max Dispatch Budget:{" "}
                 <strong className="text-white">
                   {formatKg(effectiveBudgetKg, 0)}
                 </strong>{" "}
                 ({dispatchSharePct.toFixed(1)}%)
               </span>
               <span>
-                Retained Stock:{" "}
+                Above Dispatch Cap:{" "}
                 <strong className="text-white">
-                  {formatKg(retainedBufferKg, 0)}
+                  {formatKg(stockAboveDispatchCapKg, 0)}
                 </strong>
               </span>
             </div>
+            <p className="font-body text-[11px] leading-snug text-pale-lime/80">
+              Upper dispatch limit = min(stock, fleet cap). Actual delivery may
+              be lower due to road, storage, or demand constraints; final
+              remaining stock includes any unused dispatch budget.
+            </p>
           </div>
 
           <div className="grid grid-cols-3 gap-gutter-xs pt-1">

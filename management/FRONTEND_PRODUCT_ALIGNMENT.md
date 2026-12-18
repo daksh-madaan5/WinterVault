@@ -108,3 +108,15 @@ Inspected live at `http://localhost:5173/` (dev mock mode) across all five route
 
 ### Phase A Verdict
 **READY FOR MERGE AND WP12-D** (proceeding immediately to Phase B — `WP12-D` on `feature/wp12d-browser-tests`).
+
+---
+
+## 6. Final Release-Candidate Review Addendum (2026-12-18)
+
+Following System Pilot screenshot review on `feature/wp12d-browser-tests`:
+- **Result-Dependent Navigation Audit:** Confirmed in source (`App.tsx`, `OptimizeView.tsx`, `CompareView.tsx`, `SupplyPlanView.tsx`) and live browser reproduction (`http://localhost:5173/`) that `Optimize`, `Compare`, and `Supply Plan` never render `ScenarioBuilderView`; each renders its own distinct pre-result or mismatch state. Hardened three edge cases:
+  1. Added `RouteErrorBoundary` around `<Suspense>` in `App.tsx` so lazy chunk import failures (`OptimizeView`/`CompareView`/`SupplyPlanView`) after a dev-server restart render a clear recovery prompt rather than an unhandled boundary failure.
+  2. Updated `Compare` header CTA (`AppShell.tsx`) to direct officers to `Go to Optimize` when no consistent optimal result exists, and enriched `Compare` & `Supply Plan` pre-result empty states with explicit prerequisite badges and `Edit Assumptions` secondary actions.
+  3. Cleared prior incompatible mock mismatch results when `LOAD_FIXTURE_DRAFT` loads a matched paired draft (`WorkspaceContext.tsx`), landing cleanly on Pre-Run Review ready to solve while preserving legitimate prior solved results as stale.
+- **Overview Operational Terminology (`OverviewView.tsx`):** Replaced pre-solve `Effective Budget` / `Retained Stock` labels with `Max Dispatch Budget` (`min(stock, dispatch_cap)`) and `Above Dispatch Cap` (`stock - min(stock, dispatch_cap)`), added an explicit note that actual allocation may be lower due to road, storage, or demand limits (and final remaining stock includes any unused dispatch budget), and guarded bar segments on `available_stock_kg > 0`.
+- **Remote Dependency Check:** `origin/main` advanced to `6529cdc` (`Merge pull request #9 from daksh-madaan5/link/aws-foundation` — `WP01` verified). `WP07` (`backend/`) and `WP11` (`infrastructure/`) remain unmerged with no remote branches; live backend and Amplify smoke tests remain blocked pending `WP07`/`WP11`.

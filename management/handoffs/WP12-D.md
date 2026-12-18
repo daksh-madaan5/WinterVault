@@ -35,8 +35,9 @@ No files owned by other engineers (`contracts/`, `datasets/`, `tools/`, `backend
 | `WP08`, `WP09`, `WP10` | **MERGED on `main`** (`f933874`) | Fully verified in Vitest + Playwright |
 | Phase A Product Alignment | **COMMITTED & PUSHED** (`9f95a7a` on `feature/frontend-product-alignment`) | Base commit for `feature/wp12d-browser-tests` |
 | `WP12-A`, `WP12-B` | **MERGED on `main`** | Non-overlapping Python integration & benchmark suites untouched |
+| `WP01` (AWS Foundation Link) | **MERGED on `main`** (`6529cdc`, PR #9) | Unblocks downstream `WP11` once `WP07` + owner authorization land |
 | `WP07` (`backend/`) | **NOT MERGED / NO REMOTE BRANCH** | Local real-backend Playwright integration (`07-live-smoke.spec.ts`) is **BLOCKED PENDING WP07** |
-| `WP01` / `WP11` / `WP12-C` (AWS / Amplify) | **NOT MERGED / LOCKED** | Live deployed AWS Amplify smoke (`07-live-smoke.spec.ts`) is **BLOCKED PENDING WP11 & OWNER AUTHORIZATION** |
+| `WP11` / `WP12-C` (AWS / Amplify) | **NOT MERGED / LOCKED** | Live deployed AWS Amplify smoke (`07-live-smoke.spec.ts`) is **BLOCKED PENDING WP07, WP11 & OWNER AUTHORIZATION** |
 
 ---
 
@@ -65,9 +66,9 @@ Executed from `frontend/` on Windows 11 (Node `v22+`, Playwright `1.66.1`, Chrom
 | Check | Command | Observed Result |
 |---|---|---|
 | TypeScript check (app + Playwright E2E) | `npm run typecheck` | **PASS** (`0` errors) |
-| Vitest unit & component regression suite | `npm test` | **PASS** — **9/9 test files, 50/50 tests passed** (`8.37s`) |
-| Production Vite build + mock stripping | `VITE_USE_MOCK_API=true npm run build` | **PASS** (`5.90s`; `"Dev Mock Mode"` stripped from `dist/assets/*.js`) |
-| Full Playwright E2E + axe-core WCAG suite | `npm run test:e2e` | **PASS** — **10/10 tests passed** (`35.4s`, `0` retries, `0` console errors, `0` uncaught exceptions) |
+| Vitest unit & component regression suite | `npm test` | **PASS** — **9/9 test files, 50/50 tests passed** (`11.96s`, including pre-result route and `Max Dispatch Budget` / `Above Dispatch Cap` regressions) |
+| Production Vite build + mock stripping | `VITE_USE_MOCK_API=true npm run build` | **PASS** (`8.48s`; `"Dev Mock Mode"` stripped from `dist/assets/*.js`) |
+| Full Playwright E2E + axe-core WCAG suite | `npm run test:e2e` | **PASS** — **10/10 tests passed** (`48.1s`, `0` retries, `0` console errors, `0` uncaught exceptions, including default 5-community pre-result navigation & `Max Dispatch Budget` / `Above Dispatch Cap` checks) |
 
 ### Test Breakdown (Distinguishing Test Layers Honestly)
 - **Component & Unit Tests (`Vitest`):** `50/50` PASS (pure math/analytics, CSV escaping, schema validation, API client, WorkspaceContext race/stale/simulation consistency, terrain/GeoJSON/label-collision).

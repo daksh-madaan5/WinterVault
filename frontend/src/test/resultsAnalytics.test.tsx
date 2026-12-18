@@ -546,6 +546,28 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
       })
     ).toBeInTheDocument();
 
+    // Overview accurate pre-solve warehouse terminology (Max Dispatch Budget / Above Dispatch Cap, never Retained Stock)
+    expect(screen.getByText(/Max Dispatch Budget:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Above Dispatch Cap:/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Retained Stock:/i)).toBeNull();
+
+    // Pre-result routes render distinct prerequisite states (never Scenario Builder)
+    clickNav(/^Compare$/i);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /^Strategy comparison$/i,
+      })
+    ).toBeInTheDocument();
+    clickNav(/^Supply Plan$/i);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /^Verified advisory supply plan$/i,
+      })
+    ).toBeInTheDocument();
+    clickNav(/^Overview$/i);
+
     // Switch Overview scenario pill to Severe and verify Community Inspector updates to 34d (Karsha default selected)
     fireEvent.click(
       screen.getByRole("button", { name: /Severe gorge & valley cutoff/i })

@@ -89,6 +89,9 @@ export function SupplyPlanView() {
   ) {
     return (
       <section className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+        <span className="rounded-full bg-light-surface-container-low px-3 py-1 font-label text-label-sm text-light-on-surface-variant">
+          Prerequisite Required · Verified Optimal Plan
+        </span>
         <h1
           id="main-content"
           tabIndex={-1}
@@ -99,15 +102,24 @@ export function SupplyPlanView() {
         <p className="max-w-[65ch] font-body text-body-md text-light-on-surface-variant">
           {activeResult && activeResult.status !== "optimal"
             ? `Supply plan and CSV export are unavailable because the latest run status is '${activeResult.status}'.`
-            : "No optimal supply plan is available yet. Run Optimize to generate verified community allocations and corridor flows."}
+            : "No optimal supply plan is available yet. Run Optimize to generate verified per-community deliveries, aggregate corridor flows, technical audit metadata, and RFC 4180 CSV export."}
         </p>
-        <button
-          type="button"
-          onClick={() => actions.setActiveTab("optimize")}
-          className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-vibrant-lime px-gutter-lg py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
-        >
-          Go to Optimize →
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => actions.setActiveTab("optimize")}
+            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-vibrant-lime px-gutter-lg py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
+          >
+            Go to Optimize →
+          </button>
+          <button
+            type="button"
+            onClick={() => actions.setActiveTab("scenarios")}
+            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-light-surface-container-low px-gutter-md py-2 font-label text-label-md text-dark-green-ink hover:bg-alpine-sage"
+          >
+            Edit Assumptions
+          </button>
+        </div>
       </section>
     );
   }

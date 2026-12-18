@@ -212,13 +212,25 @@ export function AppShell({ children }: AppShellProps) {
           </button>
         );
       case "compare":
+        if (activeResult?.status === "optimal" && isResultConsistent) {
+          return (
+            <button
+              type="button"
+              onClick={() => actions.setActiveTab("plan")}
+              className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-vibrant-lime px-gutter-md py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
+            >
+              <span>Inspect Supply Plan</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </button>
+          );
+        }
         return (
           <button
             type="button"
-            onClick={() => actions.setActiveTab("plan")}
+            onClick={() => actions.setActiveTab("optimize")}
             className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-vibrant-lime px-gutter-md py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
           >
-            <span>Inspect Supply Plan</span>
+            <span>Go to Optimize</span>
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>
         );
