@@ -34,6 +34,38 @@ export default defineConfig(({ command, mode }) => {
     optimizeDeps: {
       include: ["ajv/dist/2020.js", "ajv-formats"],
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("node_modules/maplibre-gl")) {
+              return "vendor-maplibre";
+            }
+            if (
+              id.includes("node_modules/recharts") ||
+              id.includes("node_modules/d3-") ||
+              id.includes("node_modules/victory-vendor")
+            ) {
+              return "vendor-recharts";
+            }
+            if (
+              id.includes("node_modules/ajv") ||
+              id.includes("node_modules/ajv-formats")
+            ) {
+              return "vendor-validation";
+            }
+            if (
+              id.includes("node_modules/react/") ||
+              id.includes("node_modules/react-dom/") ||
+              id.includes("node_modules/scheduler/")
+            ) {
+              return "vendor-react";
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     test: {
       environment: "jsdom",
       globals: true,

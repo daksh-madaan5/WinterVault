@@ -272,9 +272,12 @@ export function AppShell({ children }: AppShellProps) {
               WinterVault
             </span>
           </button>
-          <span className="hidden max-w-[148px] truncate rounded-full bg-light-surface-container-low px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant xl:inline-flex">
+          <span
+            title={activeFixtureLabel ?? "Zanskar · Synthetic Ops"}
+            className="hidden max-w-[164px] truncate rounded-full bg-light-surface-container-low px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant xl:inline-flex"
+          >
             {activeFixtureLabel
-              ? activeFixtureLabel
+              ? "WP03 Fixture Pair"
               : "Zanskar · Synthetic Ops"}
           </span>
         </div>
