@@ -1,5 +1,5 @@
 # WinterVault — Team Execution Plan (`PROC-002`)
-Status: ACTIVE (2026-12-17) | Blueprint `0.1` Frozen | Authority: `PROC-001` + `PROC-002` (`management/DECISIONS.md`)
+Status: ACTIVE (Updated 2026-12-18) | Blueprint `0.1` Frozen | Authority: `PROC-001` + `PROC-002` (`management/DECISIONS.md`) | Synchronized with `main` (`2bdb40b93579246eeb37791a57796b192254e096`)
 
 Concise authoritative reference for team ownership, parallel execution queues, dependency readiness, non-idling rules, and Dec 17–20 internal milestones. Canonical schemas remain in `GEMINI.md` (`0.1`) and detailed per-package specs remain in `management/WORK_PACKAGES.md`.
 
@@ -7,11 +7,13 @@ Concise authoritative reference for team ownership, parallel execution queues, d
 
 ## 1. Current Baseline & Immediate Gate
 
-- **Actual verified state (2026-12-17):**
-  - `main` (`7f62e37`) holds Blueprint `0.1`, `PROC-001`, Link data probes (`Open-Meteo`, `Census PCA 2011`, `OSM`), Python `3.12.10` scientific Link, and cross-language JSON Schema Link.
-  - `feature/wp03-contracts` (`58ec58b`) holds Daksh's `WP03` implementation (`contracts/`, `tools/engine/validation.py`, `tests/unit/test_validation.py`, `management/handoffs/WP03.md`) with `87` pytest tests, schema drift check, and `35/35` TS/Ajv fixture checks verified — **pending merge into `main`**.
-  - **No other implementation packages are complete.**
-- **Immediate action before opening feature branches:** Merge `feature/wp03-contracts` (`58ec58b`) into `main`. (`WP01` does not depend on `WP03` and starts immediately from `main`.)
+- **Actual verified state (`main` at `2bdb40b93579246eeb37791a57796b192254e096`, 2026-12-18):**
+  - `WP01` (local Python/Docker/SAM/RIE + read-only AWS identity), `WP02`–`WP10`, `WP12-A`, `WP12-B`, local `WP12-C` (`test_backend_integration.py`), local `WP12-D` (`13/13` Playwright E2E + `1/1` local `07-live-smoke.spec.ts`), and `WP11` IaC foundation (`infrastructure/`, PR #13) are all **merged into `main`** and independently verified (`260/260` pytest, `50/50` Vitest, `0` TS errors, `sam validate --lint` & `sam build --use-buildkit` PASS).
+  - **AWS deployment (`WP11` Gates 1–4 & Amplify Hosting) has not been performed** (zero AWS resources created; deployment region undecided and requires account-owner authorization).
+- **Remaining responsibilities:**
+  - **Srinivash (+ AWS Account Owner):** Confirm target AWS region & account-owner authorization, execute `WP11` Gates 1–4 (`infrastructure/DEPLOY_RUNBOOK.md`) + Amplify Hosting setup, and run `WP12-C` live cloud smoke.
+  - **Pankaj:** Run `WP12-D` live cloud smoke (`WINTERVAULT_LIVE_URL=<amplify-url> npm run test:e2e:live`) once AWS deployment is live, then complete `WP14` (demo video `< 3 min`, write-up, attributions, public-access checks, and submission).
+  - **Daksh & Aryan:** Support any release-blocking fixes during cloud verification and `WP14` freeze.
 
 ---
 
@@ -30,14 +32,12 @@ Concise authoritative reference for team ownership, parallel execution queues, d
 
 ## 3. Dependency Readiness Snapshot
 
-- **Ready right now (from `main`):** `WP01` (Srinivash).
-- **Ready immediately after `WP03` merges to `main`:**
-  - Daksh: `WP04` (and `WP02` if needed/reassigned, or after `WP04` checkpoint).
-  - Aryan: `WP06-A` (then `WP05` and `WP06-B` via frozen `WP04` interfaces + test doubles).
-  - Srinivash: locally mocked `WP07` (switch here immediately if `WP01` hits install/auth/download delays).
-  - Pankaj: `WP10` (using `contracts/fixtures/` and `contracts/ts/`).
-- **No global AWS gate applies to local development.** Only `WP11` and `WP12-C` live cloud smoke remain locked behind `WP01` AWS/Docker/SAM Link verification and explicit account-owner authorization.
-- **AWS account separation:** AWS account ownership and cloud-resource authorization are separate from package ownership. Do not assume Srinivash owns an AWS account; coordinate authorized IAM/profile access without sharing credentials.
+- **Merged & locally verified on `main` (`2bdb40b93579246eeb37791a57796b192254e096`):** `WP01` (local + read-only AWS identity), `WP02`–`WP10`, `WP11` (IaC foundation only), `WP12-A`, `WP12-B`, `WP12-C` (local), and `WP12-D` (local + real local-backend live smoke).
+- **Remaining locked / pending gates:**
+  - `WP11` live AWS deployment (Gates 1–4 + Amplify Hosting) and `WP12-C` live cloud smoke remain **locked** behind target region confirmation and explicit account-owner authorization.
+  - `WP12-D` cloud live smoke awaits the live Amplify URL.
+  - `WP14` (demo video, write-up, attributions, public-access checks, and submission) awaits live AWS deployment and cloud smoke completion.
+- **AWS account separation:** AWS account ownership and cloud-resource authorization are separate from package ownership; do not assume Srinivash owns an AWS account; coordinate authorized IAM/profile access without sharing credentials.
 
 ---
 
