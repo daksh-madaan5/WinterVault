@@ -3,7 +3,7 @@
 - **Engineer:** Pankaj
 - **Date:** 2026-12-18
 - **Branch:** `feature/wp12d-browser-tests`
-- **Base Commit:** `9f95a7a5e2313e80f6c069040d299ab36f1fde01` (`feature/frontend-product-alignment`, branched cleanly from `main` `f933874f05c8ec457eb9f111cdf5177af2d3a39d`)
+- **Base Commit:** `9f95a7a5e2313e80f6c069040d299ab36f1fde01` (`feature/frontend-product-alignment`, integrated into `main` via PR #10 `3fecb63e0cf06f0f23e10dba076b9dd79ce794e1`; P0 route-isolation fix `d2c52ed15ef6900a9d6bb9865807383d7f5a6d69` integrated via PR #11)
 - **Contract Version:** `0.1 (FROZEN)`
 
 ---
@@ -34,7 +34,7 @@ No files owned by other engineers (`contracts/`, `datasets/`, `tools/`, `backend
 | Dependency | Status | Impact on WP12-D |
 |---|---|---|
 | `WP08`, `WP09`, `WP10` | **MERGED on `main`** (`f933874`) | Fully verified in Vitest + Playwright |
-| Phase A Product Alignment | **COMMITTED & PUSHED** (`9f95a7a` on `feature/frontend-product-alignment`) | Base commit for `feature/wp12d-browser-tests` |
+| Phase A Product Alignment | **MERGED on `main`** (`3fecb63`, PR #10 includes `9f95a7a`) | Verified on `main` in Vitest + Playwright |
 | `WP12-A`, `WP12-B` | **MERGED on `main`** | Non-overlapping Python integration & benchmark suites untouched |
 | `WP01` (AWS Foundation Link) | **MERGED on `main`** (`6529cdc`, PR #9) | Unblocks downstream `WP11` once `WP07` + owner authorization land |
 | `WP07` (`backend/`) | **NOT MERGED / NO REMOTE BRANCH** | Local real-backend Playwright integration (`07-live-smoke.spec.ts`) is **BLOCKED PENDING WP07** |
@@ -67,9 +67,10 @@ Executed from `frontend/` on Windows 11 (Node `v22+`, Playwright `1.66.1`, Chrom
 | Check | Command | Observed Result |
 |---|---|---|
 | TypeScript check (app + Playwright E2E) | `npm run typecheck` | **PASS** (`0` errors) |
-| Vitest unit & component regression suite | `npm test` | **PASS** — **9/9 test files, 50/50 tests passed** (`11.96s`, including pre-result route and `Max Dispatch Budget` / `Above Dispatch Cap` regressions) |
-| Production Vite build + mock stripping | `VITE_USE_MOCK_API=true npm run build` | **PASS** (`8.48s`; `"Dev Mock Mode"` stripped from `dist/assets/*.js`) |
-| Full Playwright E2E + axe-core WCAG suite | `npm run test:e2e` | **PASS** — **13/13 tests passed** (`59.0s`, `0` retries, `0` console errors, `0` uncaught exceptions — including P0 route-isolation, delayed lazy import, failed chunk error recovery, rapid navigation, and `dist/` production route isolation) |
+| Vitest unit & component regression suite | `npm test` | **PASS** — **9/9 test files, 50/50 tests passed** (`11.25s`, including pre-result route and `Max Dispatch Budget` / `Above Dispatch Cap` regressions) |
+| Production Vite build + mock stripping | `VITE_USE_MOCK_API=true npm run build` | **PASS** (`9.30s`; `"Dev Mock Mode"` stripped from `dist/assets/*.js`: `0` hits) |
+| Full Playwright E2E + axe-core WCAG suite | `npm run test:e2e` | **PASS** — **13/13 tests passed** (`57.7s`, `0` retries, `0` console errors, `0` uncaught exceptions — including P0 route-isolation, delayed lazy import, failed chunk error recovery, rapid navigation, and `dist/` production route isolation) |
+| Live local `WP07` & deployed `WP11` smoke | `npm run test:e2e:live` (`07-live-smoke.spec.ts`) | **NOT RUN — BLOCKED PENDING `WP07` & `WP11`** |
 
 ### Test Breakdown (Distinguishing Test Layers Honestly)
 - **Component & Unit Tests (`Vitest`):** `50/50` PASS (pure math/analytics, CSV escaping, schema validation, API client, WorkspaceContext race/stale/simulation consistency, terrain/GeoJSON/label-collision).
@@ -104,7 +105,10 @@ npm run test:e2e:live
 
 ---
 
-## 6. Merge Instructions & Release Readiness
+## 6. Integration Status & Release Readiness
 
-- **Branch Dependency Order:** Merge `feature/frontend-product-alignment` (`9f95a7a`) into `main` first, then merge `feature/wp12d-browser-tests` into `main` (or review as stacked PRs).
-- **WP12-D Status:** **COMPLETE FOR ALL INDEPENDENTLY EXECUTABLE DELIVERABLES**; live `WP07`/`WP11` smoke (`07-live-smoke.spec.ts`) is implemented and ready to run as soon as backend and AWS deployment land.
+- **Integration Order Completed:**
+  1. `feature/frontend-product-alignment` (`9f95a7a`) and initial `feature/wp12d-browser-tests` (`f94fa7f`, `48f0e65`) merged into `main` via PR #10 (`3fecb63e0cf06f0f23e10dba076b9dd79ce794e1`).
+  2. P0 route-isolation fix (`d2c52ed15ef6900a9d6bb9865807383d7f5a6d69`) merged cleanly with `origin/main` (preserving `WP01` `management/link/AWS_FOUNDATION.md`) and integrated into `main` via PR #11.
+- **WP12-D Status:** **COMPLETE & INTEGRATED ON `main` FOR ALL INDEPENDENTLY EXECUTABLE DELIVERABLES** (mock, HTTP-contract, WCAG 2.2 AA, production preview, and P0 route-isolation).
+- **Live Release Blockers:** Live `WP07` local backend integration and live `WP11` AWS Amplify deployment smoke (`07-live-smoke.spec.ts`) remain **BLOCKED / NOT RUN** until `WP07` and `WP11` are implemented and merged.

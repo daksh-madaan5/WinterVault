@@ -53,10 +53,25 @@ Status: Blueprint 0.1 frozen & approved (2026-12-17); Phase L partially verified
 - **Observed `WP03` & git verification:** Checked Git state (`main` at `7f62e37`; `feature/wp03-contracts` at `58ec58b` — **not yet merged into `main`**). Verified on `feature/wp03-contracts` (`58ec58b`): `.\.venv\Scripts\python.exe -m pytest -q tests/unit/test_validation.py` (`87 passed in 0.39s`) and `.\.venv\Scripts\python.exe contracts\scripts\generate_schema.py --check` (exit `0`, matches `GEMINI.md`); TS/Ajv `35/35` verification previously recorded in `management/handoffs/WP03.md`. No other implementation packages are complete.
 - **Remaining blockers:** (1) Merge `feature/wp03-contracts` (`58ec58b`) into `main` so `WP04`, `WP06-A`, `WP07` local mocks, and `WP10` branch cleanly from `main`; (2) `WP01` Docker Desktop (`linux/amd64`), AWS CLI v2, AWS SAM CLI, and separate account-owner authorization before `WP11` and `WP12-C` live cloud smoke.
 
+## 2026-12-18 10:55 IST — Frontend Product Alignment, WP12-D & P0 Route-Isolation Integration / Pankaj
+- **Goal and gate:** Integrate approved frontend product alignment (`feature/frontend-product-alignment`), independently executable `WP12-D` browser E2E/accessibility suite (`feature/wp12d-browser-tests`), and P0 duplicate-tab route-isolation fix (`d2c52ed15ef6900a9d6bb9865807383d7f5a6d69`) into `main` without overwriting teammates' work (`WP01` `management/link/AWS_FOUNDATION.md`, `WP02`–`WP06`, `WP12-A`, `WP12-B`).
+- **Files changed / commits:**
+  - PR #10 (`3fecb63e0cf06f0f23e10dba076b9dd79ce794e1`): merged `feature/frontend-product-alignment` (`9f95a7a`) and `feature/wp12d-browser-tests` (`f94fa7f`, `48f0e65`) into `main`.
+  - PR #11 (`feature/wp12d-browser-tests` -> `main`): merged P0 route-isolation fix (`d2c52ed`: keyed `RouteErrorBoundary` and `Suspense` per `state.activeTab` in `frontend/src/app/App.tsx`, unique `data-route-view` roots across all 5 views, `"recharts"` added to Vite dev `optimizeDeps.include`, `frontend/tests/e2e/08-route-isolation-regression.spec.ts`, updated `06-production-preview.spec.ts`, and handoff/progress docs).
+- **Commands and actual results (integrated candidate against `origin/main` `3fecb63`):**
+  - `npm run typecheck`: **PASS** (`0` errors across app and Playwright E2E).
+  - `npm test` (Vitest): **PASS** (`9/9` files, `50/50` tests in `11.25s`).
+  - `VITE_USE_MOCK_API=true npm run build`: **PASS** (`9.30s`; `"Dev Mock Mode"` hits in `dist/assets/*.js`: `0`).
+  - `npm run test:e2e` (Playwright): **PASS** (`13/13` tests in `57.7s`, `0` retries, `0` console/page errors — `mock-desktop`: `9/9`, `mock-mobile`: `1/1`, `http-contract`: `2/2`, `production-preview`: `1/1`).
+  - `npm run test:e2e:live` (`07-live-smoke.spec.ts` against local `WP07` backend and deployed `WP11` AWS Amplify URL): **NOT RUN / BLOCKED** (`WP07` and `WP11` not yet merged on `origin/main`).
+- **Root cause / repair / regression checks:** Unkeyed `<Suspense>` and `<RouteErrorBoundary>` in `frontend/src/app/App.tsx` retained prior `ScenarioBuilderView` DOM while lazy analytical routes suspended and failed to reset error state across tab switches. Keying both boundaries by `state.activeTab` inside `RoutedWorkspace()` (with `WorkspaceProvider` outside) resolved the defect; verified by automated E2E (`08-route-isolation-regression.spec.ts`, `06-production-preview.spec.ts`) and visual inspection of all 5 routes before and after optimization.
+- **Evidence paths:** `management/handoffs/WP12-D.md`, `frontend/FRONTEND_PRODUCT_ALIGNMENT.md`, `frontend/tests/e2e/`.
+- **Remaining blockers / next action:** `WP07` (`backend/`) and `WP11` (`infrastructure/` + live AWS deployment, gated on owner approval) are not yet merged on `origin/main`. Once `WP07` and `WP11` land, execute `WINTERVAULT_LIVE_URL=<url> npm run test:e2e:live` for real backend and deployed cloud verification (`WP12-C` / `WP12-D` live smoke).
+- **Contract/ADR change:** None (frozen Blueprint `0.1` preserved).
+
 ## Next action
-1. **Immediate Git step:** Merge `feature/wp03-contracts` (`58ec58b`) into `main` (and integrate `docs/team-allocation`).
-2. **Start immediately (no `WP03` merge wait):** Srinivash begins `WP01` (`link/aws-foundation`); if blocked on account auth/installs/downloads, switch to locally mocked `WP07` once `WP03` is on `main`.
-3. **Start immediately after `WP03` merges to `main`:** Daksh starts `WP04` (`feature/wp04-graph`), Aryan starts `WP06-A` (`feature/wp06a-evaluator`), Srinivash prepares/starts locally mocked `WP07` (`feature/wp07-backend`), and Pankaj starts `WP10` (`feature/wp10-frontend-shell`).
+1. **Complete backend & infrastructure (`WP07`, `WP11`):** Implement and merge `WP07` (`backend/`) and (once account-owner deployment approval is recorded) `WP11` (`infrastructure/`).
+2. **Execute live integration & cloud smoke (`WP12-C`, `WP12-D` live smoke):** Run `07-live-smoke.spec.ts` against local `WP07` and deployed `WP11` Amplify URL, recording real AWS latency and end-to-end verification separately from dev-mock tests.
 
 ## Append-only entry template
 ### YYYY-MM-DD HH:mm IST — WP-ID / engineer
