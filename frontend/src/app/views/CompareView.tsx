@@ -24,7 +24,10 @@ export function CompareView() {
     !lastSolvedRequest
   ) {
     return (
-      <section className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+      <section
+        data-route-view="compare"
+        className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm"
+      >
         <span className="rounded-full bg-light-surface-container-low px-3 py-1 font-label text-label-sm text-light-on-surface-variant">
           Prerequisite Required · Verified Optimization Run
         </span>
@@ -64,6 +67,7 @@ export function CompareView() {
     return (
       <section
         role="status"
+        data-route-view="compare"
         className="flex flex-col gap-gutter-md rounded-canvas bg-warn-bg p-gutter-xl text-warn-ink"
       >
         <h1
@@ -111,11 +115,15 @@ export function CompareView() {
   }
 
   return (
-    <CompareAnalytics
-      result={activeResult}
-      solvedRequest={lastSolvedRequest}
-      isFixturePair={activeResultConsistency?.mode === "verified_fixture_match"}
-      isResultStale={isResultStale}
-    />
+    <div data-route-view="compare" className="flex flex-col gap-gutter-md">
+      <CompareAnalytics
+        result={activeResult}
+        solvedRequest={lastSolvedRequest}
+        isFixturePair={
+          activeResultConsistency?.mode === "verified_fixture_match"
+        }
+        isResultStale={isResultStale}
+      />
+    </div>
   );
 }

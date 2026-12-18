@@ -97,6 +97,7 @@ export default defineConfig({
         /02-optimize-compare-plan\.spec\.ts/,
         /03-race-stale-errors\.spec\.ts/,
         /04-responsive-accessibility\.spec\.ts/,
+        /08-route-isolation-regression\.spec\.ts/,
       ],
       use: {
         ...devices["Desktop Chrome"],

@@ -34,10 +34,23 @@ test.describe("WP12-D — Production Build & Preview Verification", () => {
       `vendor-recharts should not load on initial Overview: ${loadedScriptUrls.join(", ")}`
     ).toBe(false);
 
-    // 3. Lazy routes render cleanly without crashing
-    for (const routeName of [/^Scenario Builder$/i, /^Optimize$/i, /^Compare$/i, /^Supply Plan$/i]) {
-      await navigateToRoute(page, routeName);
-      await expect(page.locator("main")).toBeVisible();
+    // 3. Lazy routes render distinct data-route-view roots cleanly without crashing or leaking Scenario Builder
+    await expect(page.locator('[data-route-view="overview"]')).toBeVisible();
+    const expectedRoutes = [
+      { nav: /^Scenario Builder$/i, view: "scenarios" },
+      { nav: /^Optimize$/i, view: "optimize" },
+      { nav: /^Compare$/i, view: "compare" },
+      { nav: /^Supply Plan$/i, view: "plan" },
+    ] as const;
+    for (const r of expectedRoutes) {
+      await navigateToRoute(page, r.nav);
+      await expect(page.locator("[data-route-view]")).toHaveCount(1);
+      await expect(page.locator(`[data-route-view="${r.view}"]`)).toBeVisible();
+      if (r.view !== "scenarios") {
+        await expect(
+          page.locator('[data-route-view="scenarios"]')
+        ).toHaveCount(0);
+      }
     }
 
     // 4. Static bundle scan: verify zero secrets and zero dev-mock banners in dist/assets/*.js
