@@ -1,0 +1,52 @@
+# Dockerfile-specific build context exclusions for infrastructure/Dockerfile
+# Build context is the repository root; exclude non-runtime directories and local artifacts.
+
+# Git and CI
+.git/
+.github/
+.gitignore
+
+# Python environments, caches, and build artifacts
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+*.egg-info/
+
+# AWS SAM and local scratch/env files
+.aws-sam/
+.aws/
+.tmp/
+.env
+.env.*
+*.pem
+*.key
+*.zip
+*.log
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Non-runtime project directories and files
+frontend/
+**/node_modules/
+tests/
+tools/link/
+contracts/ts/
+contracts/fixtures/
+contracts/scripts/
+contracts/package.json
+contracts/package-lock.json
+contracts/tsconfig.json
+contracts/requirements.txt
+architecture/
+management/
+submission/

@@ -1,0 +1,8 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "wintervault"
+
+[default.deploy.parameters]
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
