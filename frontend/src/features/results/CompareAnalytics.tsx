@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -19,10 +19,13 @@ import type {
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
 import {
+  AGGREGATE_SCENARIO_KEY,
   buildCommunityStrategyMatrix,
   buildHonestComparisonNarrative,
   buildStrategyComparisonRows,
+  resolveValidScenarioSelection,
   STRATEGY_META,
+  type ScenarioSelectionKey,
 } from "./analytics";
 import { SoftAlpineTooltipCard } from "./ChartTooltip";
 
@@ -44,11 +47,26 @@ export function CompareAnalytics({
 }: CompareAnalyticsProps) {
   const [shortageMetric, setShortageMetric] =
     useState<ShortageMetricMode>("weighted");
-  const [selectedScenarioId, setSelectedScenarioId] = useState<"min" | string>(
-    "min"
-  );
+  const [selectedScenarioId, setSelectedScenarioId] =
+    useState<ScenarioSelectionKey>(AGGREGATE_SCENARIO_KEY);
   const [drilldownMetric, setDrilldownMetric] =
     useState<DrilldownMetricMode>("coverage");
+
+  const effectiveScenarioId = useMemo(
+    () =>
+      resolveValidScenarioSelection(
+        selectedScenarioId,
+        solvedRequest,
+        result.plan
+      ),
+    [selectedScenarioId, solvedRequest, result.plan]
+  );
+
+  useEffect(() => {
+    if (effectiveScenarioId !== selectedScenarioId) {
+      setSelectedScenarioId(effectiveScenarioId);
+    }
+  }, [effectiveScenarioId, selectedScenarioId]);
 
   const rows = useMemo(
     () => buildStrategyComparisonRows(result, solvedRequest),
@@ -74,10 +92,10 @@ export function CompareAnalytics({
       buildCommunityStrategyMatrix(
         allPlans,
         solvedRequest,
-        selectedScenarioId,
+        effectiveScenarioId,
         drilldownMetric
       ),
-    [allPlans, solvedRequest, selectedScenarioId, drilldownMetric]
+    [allPlans, solvedRequest, effectiveScenarioId, drilldownMetric]
   );
 
   const chartMatrixData = useMemo(
@@ -129,9 +147,9 @@ export function CompareAnalytics({
   );
 
   const activeScenarioObj =
-    selectedScenarioId === "min"
+    effectiveScenarioId === AGGREGATE_SCENARIO_KEY
       ? null
-      : solvedRequest.scenarios.find((s) => s.id === selectedScenarioId) ?? null;
+      : solvedRequest.scenarios.find((s) => s.id === effectiveScenarioId) ?? null;
 
   return (
     <div className="flex flex-col gap-gutter-md">
@@ -279,7 +297,10 @@ export function CompareAnalytics({
                           },
                           {
                             label: "Min Coverage",
-                            value: `${formatPct(row.minCoverageRatio)} (${row.meetsFairnessFloor ? "Pass" : "Below Floor"})`,
+                            value:
+                              row.floorStatus === "na"
+                                ? "N/A (0 demand)"
+                                : `${formatPct(row.minCoverageRatio)} (${row.floorStatus === "pass" ? "Pass" : "Below Floor"})`,
                           },
                           {
                             label: "Unused Dispatch Cap",
@@ -383,16 +404,25 @@ export function CompareAnalytics({
                         items={[
                           {
                             label: "Minimum Coverage",
-                            value: formatPct(row.minCoverageRatio),
-                            color: row.meetsFairnessFloor
-                              ? "#9FE870"
-                              : "#B45309",
+                            value:
+                              row.floorStatus === "na"
+                                ? "N/A (0 demand)"
+                                : formatPct(row.minCoverageRatio),
+                            color:
+                              row.floorStatus === "below"
+                                ? "#B45309"
+                                : row.floorStatus === "pass"
+                                  ? "#9FE870"
+                                  : "#94A89B",
                           },
                           {
                             label: "Floor Compliance",
-                            value: row.meetsFairnessFloor
-                              ? "Meets Floor"
-                              : "Below Floor",
+                            value:
+                              row.floorStatus === "na"
+                                ? "N/A (No Positive Demand)"
+                                : row.floorStatus === "pass"
+                                  ? "Meets Floor"
+                                  : "Below Floor",
                           },
                         ]}
                       />
@@ -421,7 +451,13 @@ export function CompareAnalytics({
                   {rows.map((row) => (
                     <Cell
                       key={row.strategy}
-                      fill={row.meetsFairnessFloor ? row.color : "#B45309"}
+                      fill={
+                        row.floorStatus === "below"
+                          ? "#B45309"
+                          : row.floorStatus === "na"
+                            ? "#94A89B"
+                            : row.color
+                      }
                     />
                   ))}
                 </Bar>
@@ -434,14 +470,20 @@ export function CompareAnalytics({
               <span
                 key={row.strategy}
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
-                  row.meetsFairnessFloor
-                    ? "bg-light-surface-container-low text-dark-green-ink"
-                    : "bg-warn-bg text-warn-ink"
+                  row.floorStatus === "below"
+                    ? "bg-warn-bg text-warn-ink"
+                    : "bg-light-surface-container-low text-dark-green-ink"
                 }`}
               >
                 <span>{row.shortLabel}:</span>
                 <strong>{formatPct(row.minCoverageRatio)}</strong>
-                <span>{row.meetsFairnessFloor ? "Pass" : "Below"}</span>
+                <span>
+                  {row.floorStatus === "na"
+                    ? "N/A"
+                    : row.floorStatus === "pass"
+                      ? "Pass"
+                      : "Below"}
+                </span>
               </span>
             ))}
           </div>
@@ -511,10 +553,10 @@ export function CompareAnalytics({
           <button
             type="button"
             role="tab"
-            aria-selected={selectedScenarioId === "min"}
-            onClick={() => setSelectedScenarioId("min")}
+            aria-selected={effectiveScenarioId === AGGREGATE_SCENARIO_KEY}
+            onClick={() => setSelectedScenarioId(AGGREGATE_SCENARIO_KEY)}
             className={`wv-transition rounded-full px-3 py-1 font-label text-label-sm ${
-              selectedScenarioId === "min"
+              effectiveScenarioId === AGGREGATE_SCENARIO_KEY
                 ? "bg-deep-forest text-vibrant-lime"
                 : "bg-light-surface-container-low text-light-on-surface-variant hover:text-dark-green-ink"
             }`}
@@ -524,7 +566,7 @@ export function CompareAnalytics({
               : "Weighted Across Scenarios"}
           </button>
           {solvedRequest.scenarios.map((scen) => {
-            const active = selectedScenarioId === scen.id;
+            const active = effectiveScenarioId === scen.id;
             return (
               <button
                 key={scen.id}
@@ -683,20 +725,22 @@ export function CompareAnalytics({
                     {row.name}
                   </th>
                   {allPlans.map((plan) => {
-                    const val = row.values[plan.strategy] ?? null;
+                    const cell = row.cells[plan.strategy];
+                    const val = cell?.value ?? null;
                     const belowFloor =
                       drilldownMetric === "coverage" &&
-                      val !== null &&
-                      val + 1e-6 < floorPct;
+                      cell?.floorStatus === "below";
                     return (
                       <td
                         key={plan.strategy}
                         className={`px-4 ${
-                          plan.strategy === "optimized"
-                            ? "font-bold text-deep-forest"
-                            : belowFloor
-                              ? "font-semibold text-warn-ink"
-                              : "text-dark-green-ink"
+                          val === null
+                            ? "text-light-on-surface-variant"
+                            : plan.strategy === "optimized"
+                              ? "font-bold text-deep-forest"
+                              : belowFloor
+                                ? "font-semibold text-warn-ink"
+                                : "text-dark-green-ink"
                         }`}
                       >
                         {val === null
@@ -795,13 +839,19 @@ export function CompareAnalytics({
                     <td className="px-3">
                       <span
                         className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
-                          row.meetsFairnessFloor
-                            ? "bg-pale-lime/60 text-dark-green-ink"
-                            : "bg-warn-bg text-warn-ink"
+                          row.floorStatus === "below"
+                            ? "bg-warn-bg text-warn-ink"
+                            : row.floorStatus === "na"
+                              ? "bg-light-surface-container-low text-light-on-surface-variant"
+                              : "bg-pale-lime/60 text-dark-green-ink"
                         }`}
                       >
                         {formatPct(row.minCoverageRatio)}{" "}
-                        {row.meetsFairnessFloor ? "Pass" : "Below"}
+                        {row.floorStatus === "na"
+                          ? "N/A"
+                          : row.floorStatus === "pass"
+                            ? "Pass"
+                            : "Below"}
                       </span>
                     </td>
                     <td className="px-3">

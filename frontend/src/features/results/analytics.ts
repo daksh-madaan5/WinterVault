@@ -6,8 +6,11 @@
  *   and its exact paired lastSolvedRequest snapshot.
  * - Never executes substitute optimization or modifies returned solver metrics.
  * - Never divides by zero when computing relative shortage deltas.
- * - Uses dignified non-danger colors for baseline strategies so baselines are
- *   not visually stigmatized merely for being baselines.
+ * - Uses unrounded coverage ratios with contract 1e-8 tolerance for fairness-floor
+ *   classification (never rounded display percentages).
+ * - Never turns missing scenario outcomes into 0 kg unmet demand.
+ * - Uses a schema-forbidden aggregate sentinel ("::aggregate::") that cannot
+ *   collide with any valid scenario ID matching ^[A-Za-z0-9_-]{1,64}$.
  */
 
 import type {
@@ -18,6 +21,17 @@ import type {
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
 
 export type StrategyKey = Plan["strategy"];
+
+/**
+ * Guaranteed non-colliding aggregate selection sentinel.
+ * Schema scenario IDs match ^[A-Za-z0-9_-]{1,64}$, so colons are impossible
+ * in any valid scenario ID.
+ */
+export const AGGREGATE_SCENARIO_KEY = "::aggregate::" as const;
+
+export type ScenarioSelectionKey = typeof AGGREGATE_SCENARIO_KEY | (string & {});
+
+export type FairnessFloorStatus = "pass" | "below" | "na";
 
 export interface StrategyVisualMeta {
   key: StrategyKey;
@@ -78,7 +92,41 @@ export const STRATEGY_META: Record<StrategyKey, StrategyVisualMeta> = {
   },
 };
 
-const EPS = 1e-8;
+export const COVERAGE_RATIO_TOLERANCE = 1e-8;
+
+export function classifyFairnessFloor(
+  coverageRatio: number | null,
+  targetAlpha: number
+): FairnessFloorStatus {
+  if (coverageRatio === null) {
+    return "na";
+  }
+  return coverageRatio + COVERAGE_RATIO_TOLERANCE >= targetAlpha
+    ? "pass"
+    : "below";
+}
+
+/**
+ * Ensures the active scenario selection key is valid for the currently
+ * displayed solved snapshot; resets invalid/stale IDs to AGGREGATE_SCENARIO_KEY.
+ */
+export function resolveValidScenarioSelection(
+  selectedKey: string,
+  solvedRequest: OptimizationRequest,
+  plan?: Plan | null
+): ScenarioSelectionKey {
+  if (selectedKey === AGGREGATE_SCENARIO_KEY) {
+    return AGGREGATE_SCENARIO_KEY;
+  }
+  const inRequest = solvedRequest.scenarios.some((s) => s.id === selectedKey);
+  if (!inRequest) {
+    return AGGREGATE_SCENARIO_KEY;
+  }
+  if (plan && !plan.outcomes.some((o) => o.scenario_id === selectedKey)) {
+    return AGGREGATE_SCENARIO_KEY;
+  }
+  return selectedKey;
+}
 
 export type StrategyComparisonOutcome =
   | "reference"
@@ -96,6 +144,8 @@ export interface StrategyComparisonRow {
   worstUnmetKg: number;
   minCoverageRatio: number | null;
   minCoveragePct: number | null;
+  floorStatus: FairnessFloorStatus;
+  /** Convenience boolean true when floorStatus === "pass". */
   meetsFairnessFloor: boolean;
   totalAllocatedKg: number;
   unusedDispatchCapKg: number;
@@ -141,20 +191,36 @@ export interface CommunityCoveragePoint {
   currentStockKg: number;
   storageCapacityKg: number;
   storageUsedPct: number;
-  requirementKg: number;
-  unmetKg: number;
-  weightedUnmetKg: number;
-  worstUnmetKg: number;
+  /** Null if the requested scenario outcome is absent from the plan. */
+  requirementKg: number | null;
+  /** Null if the requested scenario outcome is absent from the plan. */
+  unmetKg: number | null;
+  weightedUnmetKg: number | null;
+  worstUnmetKg: number | null;
+  /** Unrounded ratio from backend outcome (null for zero-demand or missing outcome). */
   coverageRatio: number | null;
+  /** Display percentage derived from coverageRatio (null when N/A). */
   coveragePct: number | null;
+  floorStatus: FairnessFloorStatus;
   meetsFloor: boolean;
+}
+
+export interface CommunityStrategyCell {
+  /** Display value (percentage 0-100 for coverage, kg for unmet; null when N/A or missing). */
+  value: number | null;
+  /** Exact unrounded coverage ratio when metric === "coverage" (null when zero demand or missing). */
+  rawCoverageRatio: number | null;
+  /** Exact fairness floor classification computed from unrounded rawCoverageRatio. */
+  floorStatus: FairnessFloorStatus;
 }
 
 export interface CommunityStrategyChartRow {
   communityId: string;
   name: string;
-  /** Dynamic strategy values keyed by StrategyKey (percentage 0-100 or unmet kg). */
+  /** Dynamic strategy values keyed by StrategyKey (for Recharts plotting). */
   values: Partial<Record<StrategyKey, number | null>>;
+  /** Rich per-strategy cell metadata preserving unrounded ratio & floor status. */
+  cells: Partial<Record<StrategyKey, CommunityStrategyCell>>;
 }
 
 export interface CorridorUtilizationRow {
@@ -175,10 +241,16 @@ export interface ResourceBudgetBreakdown {
   dispatchCapacityKg: number;
   effectiveDispatchBudgetKg: number;
   totalAllocatedKg: number;
+  /** Unused portion of effective dispatch budget: min(stock, dispatch_cap) - allocated. */
   unusedDispatchCapKg: number;
-  remainingDepotStockKg: number;
-  /** Portion of available stock retained purely because dispatch cap < stock. */
+  /** Portion of available depot stock above effective dispatch budget: stock - min(stock, dispatch_cap). */
   dispatchCappedReserveKg: number;
+  /** Total remaining depot stock: stock - allocated (= unusedDispatchCapKg + dispatchCappedReserveKg). */
+  remainingDepotStockKg: number;
+  /** Mutually exclusive stacked-bar shares of availableStockKg (all 0 when availableStockKg <= 0). */
+  deliveredStockPct: number;
+  unusedBudgetStockPct: number;
+  aboveBudgetStockPct: number;
 }
 
 export function computeResourceBudgetBreakdown(
@@ -189,31 +261,53 @@ export function computeResourceBudgetBreakdown(
     (sum, a) => sum + a.quantity_kg,
     0
   );
+  const availableStockKg = solvedRequest.available_stock_kg;
+  const dispatchCapacityKg = solvedRequest.dispatch_capacity_kg;
   const effectiveDispatchBudgetKg = Math.min(
-    solvedRequest.available_stock_kg,
-    solvedRequest.dispatch_capacity_kg
+    availableStockKg,
+    dispatchCapacityKg
   );
   const unusedDispatchCapKg = Math.max(
     0,
     effectiveDispatchBudgetKg - totalAllocatedKg
   );
-  const remainingDepotStockKg = Math.max(
-    0,
-    solvedRequest.available_stock_kg - totalAllocatedKg
-  );
   const dispatchCappedReserveKg = Math.max(
     0,
-    solvedRequest.available_stock_kg - effectiveDispatchBudgetKg
+    availableStockKg - effectiveDispatchBudgetKg
   );
+  const remainingDepotStockKg = Math.max(0, availableStockKg - totalAllocatedKg);
+
+  // Zero-stock safety: when availableStockKg <= 0, all bar segments MUST be 0%
+  const deliveredStockPct =
+    availableStockKg > 0
+      ? Math.min(100, (totalAllocatedKg / availableStockKg) * 100)
+      : 0;
+  const unusedBudgetStockPct =
+    availableStockKg > 0
+      ? Math.min(100 - deliveredStockPct, (unusedDispatchCapKg / availableStockKg) * 100)
+      : 0;
+  const aboveBudgetStockPct =
+    availableStockKg > 0
+      ? Math.max(
+          0,
+          Math.min(
+            100 - deliveredStockPct - unusedBudgetStockPct,
+            (dispatchCappedReserveKg / availableStockKg) * 100
+          )
+        )
+      : 0;
 
   return {
-    availableStockKg: solvedRequest.available_stock_kg,
-    dispatchCapacityKg: solvedRequest.dispatch_capacity_kg,
+    availableStockKg,
+    dispatchCapacityKg,
     effectiveDispatchBudgetKg,
     totalAllocatedKg,
     unusedDispatchCapKg,
-    remainingDepotStockKg,
     dispatchCappedReserveKg,
+    remainingDepotStockKg,
+    deliveredStockPct,
+    unusedBudgetStockPct,
+    aboveBudgetStockPct,
   };
 }
 
@@ -244,9 +338,11 @@ export function buildStrategyComparisonRows(
       0,
       solvedRequest.available_stock_kg - totalAllocatedKg
     );
-    const meetsFairnessFloor =
-      plan.minimum_coverage_ratio !== null &&
-      plan.minimum_coverage_ratio + EPS >= targetAlpha;
+    const floorStatus = classifyFairnessFloor(
+      plan.minimum_coverage_ratio,
+      targetAlpha
+    );
+    const meetsFairnessFloor = floorStatus === "pass";
 
     const deltaWeightedUnmetKg =
       plan.weighted_unmet_kg - optimizedPlan.weighted_unmet_kg;
@@ -257,16 +353,16 @@ export function buildStrategyComparisonRows(
     let relativeWeightedReductionPct: number | null = null;
 
     if (plan.strategy !== "optimized") {
-      if (Math.abs(deltaWeightedUnmetKg) <= EPS) {
+      if (Math.abs(deltaWeightedUnmetKg) <= COVERAGE_RATIO_TOLERANCE) {
         comparisonOutcome = "tied";
-      } else if (deltaWeightedUnmetKg > EPS) {
+      } else if (deltaWeightedUnmetKg > COVERAGE_RATIO_TOLERANCE) {
         comparisonOutcome = "optimized_better";
       } else {
         comparisonOutcome = "baseline_better";
       }
 
       // Zero-denominator protection: NEVER divide by 0
-      if (plan.weighted_unmet_kg > EPS) {
+      if (plan.weighted_unmet_kg > COVERAGE_RATIO_TOLERANCE) {
         relativeWeightedReductionPct =
           ((plan.weighted_unmet_kg - optimizedPlan.weighted_unmet_kg) /
             plan.weighted_unmet_kg) *
@@ -287,6 +383,7 @@ export function buildStrategyComparisonRows(
         plan.minimum_coverage_ratio !== null
           ? Number((plan.minimum_coverage_ratio * 100).toFixed(1))
           : null,
+      floorStatus,
       meetsFairnessFloor,
       totalAllocatedKg,
       unusedDispatchCapKg,
@@ -320,53 +417,60 @@ export function buildHonestComparisonNarrative(
   }
 
   const allTiedUnmet = baselines.every(
-    (b) => Math.abs(b.weightedUnmetKg - opt.weightedUnmetKg) <= EPS
+    (b) =>
+      Math.abs(b.weightedUnmetKg - opt.weightedUnmetKg) <=
+      COVERAGE_RATIO_TOLERANCE
   );
   const allTiedCoverage = baselines.every(
     (b) =>
-      b.minCoverageRatio !== null &&
-      opt.minCoverageRatio !== null &&
-      Math.abs(b.minCoverageRatio - opt.minCoverageRatio) <= EPS
+      (b.minCoverageRatio === null && opt.minCoverageRatio === null) ||
+      (b.minCoverageRatio !== null &&
+        opt.minCoverageRatio !== null &&
+        Math.abs(b.minCoverageRatio - opt.minCoverageRatio) <=
+          COVERAGE_RATIO_TOLERANCE)
   );
 
-  if (opt.weightedUnmetKg <= EPS && allTiedUnmet) {
+  if (opt.weightedUnmetKg <= COVERAGE_RATIO_TOLERANCE && allTiedUnmet) {
     return {
-      headline: `All evaluated strategies achieve 0 kg weighted unmet demand under these assumptions.`,
-      detail: `Resources and open corridors satisfy all modeled isolation requirements across scenarios while meeting the ${formatPct(targetAlpha, 0)} fairness floor.`,
+      headline: `All evaluated strategies achieve 0 kg weighted unmet demand under the submitted assumptions.`,
+      detail: `Returned outcomes show zero remaining shortage across all modeled scenarios for every evaluated strategy.`,
     };
   }
 
   if (allTiedUnmet && allTiedCoverage) {
     return {
       headline: `All ${rows.length} evaluated strategies tie at ${formatKg(opt.weightedUnmetKg)} weighted unmet demand and ${formatPct(opt.minCoverageRatio)} minimum coverage.`,
-      detail: `Physical bottleneck or storage limits bind every strategy identically under the submitted network.`,
+      detail: `Returned metrics show identical weighted unmet demand and minimum community coverage across all ${rows.length} strategies under the submitted assumptions.`,
     };
   }
 
   const anyBaselineLowerUnmet = baselines.find(
-    (b) => b.weightedUnmetKg + EPS < opt.weightedUnmetKg
+    (b) => b.weightedUnmetKg + COVERAGE_RATIO_TOLERANCE < opt.weightedUnmetKg
   );
   if (anyBaselineLowerUnmet) {
-    const violatedFloor = !anyBaselineLowerUnmet.meetsFairnessFloor;
+    const violatedFloor = anyBaselineLowerUnmet.floorStatus === "below";
     return {
       headline: `Optimized plan achieves ${formatKg(opt.weightedUnmetKg)} weighted unmet demand while strictly enforcing the ${formatPct(targetAlpha, 0)} fairness floor.`,
       detail: violatedFloor
-        ? `${anyBaselineLowerUnmet.label} records lower weighted unmet (${formatKg(anyBaselineLowerUnmet.weightedUnmetKg)}) because heuristics do not enforce the hard ${formatPct(targetAlpha, 0)} floor (its minimum coverage drops to ${formatPct(anyBaselineLowerUnmet.minCoverageRatio)}).`
-        : `${anyBaselineLowerUnmet.label} achieves ${formatKg(anyBaselineLowerUnmet.weightedUnmetKg)} weighted unmet; review scenario-level and coverage trade-offs below.`,
+        ? `${anyBaselineLowerUnmet.label} records lower weighted unmet (${formatKg(anyBaselineLowerUnmet.weightedUnmetKg)}) because baseline heuristics do not enforce the hard ${formatPct(targetAlpha, 0)} floor (its minimum coverage is ${formatPct(anyBaselineLowerUnmet.minCoverageRatio)}).`
+        : `${anyBaselineLowerUnmet.label} achieves ${formatKg(anyBaselineLowerUnmet.weightedUnmetKg)} weighted unmet; inspect scenario-level and coverage outcomes below.`,
     };
   }
 
   const strictlyWorseUnmet = baselines.filter(
-    (b) => b.weightedUnmetKg - opt.weightedUnmetKg > EPS
+    (b) => b.weightedUnmetKg - opt.weightedUnmetKg > COVERAGE_RATIO_TOLERANCE
   );
   const tiedUnmetLowerCov = baselines.filter(
     (b) =>
-      Math.abs(b.weightedUnmetKg - opt.weightedUnmetKg) <= EPS &&
+      Math.abs(b.weightedUnmetKg - opt.weightedUnmetKg) <=
+        COVERAGE_RATIO_TOLERANCE &&
       b.minCoverageRatio !== null &&
       opt.minCoverageRatio !== null &&
-      b.minCoverageRatio + EPS < opt.minCoverageRatio
+      b.minCoverageRatio + COVERAGE_RATIO_TOLERANCE < opt.minCoverageRatio
   );
-  const belowFloorCount = baselines.filter((b) => !b.meetsFairnessFloor).length;
+  const belowFloorCount = baselines.filter(
+    (b) => b.floorStatus === "below"
+  ).length;
 
   const detailParts: string[] = [];
   if (strictlyWorseUnmet.length > 0) {
@@ -384,7 +488,7 @@ export function buildHonestComparisonNarrative(
       ...tiedUnmetLowerCov.map((b) => b.minCoverageRatio ?? 1)
     );
     detailParts.push(
-      `Ties ${tiedNames} on weighted unmet (${formatKg(opt.weightedUnmetKg)}) while raising minimum community coverage from ${formatPct(lowestTiedCov)} to ${formatPct(opt.minCoverageRatio)}.`
+      `Ties ${tiedNames} on weighted unmet (${formatKg(opt.weightedUnmetKg)}) while achieving higher minimum community coverage (${formatPct(opt.minCoverageRatio)} vs ${formatPct(lowestTiedCov)}).`
     );
   }
   if (belowFloorCount > 0) {
@@ -429,7 +533,9 @@ export function buildScenarioShortageSeries(
       weightPct: Math.round(weight * 100),
       totalUnmetKg: outcome.total_unmet_kg,
       totalRequirementKg,
-      weightedContributionKg: Number((weight * outcome.total_unmet_kg).toFixed(2)),
+      weightedContributionKg: Number(
+        (weight * outcome.total_unmet_kg).toFixed(2)
+      ),
       minCoverageRatio,
       minCoveragePct:
         minCoverageRatio !== null
@@ -453,7 +559,7 @@ export function buildScenarioShortageSeries(
 export function buildCommunityCoverageSeries(
   plan: Plan,
   solvedRequest: OptimizationRequest,
-  scenarioId: "min" | string = "min"
+  scenarioKey: ScenarioSelectionKey = AGGREGATE_SCENARIO_KEY
 ): CommunityCoveragePoint[] {
   const weightByScenario = new Map(
     solvedRequest.scenarios.map((s) => [s.id, s.weight])
@@ -465,6 +571,7 @@ export function buildCommunityCoverageSeries(
 
   return solvedRequest.communities.map((comm) => {
     const allocatedKg = allocByComm.get(comm.id) ?? 0;
+    let foundAnyOutcome = false;
     let weightedUnmetKg = 0;
     let worstUnmetKg = 0;
     let minCov: number | null = null;
@@ -473,6 +580,7 @@ export function buildCommunityCoverageSeries(
     for (const outcome of plan.outcomes) {
       const cOut = outcome.communities.find((c) => c.community_id === comm.id);
       if (!cOut) continue;
+      foundAnyOutcome = true;
       const w = weightByScenario.get(outcome.scenario_id) ?? 0;
       weightedUnmetKg += w * cOut.unmet_kg;
       worstUnmetKg = Math.max(worstUnmetKg, cOut.unmet_kg);
@@ -485,20 +593,27 @@ export function buildCommunityCoverageSeries(
       }
     }
 
-    let selectedCov = minCov;
-    let selectedUnmet = worstUnmetKg;
-    let selectedReq = maxReq;
+    let selectedCov: number | null = foundAnyOutcome ? minCov : null;
+    let selectedUnmet: number | null = foundAnyOutcome ? worstUnmetKg : null;
+    let selectedReq: number | null = foundAnyOutcome ? maxReq : null;
 
-    if (scenarioId !== "min") {
+    if (scenarioKey !== AGGREGATE_SCENARIO_KEY) {
       const targetOutcome = plan.outcomes.find(
-        (o) => o.scenario_id === scenarioId
+        (o) => o.scenario_id === scenarioKey
       );
       const cOut = targetOutcome?.communities.find(
         (c) => c.community_id === comm.id
       );
-      selectedCov = cOut?.coverage_ratio ?? null;
-      selectedUnmet = cOut?.unmet_kg ?? 0;
-      selectedReq = cOut?.requirement_kg ?? 0;
+      // Never fabricate 0 kg unmet when a scenario or community outcome is missing
+      if (cOut) {
+        selectedCov = cOut.coverage_ratio;
+        selectedUnmet = cOut.unmet_kg;
+        selectedReq = cOut.requirement_kg;
+      } else {
+        selectedCov = null;
+        selectedUnmet = null;
+        selectedReq = null;
+      }
     }
 
     const totalStoredKg = comm.current_stock_kg + allocatedKg;
@@ -506,6 +621,8 @@ export function buildCommunityCoverageSeries(
       comm.storage_capacity_kg > 0
         ? Math.min(100, (totalStoredKg / comm.storage_capacity_kg) * 100)
         : 0;
+
+    const floorStatus = classifyFairnessFloor(selectedCov, targetAlpha);
 
     return {
       communityId: comm.id,
@@ -516,12 +633,15 @@ export function buildCommunityCoverageSeries(
       storageUsedPct,
       requirementKg: selectedReq,
       unmetKg: selectedUnmet,
-      weightedUnmetKg: Number(weightedUnmetKg.toFixed(2)),
-      worstUnmetKg,
+      weightedUnmetKg: foundAnyOutcome
+        ? Number(weightedUnmetKg.toFixed(2))
+        : null,
+      worstUnmetKg: foundAnyOutcome ? worstUnmetKg : null,
       coverageRatio: selectedCov,
       coveragePct:
         selectedCov !== null ? Number((selectedCov * 100).toFixed(1)) : null,
-      meetsFloor: selectedCov === null || selectedCov + EPS >= targetAlpha,
+      floorStatus,
+      meetsFloor: floorStatus !== "below",
     };
   });
 }
@@ -529,54 +649,97 @@ export function buildCommunityCoverageSeries(
 export function buildCommunityStrategyMatrix(
   plans: Plan[],
   solvedRequest: OptimizationRequest,
-  scenarioId: "min" | string,
+  scenarioKey: ScenarioSelectionKey,
   metric: "coverage" | "unmet"
 ): CommunityStrategyChartRow[] {
   const weightByScenario = new Map(
     solvedRequest.scenarios.map((s) => [s.id, s.weight])
   );
+  const targetAlpha = solvedRequest.minimum_coverage_target;
 
   return solvedRequest.communities.map((comm) => {
     const values: Partial<Record<StrategyKey, number | null>> = {};
+    const cells: Partial<Record<StrategyKey, CommunityStrategyCell>> = {};
 
     for (const plan of plans) {
-      if (scenarioId === "min") {
-        if (metric === "coverage") {
-          const ratios = plan.outcomes
-            .map(
-              (o) =>
-                o.communities.find((c) => c.community_id === comm.id)
-                  ?.coverage_ratio
-            )
-            .filter((r): r is number => typeof r === "number");
-          values[plan.strategy] =
-            ratios.length > 0
-              ? Number((Math.min(...ratios) * 100).toFixed(1))
-              : null;
-        } else {
-          let weightedUnmet = 0;
-          for (const outcome of plan.outcomes) {
-            const cOut = outcome.communities.find(
-              (c) => c.community_id === comm.id
-            );
-            if (!cOut) continue;
-            weightedUnmet +=
-              (weightByScenario.get(outcome.scenario_id) ?? 0) * cOut.unmet_kg;
+      if (scenarioKey === AGGREGATE_SCENARIO_KEY) {
+        let foundAnyOutcome = false;
+        let weightedUnmet = 0;
+        const ratios: number[] = [];
+
+        for (const outcome of plan.outcomes) {
+          const cOut = outcome.communities.find(
+            (c) => c.community_id === comm.id
+          );
+          if (!cOut) continue;
+          foundAnyOutcome = true;
+          weightedUnmet +=
+            (weightByScenario.get(outcome.scenario_id) ?? 0) * cOut.unmet_kg;
+          if (typeof cOut.coverage_ratio === "number") {
+            ratios.push(cOut.coverage_ratio);
           }
-          values[plan.strategy] = Number(weightedUnmet.toFixed(2));
+        }
+
+        const rawMinCov = ratios.length > 0 ? Math.min(...ratios) : null;
+        const floorStatus = classifyFairnessFloor(rawMinCov, targetAlpha);
+
+        if (metric === "coverage") {
+          const displayPct =
+            rawMinCov !== null ? Number((rawMinCov * 100).toFixed(1)) : null;
+          values[plan.strategy] = displayPct;
+          cells[plan.strategy] = {
+            value: displayPct,
+            rawCoverageRatio: rawMinCov,
+            floorStatus,
+          };
+        } else {
+          const displayUnmet = foundAnyOutcome
+            ? Number(weightedUnmet.toFixed(2))
+            : null;
+          values[plan.strategy] = displayUnmet;
+          cells[plan.strategy] = {
+            value: displayUnmet,
+            rawCoverageRatio: rawMinCov,
+            floorStatus,
+          };
         }
       } else {
-        const outcome = plan.outcomes.find((o) => o.scenario_id === scenarioId);
+        const outcome = plan.outcomes.find((o) => o.scenario_id === scenarioKey);
         const cOut = outcome?.communities.find(
           (c) => c.community_id === comm.id
         );
+
+        // Missing scenario or community outcome -> explicit null (never fabricated 0)
+        if (!cOut) {
+          values[plan.strategy] = null;
+          cells[plan.strategy] = {
+            value: null,
+            rawCoverageRatio: null,
+            floorStatus: "na",
+          };
+          continue;
+        }
+
+        const rawCov = cOut.coverage_ratio;
+        const floorStatus = classifyFairnessFloor(rawCov, targetAlpha);
+
         if (metric === "coverage") {
-          values[plan.strategy] =
-            cOut?.coverage_ratio !== null && cOut?.coverage_ratio !== undefined
-              ? Number((cOut.coverage_ratio * 100).toFixed(1))
-              : null;
+          const displayPct =
+            rawCov !== null ? Number((rawCov * 100).toFixed(1)) : null;
+          values[plan.strategy] = displayPct;
+          cells[plan.strategy] = {
+            value: displayPct,
+            rawCoverageRatio: rawCov,
+            floorStatus,
+          };
         } else {
-          values[plan.strategy] = cOut ? Number(cOut.unmet_kg.toFixed(2)) : 0;
+          const displayUnmet = Number(cOut.unmet_kg.toFixed(2));
+          values[plan.strategy] = displayUnmet;
+          cells[plan.strategy] = {
+            value: displayUnmet,
+            rawCoverageRatio: rawCov,
+            floorStatus,
+          };
         }
       }
     }
@@ -585,6 +748,7 @@ export function buildCommunityStrategyMatrix(
       communityId: comm.id,
       name: comm.name.split(" (")[0],
       values,
+      cells,
     };
   });
 }

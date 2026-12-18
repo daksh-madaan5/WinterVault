@@ -15,15 +15,20 @@ import { WinterVaultApiClient } from "@/services/apiClient";
 import { buildSupplyPlanCsv, canExportPlanCsv } from "@/services/csvExport";
 import { setMockPreset } from "@/services/mockFixtures";
 import {
+  AGGREGATE_SCENARIO_KEY,
   buildCommunityCoverageSeries,
   buildCommunityStrategyMatrix,
   buildCorridorUtilizationRows,
   buildHonestComparisonNarrative,
   buildScenarioShortageSeries,
   buildStrategyComparisonRows,
+  classifyFairnessFloor,
   computeResourceBudgetBreakdown,
+  resolveValidScenarioSelection,
   STRATEGY_META,
 } from "@/features/results/analytics";
+import { OptimizeAnalytics } from "@/features/results/OptimizeAnalytics";
+import { CompareAnalytics } from "@/features/results/CompareAnalytics";
 
 afterEach(() => {
   setMockPreset("rep_with_operator");
@@ -148,7 +153,12 @@ describe("WP09 pure analytical derivations, ties, zero denominators, and honesty
 
   it("computes community-by-strategy matrices accurately across scenarios and metrics", () => {
     const plans = [repRes.plan!, ...repRes.baselines];
-    const covMin = buildCommunityStrategyMatrix(plans, repReq, "min", "coverage");
+    const covMin = buildCommunityStrategyMatrix(
+      plans,
+      repReq,
+      AGGREGATE_SCENARIO_KEY,
+      "coverage"
+    );
     const zanglaMin = covMin.find((r) => r.communityId === "COM_ZANGLA")!;
     expect(zanglaMin.values.optimized).toBe(97.3);
     expect(zanglaMin.values.operator).toBe(80.0);
@@ -210,6 +220,149 @@ describe("WP09 pure analytical derivations, ties, zero denominators, and honesty
     expect(csv).toContain(`"'=HYPERLINK(""http://evil.test"",""Karsha"")"`);
     // Numeric allocation remains unprefixed
     expect(csv).toContain(",3850,");
+  });
+
+  it("hardens resource bar percentages (including 0 kg stock), unrounded fairness floor checks, non-colliding scenario sentinel, missing outcomes, and honest tie narratives", () => {
+    // 1. Resource budget mutually exclusive shares add to 100%, and 0 kg stock stays 0%
+    const repBudget = computeResourceBudgetBreakdown(repRes.plan!, repReq);
+    expect(repBudget.dispatchCappedReserveKg).toBe(2000);
+    expect(
+      repBudget.deliveredStockPct +
+        repBudget.unusedBudgetStockPct +
+        repBudget.aboveBudgetStockPct
+    ).toBeCloseTo(100, 6);
+
+    const zeroStockReq = { ...minReq, available_stock_kg: 0, dispatch_capacity_kg: 0 };
+    const zeroStockPlan = structuredClone(minRes.plan!);
+    zeroStockPlan.allocations = zeroStockPlan.allocations.map((a) => ({
+      ...a,
+      quantity_kg: 0,
+    }));
+    const zeroBudget = computeResourceBudgetBreakdown(zeroStockPlan, zeroStockReq);
+    expect(zeroBudget.deliveredStockPct).toBe(0);
+    expect(zeroBudget.unusedBudgetStockPct).toBe(0);
+    expect(zeroBudget.aboveBudgetStockPct).toBe(0);
+
+    // 2. Non-colliding aggregate sentinel allows a legitimate scenario literally named "min"
+    const minIdReq = structuredClone(minReq);
+    minIdReq.scenarios[0].id = "min";
+    const minIdPlan = structuredClone(minRes.plan!);
+    minIdPlan.outcomes[0].scenario_id = "min";
+    expect(AGGREGATE_SCENARIO_KEY).not.toBe("min");
+    expect(resolveValidScenarioSelection("min", minIdReq, minIdPlan)).toBe("min");
+    expect(
+      resolveValidScenarioSelection("SCN_NON_EXISTENT", minIdReq, minIdPlan)
+    ).toBe(AGGREGATE_SCENARIO_KEY);
+
+    // 3. Missing scenario IDs never fabricate 0 kg unmet demand
+    const missingSeries = buildCommunityCoverageSeries(
+      repRes.plan!,
+      repReq,
+      "SCN_DOES_NOT_EXIST"
+    );
+    expect(missingSeries.every((c) => c.unmetKg === null && c.coverageRatio === null && c.floorStatus === "na")).toBe(true);
+
+    const missingMatrix = buildCommunityStrategyMatrix(
+      [repRes.plan!],
+      repReq,
+      "SCN_DOES_NOT_EXIST",
+      "unmet"
+    );
+    expect(missingMatrix.every((r) => r.values.optimized === null)).toBe(true);
+
+    // 4. Unrounded fairness-floor precision (0.5996 displays as 60.0% but is strictly BELOW 0.60!)
+    expect(classifyFairnessFloor(0.5996, 0.6)).toBe("below");
+    expect(classifyFairnessFloor(0.6 - 5e-9, 0.6)).toBe("pass");
+    expect(classifyFairnessFloor(null, 0.6)).toBe("na");
+
+    const roundingPlan = structuredClone(minRes.plan!);
+    roundingPlan.outcomes[0].communities[0].coverage_ratio = 0.5996;
+    const roundingReq = { ...minReq, minimum_coverage_target: 0.6 };
+    const roundingMatrix = buildCommunityStrategyMatrix(
+      [roundingPlan],
+      roundingReq,
+      AGGREGATE_SCENARIO_KEY,
+      "coverage"
+    );
+    // Display rounds to 60.0, yet unrounded ratio 0.5996 is strictly classified "below"
+    expect(roundingMatrix[0].cells.optimized?.value).toBe(60.0);
+    expect(roundingMatrix[0].cells.optimized?.rawCoverageRatio).toBe(0.5996);
+    expect(roundingMatrix[0].cells.optimized?.floorStatus).toBe("below");
+
+    // 5. Tied strategy narrative avoids unsupported causal claims about bottlenecks/storage
+    const botRows = buildStrategyComparisonRows(botRes, botReq);
+    const botNarrative = buildHonestComparisonNarrative(
+      botRows,
+      botReq.minimum_coverage_target
+    );
+    expect(botNarrative.detail).not.toMatch(/bottleneck|storage limits bind/i);
+  });
+
+  it("resets stale scenario selection across consecutive solves with different scenario IDs and shows accurate 3-stage explanation & zero-demand N/A", async () => {
+    const { rerender } = render(
+      <>
+        <OptimizeAnalytics result={repRes} solvedRequest={repReq} />
+        <CompareAnalytics
+          result={repRes}
+          solvedRequest={repReq}
+          isFixturePair={true}
+          isResultStale={false}
+        />
+      </>
+    );
+
+    // Accurate 3-stage lexicographic explanation (Stage 2 = minimize total allocated grain, never worst-scenario shortage)
+    expect(
+      screen.getByText(/\(2\) minimize total allocated grain/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/minimized worst-scenario shortage/i)
+    ).not.toBeInTheDocument();
+
+    // Mutually exclusive warehouse breakdown legend + separate Total Remaining Depot Stock
+    expect(screen.getByText(/Stock Above Dispatch Cap: 2,000 kg/i)).toBeInTheDocument();
+    expect(screen.getByText(/Total Remaining Depot Stock:/i)).toBeInTheDocument();
+
+    // Select Severe 25-day isolation on Solve #1 in both Optimize & Compare
+    const severeTabs = screen.getAllByRole("tab", {
+      name: /Severe 25-day isolation/i,
+    });
+    fireEvent.click(severeTabs[0]);
+    fireEvent.click(severeTabs[1]);
+    expect(severeTabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(severeTabs[1]).toHaveAttribute("aria-selected", "true");
+
+    // Consecutive Solve #2 has completely different scenario ID (SCN_BOTTLENECK) and a zero-demand community
+    const botResWithZeroDemand = structuredClone(botRes);
+    botResWithZeroDemand.plan!.outcomes[0].communities[1].requirement_kg = 0;
+    botResWithZeroDemand.plan!.outcomes[0].communities[1].unmet_kg = 0;
+    botResWithZeroDemand.plan!.outcomes[0].communities[1].coverage_ratio = null;
+
+    rerender(
+      <>
+        <OptimizeAnalytics result={botResWithZeroDemand} solvedRequest={botReq} />
+        <CompareAnalytics
+          result={botResWithZeroDemand}
+          solvedRequest={botReq}
+          isFixturePair={true}
+          isResultStale={false}
+        />
+      </>
+    );
+
+    // Previous SCN_SEVERE_BLIZZARD selection resets cleanly to aggregate mode on both views
+    await waitFor(() => {
+      expect(
+        screen.getByRole("tab", { name: /^Worst-Case Floor$/i })
+      ).toHaveAttribute("aria-selected", "true");
+      expect(
+        screen.getByRole("tab", { name: /^Min Across Scenarios$/i })
+      ).toHaveAttribute("aria-selected", "true");
+    });
+
+    // Zero-demand community reports N/A (not 0% or a fairness violation)
+    expect(screen.getAllByText(/^N\/A$/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/not a floor violation/i)).toBeInTheDocument();
   });
 });
 

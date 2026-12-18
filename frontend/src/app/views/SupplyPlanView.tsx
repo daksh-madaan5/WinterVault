@@ -12,6 +12,7 @@ import { SourceBadge } from "@/app/components/SourceBadge";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
 import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
 import {
+  AGGREGATE_SCENARIO_KEY,
   buildCommunityCoverageSeries,
   buildCorridorUtilizationRows,
   computeResourceBudgetBreakdown,
@@ -172,23 +173,13 @@ export function SupplyPlanView() {
   const communityRows = buildCommunityCoverageSeries(
     plan,
     lastSolvedRequest,
-    "min"
+    AGGREGATE_SCENARIO_KEY
   );
   const corridorRows = buildCorridorUtilizationRows(
     plan,
     lastSolvedRequest,
     nodeNameById
   );
-
-  const deliveredPct =
-    budget.availableStockKg > 0
-      ? (budget.totalAllocatedKg / budget.availableStockKg) * 100
-      : 0;
-  const unusedCapPct =
-    budget.availableStockKg > 0
-      ? (budget.unusedDispatchCapKg / budget.availableStockKg) * 100
-      : 0;
-  const reserveAboveCapPct = Math.max(0, 100 - deliveredPct - unusedCapPct);
 
   async function handleCopyCsv() {
     if (!csvPayload || !navigator.clipboard?.writeText) return;
@@ -272,25 +263,38 @@ export function SupplyPlanView() {
           <div
             className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/15"
             role="img"
-            aria-label={`Warehouse stock allocation bar: ${formatKg(budget.totalAllocatedKg, 0)} delivered, ${formatKg(budget.unusedDispatchCapKg, 0)} unused dispatch capacity, ${formatKg(budget.dispatchCappedReserveKg, 0)} retained reserve`}
+            aria-label={
+              budget.availableStockKg > 0
+                ? `Warehouse stock allocation bar: ${formatKg(budget.totalAllocatedKg, 0)} recommended allocation, ${formatKg(budget.unusedDispatchCapKg, 0)} unused effective dispatch budget, ${formatKg(budget.dispatchCappedReserveKg, 0)} stock above dispatch cap (total remaining depot stock: ${formatKg(budget.remainingDepotStockKg, 0)})`
+                : "Warehouse stock allocation bar: 0 kg available depot stock"
+            }
           >
-            <div
-              className="h-full bg-vibrant-lime"
-              style={{ width: `${deliveredPct}%` }}
-            />
-            <div
-              className="h-full bg-pale-lime/50"
-              style={{ width: `${unusedCapPct}%` }}
-            />
-            <div
-              className="h-full bg-white/25"
-              style={{ width: `${reserveAboveCapPct}%` }}
-            />
+            {budget.availableStockKg > 0 && (
+              <>
+                <div
+                  className="h-full bg-vibrant-lime"
+                  style={{ width: `${budget.deliveredStockPct}%` }}
+                  title={`Recommended Allocation: ${formatKg(budget.totalAllocatedKg, 0)}`}
+                />
+                <div
+                  className="h-full bg-pale-lime/55"
+                  style={{ width: `${budget.unusedBudgetStockPct}%` }}
+                  title={`Unused Effective Budget: ${formatKg(budget.unusedDispatchCapKg, 0)}`}
+                />
+                <div
+                  className="h-full bg-white/30"
+                  style={{ width: `${budget.aboveBudgetStockPct}%` }}
+                  title={`Stock Above Dispatch Cap: ${formatKg(budget.dispatchCappedReserveKg, 0)}`}
+                />
+              </>
+            )}
           </div>
           <div className="flex flex-wrap justify-between gap-2 font-label text-[11px] text-pale-lime tabular-nums">
             <span>
-              Depot Stock: {formatKg(budget.availableStockKg, 0)} · Effective
-              Dispatch Budget: {formatKg(budget.effectiveDispatchBudgetKg, 0)}
+              Allocated: {formatKg(budget.totalAllocatedKg, 0)} · Unused Budget:{" "}
+              {formatKg(budget.unusedDispatchCapKg, 0)} · Above Cap:{" "}
+              {formatKg(budget.dispatchCappedReserveKg, 0)} (Total Remaining:{" "}
+              {formatKg(budget.remainingDepotStockKg, 0)})
             </span>
             <span>
               Worst-Scenario Unmet: {formatKg(plan.worst_unmet_kg)} · Hard
@@ -346,14 +350,20 @@ export function SupplyPlanView() {
                         · Weighted Unmet:{" "}
                         <strong
                           className={
+                            row.weightedUnmetKg !== null &&
                             row.weightedUnmetKg > 0
                               ? "text-shortage-ink"
                               : "text-deep-forest"
                           }
                         >
-                          {formatKg(row.weightedUnmetKg)}
+                          {row.weightedUnmetKg !== null
+                            ? formatKg(row.weightedUnmetKg)
+                            : "N/A"}
                         </strong>{" "}
-                        · Worst: {formatKg(row.worstUnmetKg)}
+                        · Worst:{" "}
+                        {row.worstUnmetKg !== null
+                          ? formatKg(row.worstUnmetKg)
+                          : "N/A"}
                       </span>
                     </div>
                     <span className="font-display text-headline-sm text-deep-forest">

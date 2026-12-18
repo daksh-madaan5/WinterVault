@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -16,9 +16,12 @@ import type {
 } from "@contracts/ts/index";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
 import {
+  AGGREGATE_SCENARIO_KEY,
   buildCommunityCoverageSeries,
   buildScenarioShortageSeries,
   computeResourceBudgetBreakdown,
+  resolveValidScenarioSelection,
+  type ScenarioSelectionKey,
 } from "./analytics";
 import { SoftAlpineTooltipCard } from "./ChartTooltip";
 
@@ -31,11 +34,21 @@ export function OptimizeAnalytics({
   result,
   solvedRequest,
 }: OptimizeAnalyticsProps) {
-  const [selectedScenarioId, setSelectedScenarioId] = useState<"min" | string>(
-    "min"
-  );
+  const [selectedScenarioId, setSelectedScenarioId] =
+    useState<ScenarioSelectionKey>(AGGREGATE_SCENARIO_KEY);
 
   const plan = result.plan;
+
+  const effectiveScenarioId = useMemo(
+    () => resolveValidScenarioSelection(selectedScenarioId, solvedRequest, plan),
+    [selectedScenarioId, solvedRequest, plan]
+  );
+
+  useEffect(() => {
+    if (effectiveScenarioId !== selectedScenarioId) {
+      setSelectedScenarioId(effectiveScenarioId);
+    }
+  }, [effectiveScenarioId, selectedScenarioId]);
 
   const scenarioSeries = useMemo(
     () => (plan ? buildScenarioShortageSeries(plan, solvedRequest) : []),
@@ -45,9 +58,9 @@ export function OptimizeAnalytics({
   const communitySeries = useMemo(
     () =>
       plan
-        ? buildCommunityCoverageSeries(plan, solvedRequest, selectedScenarioId)
+        ? buildCommunityCoverageSeries(plan, solvedRequest, effectiveScenarioId)
         : [],
-    [plan, solvedRequest, selectedScenarioId]
+    [plan, solvedRequest, effectiveScenarioId]
   );
 
   const budget = useMemo(
@@ -66,21 +79,12 @@ export function OptimizeAnalytics({
   );
 
   const activeScenarioPoint =
-    selectedScenarioId === "min"
+    effectiveScenarioId === AGGREGATE_SCENARIO_KEY
       ? null
-      : scenarioSeries.find((s) => s.scenarioId === selectedScenarioId) ?? null;
+      : scenarioSeries.find((s) => s.scenarioId === effectiveScenarioId) ?? null;
 
-  const deliveredSharePct =
-    budget.availableStockKg > 0
-      ? (budget.totalAllocatedKg / budget.availableStockKg) * 100
-      : 0;
-  const unusedCapSharePct =
-    budget.availableStockKg > 0
-      ? (budget.unusedDispatchCapKg / budget.availableStockKg) * 100
-      : 0;
-  const reserveSharePct = Math.max(
-    0,
-    100 - deliveredSharePct - unusedCapSharePct
+  const zeroDemandCommunities = communitySeries.filter(
+    (c) => c.floorStatus === "na"
   );
 
   return (
@@ -112,10 +116,10 @@ export function OptimizeAnalytics({
             <button
               type="button"
               role="tab"
-              aria-selected={selectedScenarioId === "min"}
-              onClick={() => setSelectedScenarioId("min")}
+              aria-selected={effectiveScenarioId === AGGREGATE_SCENARIO_KEY}
+              onClick={() => setSelectedScenarioId(AGGREGATE_SCENARIO_KEY)}
               className={`rounded-full px-3 py-1 font-label text-label-sm ${
-                selectedScenarioId === "min"
+                effectiveScenarioId === AGGREGATE_SCENARIO_KEY
                   ? "bg-deep-forest font-semibold text-vibrant-lime"
                   : "bg-light-surface-container-low text-light-on-surface-variant hover:text-dark-green-ink"
               }`}
@@ -123,7 +127,7 @@ export function OptimizeAnalytics({
               Worst-Case Floor
             </button>
             {scenarioSeries.map((sc) => {
-              const active = selectedScenarioId === sc.scenarioId;
+              const active = effectiveScenarioId === sc.scenarioId;
               return (
                 <button
                   key={sc.scenarioId}
@@ -217,7 +221,7 @@ export function OptimizeAnalytics({
                   style={{ cursor: "pointer" }}
                 >
                   {scenarioSeries.map((entry) => {
-                    const isSelected = selectedScenarioId === entry.scenarioId;
+                    const isSelected = effectiveScenarioId === entry.scenarioId;
                     const fill =
                       entry.totalUnmetKg <= 1e-8
                         ? "#123524"
@@ -229,7 +233,10 @@ export function OptimizeAnalytics({
                         key={entry.scenarioId}
                         fill={fill}
                         opacity={
-                          selectedScenarioId === "min" || isSelected ? 1 : 0.55
+                          effectiveScenarioId === AGGREGATE_SCENARIO_KEY ||
+                          isSelected
+                            ? 1
+                            : 0.55
                         }
                       />
                     );
@@ -329,8 +336,16 @@ export function OptimizeAnalytics({
                         items={[
                           {
                             label: "Coverage",
-                            value: formatPct(row.coverageRatio),
-                            color: row.meetsFloor ? "#9FE870" : "#B45309",
+                            value:
+                              row.floorStatus === "na"
+                                ? "N/A (0 demand)"
+                                : formatPct(row.coverageRatio),
+                            color:
+                              row.floorStatus === "below"
+                                ? "#B45309"
+                                : row.floorStatus === "pass"
+                                  ? "#9FE870"
+                                  : "#94A89B",
                           },
                           {
                             label: "Allocated Delivery",
@@ -338,11 +353,17 @@ export function OptimizeAnalytics({
                           },
                           {
                             label: "Unmet Demand",
-                            value: formatKg(row.unmetKg),
+                            value:
+                              row.unmetKg !== null
+                                ? formatKg(row.unmetKg)
+                                : "N/A",
                           },
                           {
                             label: "Requirement",
-                            value: formatKg(row.requirementKg, 0),
+                            value:
+                              row.requirementKg !== null
+                                ? formatKg(row.requirementKg, 0)
+                                : "N/A",
                           },
                         ]}
                       />
@@ -371,7 +392,13 @@ export function OptimizeAnalytics({
                   {communitySeries.map((entry) => (
                     <Cell
                       key={entry.communityId}
-                      fill={entry.meetsFloor ? "#123524" : "#B45309"}
+                      fill={
+                        entry.floorStatus === "below"
+                          ? "#B45309"
+                          : entry.floorStatus === "na"
+                            ? "#94A89B"
+                            : "#123524"
+                      }
                     />
                   ))}
                 </Bar>
@@ -385,6 +412,14 @@ export function OptimizeAnalytics({
               {formatPct(solvedRequest.minimum_coverage_target, 0)}
             </strong>{" "}
             coverage across every modeled scenario.
+            {zeroDemandCommunities.length > 0 && (
+              <>
+                {" "}
+                Zero-demand communities (
+                {zeroDemandCommunities.map((c) => c.name).join(", ")}) report{" "}
+                <strong>N/A</strong> coverage (not a floor violation).
+              </>
+            )}
           </p>
         </section>
       </div>
@@ -398,50 +433,70 @@ export function OptimizeAnalytics({
             </h2>
             <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
               {formatKg(budget.availableStockKg, 0)} Depot Stock ·{" "}
-              {formatKg(budget.effectiveDispatchBudgetKg, 0)} Effective Cap
+              {formatKg(budget.effectiveDispatchBudgetKg, 0)} Effective Budget
             </span>
           </div>
 
           <div
             className="flex h-4 w-full overflow-hidden rounded-full bg-light-surface-container-low"
             role="img"
-            aria-label={`Warehouse stock breakdown: ${formatKg(budget.totalAllocatedKg, 0)} recommended delivery, ${formatKg(budget.unusedDispatchCapKg, 0)} unused dispatch capacity, and ${formatKg(budget.dispatchCappedReserveKg, 0)} depot reserve above fleet cap`}
+            aria-label={
+              budget.availableStockKg > 0
+                ? `Warehouse stock breakdown: ${formatKg(budget.totalAllocatedKg, 0)} recommended allocation, ${formatKg(budget.unusedDispatchCapKg, 0)} unused effective dispatch budget, and ${formatKg(budget.dispatchCappedReserveKg, 0)} stock above effective dispatch budget (total remaining depot stock: ${formatKg(budget.remainingDepotStockKg, 0)})`
+                : "Warehouse stock breakdown: 0 kg available depot stock"
+            }
           >
-            <div
-              className="h-full bg-deep-forest"
-              style={{ width: `${deliveredSharePct}%` }}
-              title={`Recommended Delivery: ${formatKg(budget.totalAllocatedKg, 0)}`}
-            />
-            <div
-              className="h-full bg-vibrant-lime"
-              style={{ width: `${unusedCapSharePct}%` }}
-              title={`Unused Dispatch Capacity: ${formatKg(budget.unusedDispatchCapKg, 0)}`}
-            />
-            <div
-              className="h-full bg-alpine-sage"
-              style={{ width: `${reserveSharePct}%` }}
-              title={`Depot Reserve Above Dispatch Cap: ${formatKg(budget.dispatchCappedReserveKg, 0)}`}
-            />
+            {budget.availableStockKg > 0 && (
+              <>
+                <div
+                  className="h-full bg-deep-forest"
+                  style={{ width: `${budget.deliveredStockPct}%` }}
+                  title={`Recommended Allocation: ${formatKg(budget.totalAllocatedKg, 0)}`}
+                />
+                <div
+                  className="h-full bg-vibrant-lime"
+                  style={{ width: `${budget.unusedBudgetStockPct}%` }}
+                  title={`Unused Effective Budget: ${formatKg(budget.unusedDispatchCapKg, 0)}`}
+                />
+                <div
+                  className="h-full bg-alpine-sage"
+                  style={{ width: `${budget.aboveBudgetStockPct}%` }}
+                  title={`Stock Above Dispatch Cap: ${formatKg(budget.dispatchCappedReserveKg, 0)}`}
+                />
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-x-4 gap-y-1 font-label text-label-sm text-dark-green-ink tabular-nums">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-deep-forest" />
-              <span>Delivered: {formatKg(budget.totalAllocatedKg, 0)}</span>
+              <span>
+                Recommended Allocation: {formatKg(budget.totalAllocatedKg, 0)}
+              </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-vibrant-lime ring-1 ring-deep-forest/40" />
               <span>
-                Unused Dispatch Cap: {formatKg(budget.unusedDispatchCapKg, 0)}
+                Unused Effective Budget:{" "}
+                {formatKg(budget.unusedDispatchCapKg, 0)}
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-alpine-sage ring-1 ring-deep-forest/30" />
               <span>
-                Remaining Depot Stock: {formatKg(budget.remainingDepotStockKg, 0)}
+                Stock Above Dispatch Cap:{" "}
+                {formatKg(budget.dispatchCappedReserveKg, 0)}
               </span>
             </span>
           </div>
+
+          <p className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+            Total Remaining Depot Stock:{" "}
+            <strong className="text-dark-green-ink">
+              {formatKg(budget.remainingDepotStockKg, 0)}
+            </strong>{" "}
+            (Unused Effective Budget + Stock Above Dispatch Cap)
+          </p>
         </div>
 
         <div className="flex flex-col justify-center gap-1.5 rounded-panel bg-light-surface-container-low p-gutter-md font-body text-body-sm text-light-on-surface-variant lg:col-span-5">
@@ -449,10 +504,12 @@ export function OptimizeAnalytics({
             How to read this optimization result
           </p>
           <p>
-            HiGHS minimized scenario-weighted unmet grain across all{" "}
-            {solvedRequest.scenarios.length} weighted scenarios first, then
-            minimized worst-scenario shortage and total flow distance while
-            respecting corridor and storage limits.
+            HiGHS solves three lexicographic stages across all{" "}
+            {solvedRequest.scenarios.length} weighted scenarios under physical
+            and fairness constraints: (1) minimize scenario-weighted unmet
+            demand, (2) minimize total allocated grain while preserving Stage 1
+            within tolerance, and (3) minimize distance-weighted corridor flow
+            while preserving Stages 1 and 2.
           </p>
           {result.warnings.length > 0 && (
             <p className="text-[12px] text-warn-ink">
