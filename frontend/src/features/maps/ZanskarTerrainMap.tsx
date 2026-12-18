@@ -472,6 +472,11 @@ export function ZanskarTerrainMap({
         map.addImage("wv-flow-arrow", createFlowArrowImageData());
       }
       map.resize();
+      map.fitBounds(boundsRef.current, {
+        padding: getFitPadding(mode),
+        maxZoom: getMaxZoom(mode),
+        duration: 0,
+      });
       setMapReady(true);
     };
 
@@ -603,6 +608,15 @@ export function ZanskarTerrainMap({
     }
 
     relayoutMarkerLabels();
+    const relayoutRaf =
+      typeof requestAnimationFrame === "function"
+        ? requestAnimationFrame(() => relayoutRef.current())
+        : null;
+    return () => {
+      if (relayoutRaf !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(relayoutRaf);
+      }
+    };
   }, [geoBundle, mapReady, mode, showLabels, effectiveFallback, relayoutMarkerLabels]);
 
   // Re-fit bounds ONLY when network topology actually changes (e.g., Zanskar seed <-> WP03 fixture)
@@ -789,6 +803,14 @@ export function ZanskarTerrainMap({
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full border border-deep-forest bg-vibrant-lime" />
                 <span>Open Community</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-warn-amber bg-warn-bg" />
+                <span>Partial Access</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-deep-forest bg-white" />
+                <span>Junction</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-0.5 w-4 bg-deep-forest" />

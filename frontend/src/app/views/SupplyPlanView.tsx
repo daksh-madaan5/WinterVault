@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Download, FileSpreadsheet } from "lucide-react";
 import { useWorkspace } from "@/app/state/WorkspaceContext";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
@@ -30,6 +30,17 @@ export function SupplyPlanView() {
 
   const [showCsvDrawer, setShowCsvDrawer] = useState(false);
   const [copiedCsv, setCopiedCsv] = useState(false);
+  const csvDrawerHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (showCsvDrawer && csvDrawerHeadingRef.current) {
+      csvDrawerHeadingRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+      csvDrawerHeadingRef.current.focus();
+    }
+  }, [showCsvDrawer]);
 
   const isConsistent = activeResultConsistency?.compatible === true;
   const exportAllowed = canExportPlanCsv({
@@ -78,6 +89,9 @@ export function SupplyPlanView() {
   ) {
     return (
       <section className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+        <span className="rounded-full bg-light-surface-container-low px-3 py-1 font-label text-label-sm text-light-on-surface-variant">
+          Prerequisite Required · Verified Optimal Plan
+        </span>
         <h1
           id="main-content"
           tabIndex={-1}
@@ -88,15 +102,24 @@ export function SupplyPlanView() {
         <p className="max-w-[65ch] font-body text-body-md text-light-on-surface-variant">
           {activeResult && activeResult.status !== "optimal"
             ? `Supply plan and CSV export are unavailable because the latest run status is '${activeResult.status}'.`
-            : "No optimal supply plan is available yet. Run Optimize to generate verified community allocations and corridor flows."}
+            : "No optimal supply plan is available yet. Run Optimize to generate verified per-community deliveries, aggregate corridor flows, technical audit metadata, and RFC 4180 CSV export."}
         </p>
-        <button
-          type="button"
-          onClick={() => actions.setActiveTab("optimize")}
-          className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-vibrant-lime px-gutter-lg py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
-        >
-          Go to Optimize →
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => actions.setActiveTab("optimize")}
+            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-vibrant-lime px-gutter-lg py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
+          >
+            Go to Optimize →
+          </button>
+          <button
+            type="button"
+            onClick={() => actions.setActiveTab("scenarios")}
+            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-light-surface-container-low px-gutter-md py-2 font-label text-label-md text-dark-green-ink hover:bg-alpine-sage"
+          >
+            Edit Assumptions
+          </button>
+        </div>
       </section>
     );
   }
@@ -305,7 +328,7 @@ export function SupplyPlanView() {
       </section>
 
       {/* 2. Community Allocations & 3. Directed Aggregate Corridor Flows */}
-      <div className="grid grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-gutter-md lg:grid-cols-12">
         {/* Left 6 Columns: Recommended Community Deliveries */}
         <section className="flex flex-col gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm lg:col-span-6">
           <div className="flex items-center justify-between gap-2">
@@ -482,7 +505,12 @@ export function SupplyPlanView() {
                             Parallel
                           </span>
                         )}
-                        {row.isNearCapacity && (
+                        {row.isAtCapacity && (
+                          <span className="rounded-full bg-shortage-bg px-2 py-0.5 font-label text-[10px] font-semibold text-shortage-ink">
+                            At Cap
+                          </span>
+                        )}
+                        {!row.isAtCapacity && row.isNearCapacity && (
                           <span className="rounded-full bg-warn-bg px-2 py-0.5 font-label text-[10px] font-semibold text-warn-ink">
                             Near Cap
                           </span>
@@ -503,9 +531,11 @@ export function SupplyPlanView() {
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-alpine-sage">
                         <div
                           className={`h-full rounded-full ${
-                            row.isNearCapacity
-                              ? "bg-warn-amber"
-                              : "bg-deep-forest"
+                            row.isAtCapacity
+                              ? "bg-shortage-terra"
+                              : row.isNearCapacity
+                                ? "bg-warn-amber"
+                                : "bg-deep-forest"
                           }`}
                           style={{ width: `${row.utilizationPct}%` }}
                         />
@@ -520,57 +550,57 @@ export function SupplyPlanView() {
               )}
             </div>
           </div>
-
-          {/* Progressive Disclosure: Full Technical Audit & Provenance Metadata */}
-          <details className="rounded-panel bg-light-surface-container-low p-gutter-md">
-            <summary className="cursor-pointer font-headline text-headline-sm text-dark-green-ink">
-              Technical Audit &amp; Provenance Metadata
-            </summary>
-            <div className="mt-gutter-sm space-y-2 font-mono text-mono-sm text-light-on-surface-variant">
-              <div className="grid grid-cols-1 gap-gutter-xs sm:grid-cols-2">
-                <div>Run ID: {activeResult.run_id}</div>
-                <div>Schema: v{activeResult.schema_version}</div>
-                <div>Solver: {activeResult.solver_version}</div>
-                <div>Runtime: {activeResult.runtime_ms.toFixed(1)} ms</div>
-              </div>
-              <div className="break-all">
-                Input SHA-256: {activeResult.input_sha256}
-              </div>
-              <div className="font-body text-body-sm">
-                <strong className="text-dark-green-ink">
-                  Submitted Scenarios:
-                </strong>{" "}
-                {lastSolvedRequest.scenarios
-                  .map(
-                    (s) =>
-                      `${s.label.split(" (")[0]} (${Math.round(s.weight * 100)}%, ${s.source.kind})`
-                  )
-                  .join(" · ")}
-              </div>
-              <div className="font-body text-body-sm">
-                <strong className="text-dark-green-ink">
-                  Warehouse Source (
-                  {lastSolvedRequest.warehouse_operational_source.kind}):
-                </strong>{" "}
-                {lastSolvedRequest.warehouse_operational_source.reference}
-              </div>
-              <div className="font-body text-body-sm">
-                <strong className="text-dark-green-ink">
-                  Data Attribution:
-                </strong>{" "}
-                Population © Census of India 2011 (ORGI) · Geography ©
-                OpenStreetMap contributors (ODbL 1.0) · Elevation Mapzen / AWS
-                Open Data Terrain Tiles · Weather Open-Meteo (CC-BY 4.0)
-              </div>
-              {activeResult.warnings.length > 0 && (
-                <div className="rounded-control bg-warn-bg p-2 font-body text-body-sm text-warn-ink">
-                  <strong>Warnings:</strong> {activeResult.warnings.join(" · ")}
-                </div>
-              )}
-            </div>
-          </details>
         </section>
       </div>
+
+      {/* 4. Full-Width Progressive Disclosure: Technical Audit & Provenance Metadata */}
+      <details className="rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+        <summary className="cursor-pointer font-headline text-headline-sm text-dark-green-ink">
+          Technical Audit &amp; Provenance Metadata
+        </summary>
+        <div className="mt-gutter-sm space-y-2 font-mono text-mono-sm text-light-on-surface-variant">
+          <div className="grid grid-cols-1 gap-gutter-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div>Run ID: {activeResult.run_id}</div>
+            <div>Schema: v{activeResult.schema_version}</div>
+            <div>Solver: {activeResult.solver_version}</div>
+            <div>Runtime: {activeResult.runtime_ms.toFixed(1)} ms</div>
+          </div>
+          <div className="break-all">
+            Input SHA-256: {activeResult.input_sha256}
+          </div>
+          <div className="font-body text-body-sm">
+            <strong className="text-dark-green-ink">
+              Submitted Scenarios:
+            </strong>{" "}
+            {lastSolvedRequest.scenarios
+              .map(
+                (s) =>
+                  `${s.label.split(" (")[0]} (${Math.round(s.weight * 100)}%, ${s.source.kind})`
+              )
+              .join(" · ")}
+          </div>
+          <div className="font-body text-body-sm">
+            <strong className="text-dark-green-ink">
+              Warehouse Source (
+              {lastSolvedRequest.warehouse_operational_source.kind}):
+            </strong>{" "}
+            {lastSolvedRequest.warehouse_operational_source.reference}
+          </div>
+          <div className="font-body text-body-sm">
+            <strong className="text-dark-green-ink">
+              Data Attribution:
+            </strong>{" "}
+            Population © Census of India 2011 (ORGI) · Geography ©
+            OpenStreetMap contributors (ODbL 1.0) · Elevation Mapzen / AWS Open
+            Data Terrain Tiles · Weather Open-Meteo (CC-BY 4.0)
+          </div>
+          {activeResult.warnings.length > 0 && (
+            <div className="rounded-control bg-warn-bg p-2 font-body text-body-sm text-warn-ink">
+              <strong>Warnings:</strong> {activeResult.warnings.join(" · ")}
+            </div>
+          )}
+        </div>
+      </details>
 
       {/* In-Screen Verified CSV Preview Drawer (Real RFC 4180 + formula-escaped CSV) */}
       {showCsvDrawer && exportAllowed && csvPayload && (
@@ -581,7 +611,11 @@ export function SupplyPlanView() {
                 Verified Export Preview · Deterministic RFC 4180 CSV · Formula
                 Injection Protected
               </span>
-              <h2 className="font-display text-headline-md text-white">
+              <h2
+                ref={csvDrawerHeadingRef}
+                tabIndex={-1}
+                className="font-display text-headline-md text-white"
+              >
                 wintervault-plan-{activeResult.run_id}.csv
               </h2>
             </div>

@@ -25,6 +25,9 @@ export function CompareView() {
   ) {
     return (
       <section className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+        <span className="rounded-full bg-light-surface-container-low px-3 py-1 font-label text-label-sm text-light-on-surface-variant">
+          Prerequisite Required · Verified Optimization Run
+        </span>
         <h1
           id="main-content"
           tabIndex={-1}
@@ -34,16 +37,25 @@ export function CompareView() {
         </h1>
         <p className="max-w-[65ch] font-body text-body-md text-light-on-surface-variant">
           {activeResult && activeResult.status !== "optimal"
-            ? `Comparison is disabled because the latest solver status is '${activeResult.status}'.`
-            : "Run optimization first to compare the deterministic HiGHS plan against conventional baseline strategies under identical resources."}
+            ? `Comparison is disabled because the latest solver status is '${activeResult.status}'. Return to Optimize or adjust constraints in Scenario Builder.`
+            : "Run optimization first to compare the deterministic HiGHS plan against conventional baseline strategies (Population, Equal Split, Demand-Gap, and optional Operator baseline) under identical physical constraints."}
         </p>
-        <button
-          type="button"
-          onClick={() => actions.setActiveTab("optimize")}
-          className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-vibrant-lime px-gutter-lg py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
-        >
-          Go to Optimize →
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => actions.setActiveTab("optimize")}
+            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-vibrant-lime px-gutter-lg py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
+          >
+            Go to Optimize →
+          </button>
+          <button
+            type="button"
+            onClick={() => actions.setActiveTab("scenarios")}
+            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-light-surface-container-low px-gutter-md py-2 font-label text-label-md text-dark-green-ink hover:bg-alpine-sage"
+          >
+            Edit Assumptions
+          </button>
+        </div>
       </section>
     );
   }

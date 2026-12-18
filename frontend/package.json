@@ -11,7 +11,12 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:mock": "playwright test --project=mock-desktop --project=mock-mobile",
+    "test:e2e:contract": "playwright test --project=http-contract",
+    "test:e2e:prod": "playwright test --project=production-preview",
+    "test:e2e:live": "playwright test --project=live-smoke"
   },
   "dependencies": {
     "ajv": "8.20.0",
@@ -23,6 +28,8 @@
     "recharts": "^2.15.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",
     "@types/node": "^22.13.5",

@@ -18,11 +18,13 @@ import type {
 } from "@contracts/ts/index";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
+import { handleTablistKeyDown } from "@/app/components/tablistKeyboard";
 import {
   AGGREGATE_SCENARIO_KEY,
   buildCommunityStrategyMatrix,
   buildHonestComparisonNarrative,
   buildStrategyComparisonRows,
+  niceAxisMax,
   resolveValidScenarioSelection,
   STRATEGY_META,
   type ScenarioSelectionKey,
@@ -135,6 +137,7 @@ export function CompareAnalytics({
     ),
     10
   );
+  const unmetAxisMax = niceAxisMax(maxUnmetScale);
 
   const maxDrilldownUnmet = Math.max(
     ...matrixRows.flatMap((row) =>
@@ -145,6 +148,18 @@ export function CompareAnalytics({
     ),
     10
   );
+  const drilldownUnmetAxisMax = niceAxisMax(maxDrilldownUnmet);
+
+  const SHORTAGE_TABS: readonly ShortageMetricMode[] = [
+    "weighted",
+    "worst",
+    "both",
+  ];
+  const DRILLDOWN_TABS: readonly DrilldownMetricMode[] = ["coverage", "unmet"];
+  const scenarioFilterKeys: ScenarioSelectionKey[] = [
+    AGGREGATE_SCENARIO_KEY,
+    ...solvedRequest.scenarios.map((s) => s.id),
+  ];
 
   const activeScenarioObj =
     effectiveScenarioId === AGGREGATE_SCENARIO_KEY
@@ -223,8 +238,17 @@ export function CompareAnalytics({
                   key={opt.id}
                   type="button"
                   role="tab"
+                  tabIndex={shortageMetric === opt.id ? 0 : -1}
                   aria-selected={shortageMetric === opt.id}
                   onClick={() => setShortageMetric(opt.id)}
+                  onKeyDown={(e) =>
+                    handleTablistKeyDown(
+                      e,
+                      SHORTAGE_TABS,
+                      shortageMetric,
+                      setShortageMetric
+                    )
+                  }
                   className={`wv-transition rounded-full px-3 py-1 font-label text-label-sm ${
                     shortageMetric === opt.id
                       ? "bg-deep-forest text-vibrant-lime"
@@ -251,7 +275,7 @@ export function CompareAnalytics({
                 />
                 <XAxis
                   type="number"
-                  domain={[0, Math.ceil(maxUnmetScale * 1.12)]}
+                  domain={[0, unmetAxisMax]}
                   tick={{ fill: "#3D5245", fontSize: 11 }}
                   tickFormatter={(v: number) => `${v.toLocaleString("en-IN")}`}
                   axisLine={{ stroke: "#C9D8C6" }}
@@ -503,6 +527,9 @@ export function CompareAnalytics({
                 : drilldownMetric === "coverage"
                   ? "Minimum (worst-case) community coverage across all weighted scenarios"
                   : "Scenario-weighted unmet demand (kg) per community"}{" "}
+              {drilldownMetric === "coverage"
+                ? `· Dashed line = ${floorPct}% required floor `
+                : ""}
               · Snapshot <code>{result.run_id}</code>
             </p>
           </div>
@@ -517,8 +544,17 @@ export function CompareAnalytics({
               <button
                 type="button"
                 role="tab"
+                tabIndex={drilldownMetric === "coverage" ? 0 : -1}
                 aria-selected={drilldownMetric === "coverage"}
                 onClick={() => setDrilldownMetric("coverage")}
+                onKeyDown={(e) =>
+                  handleTablistKeyDown(
+                    e,
+                    DRILLDOWN_TABS,
+                    drilldownMetric,
+                    setDrilldownMetric
+                  )
+                }
                 className={`wv-transition rounded-full px-3 py-1 font-label text-label-sm ${
                   drilldownMetric === "coverage"
                     ? "bg-deep-forest text-vibrant-lime"
@@ -530,8 +566,17 @@ export function CompareAnalytics({
               <button
                 type="button"
                 role="tab"
+                tabIndex={drilldownMetric === "unmet" ? 0 : -1}
                 aria-selected={drilldownMetric === "unmet"}
                 onClick={() => setDrilldownMetric("unmet")}
+                onKeyDown={(e) =>
+                  handleTablistKeyDown(
+                    e,
+                    DRILLDOWN_TABS,
+                    drilldownMetric,
+                    setDrilldownMetric
+                  )
+                }
                 className={`wv-transition rounded-full px-3 py-1 font-label text-label-sm ${
                   drilldownMetric === "unmet"
                     ? "bg-deep-forest text-vibrant-lime"
@@ -553,8 +598,17 @@ export function CompareAnalytics({
           <button
             type="button"
             role="tab"
+            tabIndex={effectiveScenarioId === AGGREGATE_SCENARIO_KEY ? 0 : -1}
             aria-selected={effectiveScenarioId === AGGREGATE_SCENARIO_KEY}
             onClick={() => setSelectedScenarioId(AGGREGATE_SCENARIO_KEY)}
+            onKeyDown={(e) =>
+              handleTablistKeyDown(
+                e,
+                scenarioFilterKeys,
+                effectiveScenarioId,
+                setSelectedScenarioId
+              )
+            }
             className={`wv-transition rounded-full px-3 py-1 font-label text-label-sm ${
               effectiveScenarioId === AGGREGATE_SCENARIO_KEY
                 ? "bg-deep-forest text-vibrant-lime"
@@ -572,8 +626,17 @@ export function CompareAnalytics({
                 key={scen.id}
                 type="button"
                 role="tab"
+                tabIndex={active ? 0 : -1}
                 aria-selected={active}
                 onClick={() => setSelectedScenarioId(scen.id)}
+                onKeyDown={(e) =>
+                  handleTablistKeyDown(
+                    e,
+                    scenarioFilterKeys,
+                    effectiveScenarioId,
+                    setSelectedScenarioId
+                  )
+                }
                 className={`wv-transition rounded-full px-3 py-1 font-label text-label-sm ${
                   active
                     ? "bg-deep-forest text-vibrant-lime"
@@ -591,7 +654,7 @@ export function CompareAnalytics({
           <ResponsiveContainer width="100%" height="100%" minWidth={260}>
             <BarChart
               data={chartMatrixData}
-              margin={{ top: 14, right: 18, left: 4, bottom: 8 }}
+              margin={{ top: 24, right: 18, left: 4, bottom: 8 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -608,7 +671,7 @@ export function CompareAnalytics({
                 domain={
                   drilldownMetric === "coverage"
                     ? [0, 100]
-                    : [0, Math.ceil(maxDrilldownUnmet * 1.15)]
+                    : [0, drilldownUnmetAxisMax]
                 }
                 tick={{ fill: "#3D5245", fontSize: 11 }}
                 tickFormatter={(v: number) =>
@@ -659,13 +722,6 @@ export function CompareAnalytics({
                   stroke="#123524"
                   strokeWidth={2}
                   strokeDasharray="4 4"
-                  label={{
-                    value: `Floor ${floorPct}%`,
-                    position: "insideTopRight",
-                    fill: "#123524",
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}
                 />
               )}
               {allPlans.map((plan) => (
@@ -684,6 +740,9 @@ export function CompareAnalytics({
         </div>
 
         {/* Accessible Tabular Alternative (Strategy Ledger + Community Matrix) */}
+        <p className="font-label text-[11px] text-light-on-surface-variant sm:hidden">
+          Scroll horizontally to compare all strategies →
+        </p>
         <div
           tabIndex={0}
           role="region"
@@ -746,7 +805,16 @@ export function CompareAnalytics({
                         {val === null
                           ? "N/A"
                           : drilldownMetric === "coverage"
-                            ? `${val.toFixed(1)}%`
+                            ? (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <span>{val.toFixed(1)}%</span>
+                                  {belowFloor && (
+                                    <span className="rounded-full bg-warn-bg px-1.5 py-0.5 font-label text-[10px] font-semibold text-warn-ink">
+                                      Below
+                                    </span>
+                                  )}
+                                </span>
+                              )
                             : formatKg(val)}
                       </td>
                     );
@@ -765,11 +833,14 @@ export function CompareAnalytics({
             Strategy Metric Ledger
           </h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Exact backend-evaluated totals, unused dispatch capacity, and honest
-            comparisons against Optimized (zero-denominator safe)
+            Verified strategy totals, unused dispatch budget, and weighted
+            shortage differences compared against the optimized plan
           </p>
         </div>
 
+        <p className="font-label text-[11px] text-light-on-surface-variant sm:hidden">
+          Scroll horizontally to view all metrics →
+        </p>
         <div
           tabIndex={0}
           role="region"
@@ -795,7 +866,7 @@ export function CompareAnalytics({
                   Min Coverage
                 </th>
                 <th scope="col" className="px-3 py-2">
-                  Unused Cap
+                  Unused Budget
                 </th>
                 <th scope="col" className="py-2 pl-3">
                   vs Optimized (Weighted)
@@ -811,7 +882,7 @@ export function CompareAnalytics({
                   } else if (row.relativeWeightedReductionPct === null) {
                     deltaText = `${row.deltaWeightedUnmetKg > 0 ? "+" : ""}${formatKg(row.deltaWeightedUnmetKg)} (N/A % — 0 kg baseline)`;
                   } else if (row.comparisonOutcome === "optimized_better") {
-                    deltaText = `+${formatKg(row.deltaWeightedUnmetKg)} (${row.relativeWeightedReductionPct.toFixed(1)}% saved by Opt)`;
+                    deltaText = `+${formatKg(row.deltaWeightedUnmetKg)} (${row.relativeWeightedReductionPct.toFixed(1)}% lower with Optimized)`;
                   } else {
                     deltaText = `${formatKg(row.deltaWeightedUnmetKg)} (Lower than Opt)`;
                   }

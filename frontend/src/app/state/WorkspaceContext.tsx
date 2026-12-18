@@ -271,6 +271,21 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         : syncOperatorAllocationsForDraft(clonedReq, [], {
             preferBaseline: true,
           });
+      const clearIncompatibleMismatch =
+        state.activeResultConsistency?.compatible === false;
+      const nextActiveResult = clearIncompatibleMismatch
+        ? null
+        : state.activeResult;
+      const nextConsistency = clearIncompatibleMismatch
+        ? null
+        : state.activeResultConsistency;
+      const nextLastSolved = clearIncompatibleMismatch
+        ? null
+        : state.lastSolvedRequest;
+      const nextLastSha = clearIncompatibleMismatch
+        ? null
+        : state.lastSolvedSha256;
+
       return {
         ...state,
         networkSeed: action.seed,
@@ -280,15 +295,19 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         activeFixtureLabel: action.label,
         selectedNodeId: action.seed.warehouse.id,
         selectedRoadId: null,
+        activeResult: nextActiveResult,
+        activeResultConsistency: nextConsistency,
+        lastSolvedRequest: nextLastSolved,
+        lastSolvedSha256: nextLastSha,
         errorState: null,
         errorRequestId: null,
         errorRetryable: false,
         lastSimulateError: null,
         lastSimulateErrorRequestId: null,
         isResultStale: computeStale(
-          state.activeResult,
+          nextActiveResult,
           clonedReq,
-          state.lastSolvedRequest
+          nextLastSolved
         ),
         isSimulationStale: computeSimulationStale(
           state.simulatedOperatorPlan,

@@ -232,8 +232,36 @@ export interface CorridorUtilizationRow {
   quantityKg: number;
   capacityKg: number | null;
   utilizationPct: number | null;
+  /** True when corridor flow reaches >= 99.5% of dispatch capacity. */
+  isAtCapacity: boolean;
+  /** True when corridor flow is high (85% to <99.5% of dispatch capacity). */
   isNearCapacity: boolean;
   isParallel: boolean;
+}
+
+/**
+ * Computes a clean, human-readable upper bound for zero-based Recharts axes
+ * (e.g. 288 -> 300, 1076 -> 1200, 2689 -> 3000) so tick grids stay legible.
+ */
+export function niceAxisMax(maxValue: number): number {
+  if (!Number.isFinite(maxValue) || maxValue <= 0) {
+    return 10;
+  }
+  const padded = maxValue * 1.12;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(padded)));
+  const normalized = padded / magnitude;
+  let niceNormalized: number;
+  if (normalized <= 1.2) niceNormalized = 1.2;
+  else if (normalized <= 1.5) niceNormalized = 1.5;
+  else if (normalized <= 2) niceNormalized = 2;
+  else if (normalized <= 2.5) niceNormalized = 2.5;
+  else if (normalized <= 3) niceNormalized = 3;
+  else if (normalized <= 4) niceNormalized = 4;
+  else if (normalized <= 5) niceNormalized = 5;
+  else if (normalized <= 6) niceNormalized = 6;
+  else if (normalized <= 8) niceNormalized = 8;
+  else niceNormalized = 10;
+  return Math.ceil(niceNormalized * magnitude);
 }
 
 export interface ResourceBudgetBreakdown {
@@ -786,7 +814,9 @@ export function buildCorridorUtilizationRows(
       capacityKg,
       utilizationPct:
         utilizationPct !== null ? Number(utilizationPct.toFixed(1)) : null,
-      isNearCapacity: utilizationPct !== null && utilizationPct >= 90,
+      isAtCapacity: utilizationPct !== null && utilizationPct >= 99.5,
+      isNearCapacity:
+        utilizationPct !== null && utilizationPct >= 85 && utilizationPct < 99.5,
       isParallel: (pairCounts.get(pairKey) ?? 1) > 1,
     };
   });

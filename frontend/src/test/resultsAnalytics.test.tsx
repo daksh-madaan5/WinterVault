@@ -24,6 +24,7 @@ import {
   buildStrategyComparisonRows,
   classifyFairnessFloor,
   computeResourceBudgetBreakdown,
+  niceAxisMax,
   resolveValidScenarioSelection,
   STRATEGY_META,
 } from "@/features/results/analytics";
@@ -96,7 +97,8 @@ describe("WP09 pure analytical derivations, ties, zero denominators, and honesty
       (c) => c.roadId === "RD_PADUM_TUNGRI_MAIN"
     )!;
     expect(mainTrunk.utilizationPct).toBe(100);
-    expect(mainTrunk.isNearCapacity).toBe(true);
+    expect(mainTrunk.isAtCapacity).toBe(true);
+    expect(mainTrunk.isNearCapacity).toBe(false);
     expect(mainTrunk.isParallel).toBe(true);
   });
 
@@ -416,12 +418,12 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
     );
     expect(screen.getByText(/1,200 kg/i)).toBeInTheDocument();
 
-    // Switch to Supply Plan -> verify corridor utilization, Near Cap badge, and unlocked CSV
+    // Switch to Supply Plan -> verify corridor utilization, At Cap badge (100% cap), and unlocked CSV
     clickNav(/^Supply Plan$/i);
     expect(
       await screen.findByText(/Recommended Community Deliveries/i)
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/Near Cap/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/At Cap/i).length).toBeGreaterThan(0);
 
     const downloadBtn = screen.getByRole("button", {
       name: /Download verified CSV/i,
@@ -499,5 +501,119 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
         screen.getByText(/Optimization Verification Failed/i)
       ).toBeInTheDocument();
     });
+  });
+
+  it("Phase A product alignment: clean niceAxisMax bounds, At Cap vs Near Cap distinction, scenario-reactive Overview exposure, keyboard tablist navigation, and stale Optimize CTA", async () => {
+    // 1. Clean rounded chart axis bounds
+    expect(niceAxisMax(288)).toBe(400);
+    expect(niceAxisMax(250)).toBe(300);
+    expect(niceAxisMax(1076)).toBe(1500);
+    expect(niceAxisMax(2689)).toBe(4000);
+    expect(niceAxisMax(0)).toBe(10);
+
+    // 2. Distinguish At Cap (>= 99.5%) vs Near Cap (85%-99.4%)
+    const baseReq = structuredClone(validRepWithOpReq) as OptimizationRequest;
+    const basePlan = structuredClone(
+      (optimalWithOpFixture as OptimizationResult).plan!
+    );
+    basePlan.flows = [
+      {
+        ...basePlan.flows[0],
+        road_id: baseReq.roads[0].id,
+        quantity_kg: baseReq.roads[0].dispatch_capacity_kg,
+      },
+      {
+        ...basePlan.flows[1],
+        road_id: baseReq.roads[1].id,
+        quantity_kg: baseReq.roads[1].dispatch_capacity_kg * 0.9,
+      },
+    ];
+    const capRows = buildCorridorUtilizationRows(basePlan, baseReq);
+    expect(capRows[0].isAtCapacity).toBe(true);
+    expect(capRows[0].isNearCapacity).toBe(false);
+    expect(capRows[1].isAtCapacity).toBe(false);
+    expect(capRows[1].isNearCapacity).toBe(true);
+
+    // 3. Overview meaningful H1, scenario-reactive pre-delivery exposure, human corridor labels, and keyboard tablist navigation
+    setMockPreset("rep_with_operator");
+    const mockClient = new WinterVaultApiClient({ useMock: true });
+    render(<App apiClient={mockClient} />);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /Zanskar Winter Pre-Positioning Overview/i,
+      })
+    ).toBeInTheDocument();
+
+    // Overview accurate pre-solve warehouse terminology (Max Dispatch Budget / Above Dispatch Cap, never Retained Stock)
+    expect(screen.getByText(/Max Dispatch Budget:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Above Dispatch Cap:/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Retained Stock:/i)).toBeNull();
+
+    // Pre-result routes render distinct prerequisite states (never Scenario Builder)
+    clickNav(/^Compare$/i);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /^Strategy comparison$/i,
+      })
+    ).toBeInTheDocument();
+    clickNav(/^Supply Plan$/i);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /^Verified advisory supply plan$/i,
+      })
+    ).toBeInTheDocument();
+    clickNav(/^Overview$/i);
+
+    // Switch Overview scenario pill to Severe and verify Community Inspector updates to 34d (Karsha default selected)
+    fireEvent.click(
+      screen.getByRole("button", { name: /Severe gorge & valley cutoff/i })
+    );
+    expect(screen.getByText(/pre-delivery shortfall/i)).toBeInTheDocument();
+    expect(screen.getByText(/\(34d\):/i)).toBeInTheDocument();
+
+    // Keyboard ArrowRight on Community tab switches to Corridor tabPanel with human corridor names
+    const communityTab = screen.getByRole("tab", { name: /^Community$/i });
+    communityTab.focus();
+    fireEvent.keyDown(communityTab, { key: "ArrowRight" });
+    const corridorTab = screen.getByRole("tab", { name: /^Corridor$/i });
+    expect(corridorTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "overview-tab-corridor"
+    );
+    expect(
+      screen.getByRole("heading", { name: /Padum Central Depot ↔ Sani/i })
+    ).toBeInTheDocument();
+
+    // 4. Stale Optimize header CTA switches from Compare Strategies -> Re-Run Optimization
+    fireEvent.click(screen.getByRole("button", { name: /Load paired draft/i }));
+    clickNav(/^Optimize$/i);
+    const runButtons = await screen.findAllByRole("button", {
+      name: /^Run Optimization$/i,
+    });
+    fireEvent.click(runButtons[0]);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /8,600 kg Recommended Allocation/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/97\.0% Min Coverage/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Compare Strategies/i })
+    ).toBeInTheDocument();
+
+    // Edit draft in Scenario Builder -> returning to Optimize switches header CTA to Re-Run Optimization
+    clickNav(/^Scenario Builder$/i);
+    const stockInput = await screen.findByLabelText(/Warehouse Stock \(kg\)/i);
+    fireEvent.change(stockInput, { target: { value: "12500" } });
+    clickNav(/^Optimize$/i);
+    expect(
+      await screen.findByRole("button", { name: /^Re-Run Optimization$/i })
+    ).toBeInTheDocument();
   });
 });

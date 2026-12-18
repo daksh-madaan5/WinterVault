@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Play } from "lucide-react";
 import { useWorkspace } from "@/app/state/WorkspaceContext";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
@@ -9,6 +9,11 @@ import { BrandMark } from "@/app/components/BrandMark";
 import { StatusIndicator } from "@/app/components/StatusIndicator";
 import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
 import { OptimizeAnalytics } from "@/features/results/OptimizeAnalytics";
+import {
+  AGGREGATE_SCENARIO_KEY,
+  resolveValidScenarioSelection,
+  type ScenarioSelectionKey,
+} from "@/features/results/analytics";
 
 export function OptimizeView() {
   const { state, actions } = useWorkspace();
@@ -23,6 +28,27 @@ export function OptimizeView() {
     isResultStale,
     lastRunRequestId,
   } = state;
+
+  const [selectedScenarioId, setSelectedScenarioId] =
+    useState<ScenarioSelectionKey>(AGGREGATE_SCENARIO_KEY);
+
+  const effectiveScenarioId = useMemo(
+    () =>
+      lastSolvedRequest && activeResult?.plan
+        ? resolveValidScenarioSelection(
+            selectedScenarioId,
+            lastSolvedRequest,
+            activeResult.plan
+          )
+        : AGGREGATE_SCENARIO_KEY,
+    [selectedScenarioId, lastSolvedRequest, activeResult]
+  );
+
+  useEffect(() => {
+    if (effectiveScenarioId !== selectedScenarioId) {
+      setSelectedScenarioId(effectiveScenarioId);
+    }
+  }, [effectiveScenarioId, selectedScenarioId]);
 
   const validation = useMemo(
     () => (requestDraft ? validateOptimizationRequestClient(requestDraft) : null),
@@ -494,7 +520,11 @@ export function OptimizeView() {
               selectedRoadId={state.selectedRoadId}
               activeFlows={plan.flows}
               allocations={plan.allocations}
-              contextScenarioId={solvedReq.scenarios[0]?.id ?? null}
+              contextScenarioId={
+                effectiveScenarioId === AGGREGATE_SCENARIO_KEY
+                  ? (solvedReq.scenarios[0]?.id ?? null)
+                  : effectiveScenarioId
+              }
               onSelectNode={actions.selectNode}
               onSelectRoad={actions.selectRoad}
             />
@@ -514,18 +544,21 @@ export function OptimizeView() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <span className="font-label text-label-sm text-pale-lime">
-                Total Recommended Allocation
+                Deterministic HiGHS Plan
               </span>
               <h1
                 id="main-content"
                 tabIndex={-1}
-                className="font-display text-display-lg-mobile text-white tabular-nums xl:text-display-lg"
+                className="font-display text-display-lg-mobile text-white tabular-nums xl:text-headline-lg"
               >
-                {formatKg(totalAllocatedKg, 0)}
+                {formatKg(totalAllocatedKg, 0)}{" "}
+                <span className="block text-headline-sm font-semibold text-pale-lime">
+                  Recommended Allocation
+                </span>
               </h1>
             </div>
             <span className="shrink-0 rounded-full bg-vibrant-lime px-gutter-sm py-1 font-label text-label-md font-semibold text-dark-green-ink tabular-nums">
-              {formatPct(plan.minimum_coverage_ratio)} Min Floor
+              {formatPct(plan.minimum_coverage_ratio)} Min Coverage
             </span>
           </div>
 
@@ -617,7 +650,12 @@ export function OptimizeView() {
       </div>
 
       {/* Interactive Recharts Per-Scenario Shortages, Community Coverage & Resource Breakdown */}
-      <OptimizeAnalytics result={activeResult} solvedRequest={solvedReq} />
+      <OptimizeAnalytics
+        result={activeResult}
+        solvedRequest={solvedReq}
+        selectedScenarioId={effectiveScenarioId}
+        onSelectScenario={setSelectedScenarioId}
+      />
     </div>
   );
 }

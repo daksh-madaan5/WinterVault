@@ -8,8 +8,10 @@ import {
   formatPct,
 } from "@/app/state/workspaceUtils";
 import { SourceBadge } from "@/app/components/SourceBadge";
+import { handleTablistKeyDown } from "@/app/components/tablistKeyboard";
 
 type StudioTab = "warehouse" | "communities" | "roads";
+const STUDIO_TABS: readonly StudioTab[] = ["warehouse", "communities", "roads"];
 
 export interface ParameterTabsProps {
   seed: NetworkSeed;
@@ -32,6 +34,32 @@ export function ParameterTabs({
     const key = [r.from_id, r.to_id].sort().join("::");
     pairCounts.set(key, (pairCounts.get(key) ?? 0) + 1);
   }
+
+  // Human-readable node labels for corridor headings
+  const nodeNameById = new Map<string, string>();
+  nodeNameById.set(seed.warehouse.id, seed.warehouse.name.split(" (")[0]);
+  for (const j of seed.junctions) {
+    nodeNameById.set(j.id, j.name.split(" (")[0]);
+  }
+  for (const c of draft.communities) {
+    nodeNameById.set(c.id, c.name.split(" (")[0]);
+  }
+
+  // Scale slider step/max gracefully for tiny contract fixtures (e.g. 100 kg)
+  const stockSliderStep =
+    draft.available_stock_kg > 0 && draft.available_stock_kg < 1000 ? 10 : 500;
+  const stockSliderMax =
+    draft.available_stock_kg <= 1000
+      ? Math.max(1000, draft.available_stock_kg)
+      : Math.max(80000, draft.available_stock_kg);
+  const dispatchSliderStep =
+    draft.dispatch_capacity_kg > 0 && draft.dispatch_capacity_kg < 1000
+      ? 10
+      : 500;
+  const dispatchSliderMax =
+    draft.dispatch_capacity_kg <= 1000
+      ? Math.max(1000, draft.dispatch_capacity_kg)
+      : Math.max(80000, draft.dispatch_capacity_kg);
 
   function handleWarehouseNumberChange(
     field:
@@ -154,10 +182,15 @@ export function ParameterTabs({
             return (
               <button
                 key={tab.id}
+                id={`param-tab-${tab.id}`}
                 type="button"
                 role="tab"
+                tabIndex={active ? 0 : -1}
                 aria-selected={active}
                 onClick={() => setStudioTab(tab.id)}
+                onKeyDown={(e) =>
+                  handleTablistKeyDown(e, STUDIO_TABS, studioTab, setStudioTab)
+                }
                 className={`wv-transition rounded-full px-gutter-md py-1.5 font-label text-label-md ${
                   active
                     ? "bg-deep-forest text-vibrant-lime"
@@ -169,12 +202,18 @@ export function ParameterTabs({
             );
           })}
         </div>
-        <SourceBadge source={draft.warehouse_operational_source} />
+        {studioTab === "warehouse" && (
+          <SourceBadge source={draft.warehouse_operational_source} />
+        )}
       </div>
 
       {/* Tab 1: Warehouse Resources, Horizon & Fairness Floor */}
       {studioTab === "warehouse" && (
-        <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2">
+        <div
+          role="tabpanel"
+          aria-labelledby="param-tab-warehouse"
+          className="grid grid-cols-1 gap-gutter-md md:grid-cols-2"
+        >
           <div className="flex flex-col gap-gutter-sm rounded-panel bg-light-surface-container-low p-gutter-md">
             <label
               htmlFor="input-available-stock"
@@ -204,8 +243,8 @@ export function ParameterTabs({
             <input
               type="range"
               min={0}
-              max={Math.max(80000, draft.available_stock_kg)}
-              step={500}
+              max={stockSliderMax}
+              step={stockSliderStep}
               value={draft.available_stock_kg}
               aria-label="Warehouse stock slider"
               onChange={(e) =>
@@ -247,8 +286,8 @@ export function ParameterTabs({
             <input
               type="range"
               min={0}
-              max={Math.max(80000, draft.dispatch_capacity_kg)}
-              step={500}
+              max={dispatchSliderMax}
+              step={dispatchSliderStep}
               value={draft.dispatch_capacity_kg}
               aria-label="Dispatch capacity slider"
               onChange={(e) =>
@@ -401,7 +440,11 @@ export function ParameterTabs({
 
       {/* Tab 2: Communities Operational Parameters + ADR 011 Mixed Provenance */}
       {studioTab === "communities" && (
-        <div className="flex flex-col gap-gutter-sm">
+        <div
+          role="tabpanel"
+          aria-labelledby="param-tab-communities"
+          className="flex flex-col gap-gutter-sm"
+        >
           {draft.communities.map((comm) => {
             const stockExceedsStorage =
               comm.current_stock_kg > comm.storage_capacity_kg;
@@ -511,10 +554,16 @@ export function ParameterTabs({
 
       {/* Tab 3: Roads Pre-Dispatch Availability & Individual Capacities */}
       {studioTab === "roads" && (
-        <div className="grid grid-cols-1 gap-gutter-sm sm:grid-cols-2">
+        <div
+          role="tabpanel"
+          aria-labelledby="param-tab-roads"
+          className="grid grid-cols-1 gap-gutter-sm sm:grid-cols-2"
+        >
           {draft.roads.map((road) => {
             const pairKey = [road.from_id, road.to_id].sort().join("::");
             const isParallel = (pairCounts.get(pairKey) ?? 1) > 1;
+            const fromLabel = nodeNameById.get(road.from_id) ?? road.from_id;
+            const toLabel = nodeNameById.get(road.to_id) ?? road.to_id;
             return (
               <div
                 key={road.id}
@@ -528,7 +577,7 @@ export function ParameterTabs({
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-headline text-headline-sm text-dark-green-ink">
-                        {road.from_id} ↔ {road.to_id}
+                        {fromLabel} ↔ {toLabel}
                       </span>
                       {isParallel && (
                         <span className="rounded-full bg-pale-lime px-2 py-0.5 font-label text-[10px] font-semibold text-dark-green-ink">

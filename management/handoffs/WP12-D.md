@@ -1,0 +1,104 @@
+# WinterVault — WP12-D Handoff: Playwright Browser E2E, Race/Stale, CSV-Escape & Accessibility Suite
+
+- **Engineer:** Pankaj
+- **Date:** 2026-12-18
+- **Branch:** `feature/wp12d-browser-tests`
+- **Base Commit:** `9f95a7a5e2313e80f6c069040d299ab36f1fde01` (`feature/frontend-product-alignment`, branched cleanly from `main` `f933874f05c8ec457eb9f111cdf5177af2d3a39d`)
+- **Contract Version:** `0.1 (FROZEN)`
+
+---
+
+## 1. Approved Scope & Exclusive Owned Files
+
+Per `management/WORK_PACKAGES.md` (`WP12-D`) and `architecture/TESTING_PROTOCOL.md`:
+
+- `frontend/playwright.config.ts` — Multi-project Playwright configuration (`mock-desktop`, `mock-mobile`, `http-contract`, `production-preview`, and opt-in `live-smoke` via `WINTERVAULT_LIVE_URL`) with deterministic Chromium/Edge channel resolution, bounded timeouts, and automatic Vite dev/preview server orchestration.
+- `frontend/tests/e2e/helpers.ts` — Shared runtime console/pageerror tracker, desktop/mobile navigation helper, CSV download reader, and horizontal-overflow assertion helper.
+- `frontend/tests/e2e/01-overview-and-scenarios.spec.ts` — Signed-out Overview load, provenance badges (`warehouse_operational_source`, Census 2011, OSM, Mapzen/AWS Open Data, Open-Meteo, synthetic defaults), scenario-reactive shortfall, human corridor labels, ADR 011 mixed provenance preservation on partial edits, weight-sum (`1e-8`, never silently normalized) and `stock <= storage` validation, pre-dispatch vs. post-dispatch separation, operator simulation staleness, and `503 SOLVER_TIMEOUT`.
+- `frontend/tests/e2e/02-optimize-compare-plan.spec.ts` — Full matched WP03 fixture workflow (`valid_representative_with_operator_request.json` -> `optimal_result_with_operator.json`), exact numerical metrics (`8,600 kg`, `97.0%`, `100 kg`, `250 kg`), accurate 3-stage lexicographic explanation, mutually exclusive warehouse stock accounting, 5-strategy Compare drill-downs, Supply Plan `At Cap` badges, expandable Technical Audit (`input_sha256`, `run_id`, `solver_version`), real browser CSV file download verification, and consecutive-solve scenario tab reset (`40 kg bottleneck` tie narrative).
+- `frontend/tests/e2e/03-race-stale-errors.spec.ts` — In-flight race guard (`slow_1500ms` delayed solve + mid-flight edit -> automatic stale banner, `Re-Run Optimization` CTA, preserved submitted snapshot, strictly disabled CSV export buttons), mismatched mock fixture lock, `200 infeasible` (`40.0%` max feasible coverage), `200 timeout`, `200 error`, and `HTTP 422 INVALID_INPUT` field path details.
+- `frontend/tests/e2e/04-responsive-accessibility.spec.ts` — `@axe-core/playwright` WCAG 2.0/2.1/2.2 A & AA automated accessibility audits across all 5 routes at both Desktop (`1440×900`) and Mobile (`390×844`), keyboard skip-link, WAI-ARIA APG `ArrowRight`/`End`/`Home` tablist focus & `role="tabpanel"` checks, and zero horizontal overflow checks.
+- `frontend/tests/e2e/05-http-csv-escape.spec.ts` — Runs against real HTTP `WinterVaultApiClient` (`VITE_USE_MOCK_API=false`) with Playwright `page.route` interception to verify real browser CSV download formula-prefix escaping (`=`, `+`, `-`, `@`, `\t`) + RFC 4180 quoting while keeping exact unrounded floats (`123.456789`, `30.125`) unprefixed, plus zero automatic retry on `503 SOLVER_TIMEOUT` (strictly `1` HTTP call).
+- `frontend/tests/e2e/06-production-preview.spec.ts` — Runs against built production bundle (`vite preview` on `dist/`) verifying `"Dev Mock Mode"` stripped from DOM and JS bundles, zero secrets in `dist/assets/*.js`, intentional `API Error (SERVICE_UNAVAILABLE)` safeguard when `VITE_API_BASE_URL` is unset (no silent mock fallback), deferred `vendor-recharts` loading on Overview, and clean lazy route rendering.
+- `frontend/tests/e2e/07-live-smoke.spec.ts` — Opt-in signed-out smoke spec for local `WP07` backend or deployed `WP11` AWS Amplify URL (`WINTERVAULT_LIVE_URL=<url> npm run test:e2e:live`).
+- `frontend/package.json`, `frontend/package-lock.json`, `frontend/tsconfig.node.json`, `frontend/.gitignore` — Coordinated within Pankaj's WP10/WP12-D frontend manifest ownership (`@playwright/test`, `@axe-core/playwright`, E2E scripts, Playwright report ignores).
+- `management/handoffs/WP12-D.md` — This handoff report.
+
+No files owned by other engineers (`contracts/`, `datasets/`, `tools/`, `backend/`, `infrastructure/`, `tests/integration/`) were modified.
+
+---
+
+## 2. Dependency & Integration Audit
+
+| Dependency | Status | Impact on WP12-D |
+|---|---|---|
+| `WP08`, `WP09`, `WP10` | **MERGED on `main`** (`f933874`) | Fully verified in Vitest + Playwright |
+| Phase A Product Alignment | **COMMITTED & PUSHED** (`9f95a7a` on `feature/frontend-product-alignment`) | Base commit for `feature/wp12d-browser-tests` |
+| `WP12-A`, `WP12-B` | **MERGED on `main`** | Non-overlapping Python integration & benchmark suites untouched |
+| `WP01` (AWS Foundation Link) | **MERGED on `main`** (`6529cdc`, PR #9) | Unblocks downstream `WP11` once `WP07` + owner authorization land |
+| `WP07` (`backend/`) | **NOT MERGED / NO REMOTE BRANCH** | Local real-backend Playwright integration (`07-live-smoke.spec.ts`) is **BLOCKED PENDING WP07** |
+| `WP11` / `WP12-C` (AWS / Amplify) | **NOT MERGED / LOCKED** | Live deployed AWS Amplify smoke (`07-live-smoke.spec.ts`) is **BLOCKED PENDING WP07, WP11 & OWNER AUTHORIZATION** |
+
+---
+
+## 3. Acceptance-Criteria Traceability
+
+| WP12-D Acceptance Criterion (`WORK_PACKAGES.md` / `TESTING_PROTOCOL.md`) | Automated Test Coverage | Verification Status |
+|---|---|---|
+| Signed-out public demo load (zero login) | `01-overview-and-scenarios.spec.ts` | **PASS** (mock-desktop) |
+| Map & provenance badges (`warehouse_operational_source` & ADR 011 edit preservation) | `01-overview-and-scenarios.spec.ts` | **PASS** (mock-desktop) |
+| Scenario editing, weight-sum (`1e-8`), `stock <= storage`, separate pre/post-dispatch roads | `01-overview-and-scenarios.spec.ts` | **PASS** (mock-desktop) |
+| In-flight request race guard (edit while pending -> stale banner) | `03-race-stale-errors.spec.ts` | **PASS** (mock-desktop) |
+| **CSV export disabled when stale** (header + body buttons) | `03-race-stale-errors.spec.ts` | **PASS** (mock-desktop) |
+| CSV formula-prefix escaping (`=`, `+`, `-`, `@`, `\t`, `\r`) + RFC 4180 + unrounded numbers | `05-http-csv-escape.spec.ts` (real browser download) + `src/test/csvExport.test.ts` (all 6 chars) | **PASS** (http-contract + Vitest) |
+| Baseline comparison (`optimized`, `operator`, `population`, `equal`, `gap`) & honest ties | `02-optimize-compare-plan.spec.ts` | **PASS** (mock-desktop) |
+| `infeasible` (`max_feasible_alpha`), `timeout` (no auto-retry), `error`, `422` UI states | `03-race-stale-errors.spec.ts`, `05-http-csv-escape.spec.ts` | **PASS** (mock-desktop + http-contract) |
+| Keyboard navigation, contrast, WCAG 2.2 AA (`@axe-core/playwright`), desktop & mobile overflow | `04-responsive-accessibility.spec.ts` | **PASS** (`0` critical/serious violations at `1440×900` & `390×844`) |
+| Production build mock stripping, zero secrets, honest `SERVICE_UNAVAILABLE` safeguard | `06-production-preview.spec.ts` | **PASS** (production-preview) |
+| Live local `WP07` backend & deployed AWS Amplify URL smoke | `07-live-smoke.spec.ts` | **PENDING / BLOCKED** (awaiting `WP07` & `WP11`) |
+
+---
+
+## 4. Actually Executed Verification Commands & Results
+
+Executed from `frontend/` on Windows 11 (Node `v22+`, Playwright `1.66.1`, Chromium/Edge engine):
+
+| Check | Command | Observed Result |
+|---|---|---|
+| TypeScript check (app + Playwright E2E) | `npm run typecheck` | **PASS** (`0` errors) |
+| Vitest unit & component regression suite | `npm test` | **PASS** — **9/9 test files, 50/50 tests passed** (`11.96s`, including pre-result route and `Max Dispatch Budget` / `Above Dispatch Cap` regressions) |
+| Production Vite build + mock stripping | `VITE_USE_MOCK_API=true npm run build` | **PASS** (`8.48s`; `"Dev Mock Mode"` stripped from `dist/assets/*.js`) |
+| Full Playwright E2E + axe-core WCAG suite | `npm run test:e2e` | **PASS** — **10/10 tests passed** (`48.1s`, `0` retries, `0` console errors, `0` uncaught exceptions, including default 5-community pre-result navigation & `Max Dispatch Budget` / `Above Dispatch Cap` checks) |
+
+### Test Breakdown (Distinguishing Test Layers Honestly)
+- **Component & Unit Tests (`Vitest`):** `50/50` PASS (pure math/analytics, CSV escaping, schema validation, API client, WorkspaceContext race/stale/simulation consistency, terrain/GeoJSON/label-collision).
+- **Dev-Mock Browser E2E (`mock-desktop` 1440×900 & `mock-mobile` 390×844):** `7/7` PASS against paired WP03 fixtures and canonical Zanskar seed (including `@axe-core/playwright` WCAG 2.2 AA across all 5 routes at both viewports).
+- **Real HTTP Client Contract Browser E2E (`http-contract`):** `2/2` PASS against `WinterVaultApiClient` with `VITE_USE_MOCK_API=false` and Playwright `page.route` interception (real browser CSV download formula-injection escaping + zero auto-retry on `503 SOLVER_TIMEOUT`).
+- **Production Bundle Preview E2E (`production-preview`):** `1/1` PASS against `dist/` via `vite preview`.
+- **Local Real-Backend (`WP07`) & Deployed AWS Amplify (`WP11`) Integration:** **NOT EXECUTED — BLOCKED PENDING `WP07` AND `WP11`**. Mock and route-intercepted tests do **not** claim live backend/cloud integration.
+
+---
+
+## 5. How to Run WP12-D Locally & Against Live Deployments
+
+```powershell
+cd frontend
+npm ci
+npm run build
+npm run test:e2e
+```
+
+Once `WP07` / `WP11` deploy a live URL:
+
+```powershell
+cd frontend
+$env:WINTERVAULT_LIVE_URL = "https://<your-amplify-or-local-url>"
+npm run test:e2e:live
+```
+
+---
+
+## 6. Merge Instructions & Release Readiness
+
+- **Branch Dependency Order:** Merge `feature/frontend-product-alignment` (`9f95a7a`) into `main` first, then merge `feature/wp12d-browser-tests` into `main` (or review as stacked PRs).
+- **WP12-D Status:** **COMPLETE FOR ALL INDEPENDENTLY EXECUTABLE DELIVERABLES**; live `WP07`/`WP11` smoke (`07-live-smoke.spec.ts`) is implemented and ready to run as soon as backend and AWS deployment land.

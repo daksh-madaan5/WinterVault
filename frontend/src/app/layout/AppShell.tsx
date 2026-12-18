@@ -178,7 +178,11 @@ export function AppShell({ children }: AppShellProps) {
           </button>
         );
       case "optimize":
-        if (activeResult?.status === "optimal" && isResultConsistent) {
+        if (
+          activeResult?.status === "optimal" &&
+          isResultConsistent &&
+          !isResultStale
+        ) {
           return (
             <button
               type="button"
@@ -200,19 +204,33 @@ export function AppShell({ children }: AppShellProps) {
             <span>
               {pendingAction === "optimizing"
                 ? "Solving..."
-                : "Run Optimization"}
+                : isResultStale
+                  ? "Re-Run Optimization"
+                  : "Run Optimization"}
             </span>
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>
         );
       case "compare":
+        if (activeResult?.status === "optimal" && isResultConsistent) {
+          return (
+            <button
+              type="button"
+              onClick={() => actions.setActiveTab("plan")}
+              className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-vibrant-lime px-gutter-md py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
+            >
+              <span>Inspect Supply Plan</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </button>
+          );
+        }
         return (
           <button
             type="button"
-            onClick={() => actions.setActiveTab("plan")}
+            onClick={() => actions.setActiveTab("optimize")}
             className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-vibrant-lime px-gutter-md py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
           >
-            <span>Inspect Supply Plan</span>
+            <span>Go to Optimize</span>
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>
         );
@@ -260,7 +278,7 @@ export function AppShell({ children }: AppShellProps) {
       </div>
 
       {/* Synchronized Floating Navigation Capsule */}
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-light-surface-container-lowest px-4 py-2 shadow-sm lg:flex-nowrap">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-panel bg-light-surface-container-lowest px-4 py-2 shadow-sm sm:rounded-full lg:flex-nowrap">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -274,7 +292,7 @@ export function AppShell({ children }: AppShellProps) {
           </button>
           <span
             title={activeFixtureLabel ?? "Zanskar · Synthetic Ops"}
-            className="hidden max-w-[164px] truncate rounded-full bg-light-surface-container-low px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant xl:inline-flex"
+            className="hidden shrink-0 whitespace-nowrap rounded-full bg-light-surface-container-low px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant xl:inline-flex"
           >
             {activeFixtureLabel
               ? "WP03 Fixture Pair"
@@ -456,7 +474,8 @@ export function AppShell({ children }: AppShellProps) {
         <span>
           <strong className="text-dark-green-ink">Provenance:</strong>{" "}
           Population (Census 2011 ORGI) · Geography (© OpenStreetMap ODbL 1.0) ·
-          Elevation (Mapzen / AWS Open Data) · Weather (Open-Meteo CC-BY 4.0)
+          Elevation (Mapzen / AWS Open Data) · Weather (Open-Meteo CC-BY 4.0) ·
+          Operational defaults (Synthetic unless edited)
         </span>
         <span className="font-mono text-mono-sm">
           Advisory planning only · Weather never predicts closures ·{" "}

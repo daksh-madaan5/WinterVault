@@ -128,10 +128,10 @@ export function OperatorSandbox({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <span className="font-label text-label-sm text-light-on-surface-variant">
-              Optional Operator Baseline (POST /v1/simulate)
+              Optional Operator Baseline
             </span>
             <h2 className="font-headline text-headline-sm text-dark-green-ink">
-              Manual Operator Allocation
+              Manual Allocation Sandbox
             </h2>
           </div>
           {hasBaselineAttached && (
@@ -227,10 +227,9 @@ export function OperatorSandbox({
         )}
 
         <p className="font-body text-[11px] text-light-on-surface-variant">
-          Attaching a baseline includes these quantities in{" "}
-          <code>baseline_allocations</code> as an unverified draft. Physical
-          network feasibility is confirmed only by the backend via{" "}
-          <code>POST /v1/simulate</code> or <code>POST /v1/optimize</code>.
+          Attaching a baseline includes your proposed quantities in the next
+          optimization run as an unverified draft. Physical routability and
+          shortage metrics are verified only by the backend evaluator.
         </p>
       </div>
 
