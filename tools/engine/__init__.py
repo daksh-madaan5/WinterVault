@@ -20,13 +20,6 @@ from contracts.python.engine_types import (
     SolverStatus,
     Strategy,
 )
-from tools.engine.graph import (
-    DispatchNetwork,
-    GraphError,
-    PhysicalLPSystem,
-    build_dispatch_graph,
-    build_physical_flow_system,
-)
 from tools.engine.validation import (
     SCENARIO_WEIGHT_SUM_TOLERANCE,
     STRICT_UTC_DATETIME_RE,
@@ -40,6 +33,12 @@ from tools.engine.validation import (
 # Frozen symbols owned by WP05 / WP06-A / WP06-B, resolved lazily via PEP 562
 # only when explicitly accessed and only after the owning module exists.
 _PLANNED_LAZY_EXPORTS: dict[str, str] = {
+    # WP04 (tools/engine/graph.py)
+    "DispatchNetwork": "tools.engine.graph",
+    "GraphError": "tools.engine.graph",
+    "PhysicalLPSystem": "tools.engine.graph",
+    "build_dispatch_graph": "tools.engine.graph",
+    "build_physical_flow_system": "tools.engine.graph",
     # WP05 (tools/engine/optimizer.py)
     "solve_optimal_plan": "tools.engine.optimizer",
     "solve_max_feasible_coverage": "tools.engine.optimizer",

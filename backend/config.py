@@ -11,11 +11,20 @@ import logging
 import math
 import os
 import re
+from importlib.metadata import PackageNotFoundError, version as package_version
 from typing import Any, Literal
 
-import scipy  # type: ignore[import-untyped]
-
 from contracts.python.models import SCHEMA_VERSION_0_1
+
+
+def _resolve_solver_version() -> str:
+    """Resolve SciPy version metadata without eagerly importing SciPy at startup."""
+    try:
+        return f"scipy-highs-{package_version('scipy')}"
+    except PackageNotFoundError:
+        import scipy  # type: ignore[import-untyped]
+
+        return f"scipy-highs-{scipy.__version__}"
 
 
 MAX_REQUEST_BYTES: int = 131_072
@@ -23,7 +32,7 @@ SOLVER_BUDGET_SECONDS: float = 10.0
 WEATHER_CACHE_BUCKET_ENV: str = "WEATHER_CACHE_BUCKET"
 WEATHER_CACHE_KEY: str = "weather/latest.json"
 SCHEMA_VERSION: Literal["0.1"] = SCHEMA_VERSION_0_1
-SOLVER_VERSION: str = f"scipy-highs-{scipy.__version__}"
+SOLVER_VERSION: str = _resolve_solver_version()
 
 _SENSITIVE_KEY_RE = re.compile(
     r"(?:secret|token|password|passwd|credential|authorization|auth_header|"

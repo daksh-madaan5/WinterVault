@@ -4,6 +4,8 @@ FROM public.ecr.aws/lambda/python:3.12
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+RUN dnf upgrade --releasever=2023.12.20261209 -y libyaml-0.2.5-5.amzn2023.0.3 && dnf clean all
+
 COPY infrastructure/requirements-lambda.txt /tmp/requirements-lambda.txt
 
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r /tmp/requirements-lambda.txt \

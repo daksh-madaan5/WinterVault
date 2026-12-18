@@ -1104,3 +1104,50 @@ def test_lambda_handler_error_cache_control_headers_on_post_vs_get(
     )
     assert res_get_err["statusCode"] == 500
     assert "Cache-Control" not in res_get_err["headers"]
+
+
+def test_options_preflight_returns_204_without_hardcoded_cors_headers() -> None:
+    """OPTIONS preflight returns 204 with empty body and delegates CORS headers to API Gateway."""
+    for path in ("/v1/optimize", "/v1/simulate", "/health"):
+        resp = dispatch_request("OPTIONS", path, b"", f"req-opt-{path}")
+        assert resp.status_code == 204
+        assert resp.body == ""
+        assert resp.headers == {}
+
+        proxy_res = lambda_handler(
+            _apigw_v2_event("OPTIONS", path, request_id=f"req-proxy-opt-{path}"),
+            None,
+        )
+        assert proxy_res["statusCode"] == 204
+        assert proxy_res["body"] == ""
+        assert proxy_res["headers"] == {}
+
+    for method in ("GET", "POST"):
+        unknown = dispatch_request(method, "/unknown", b"", f"req-unk-{method}")
+        assert unknown.status_code == 404
+        assert json.loads(unknown.body)["error"]["code"] == "NOT_FOUND"
+
+
+def test_handler_lazy_import_boundary_in_fresh_subprocess() -> None:
+    """Importing backend.handler and serving GET /health does not load scipy/numpy/networkx."""
+    repo_root = str(Path(__file__).resolve().parents[2])
+    probe = (
+        "import json, sys; "
+        "import backend.handler as h; "
+        "res = h.lambda_handler({'version':'2.0','rawPath':'/health',"
+        "'requestContext':{'requestId':'req-lazy','http':{'method':'GET','path':'/health'}}}, None); "
+        "assert res['statusCode'] == 200; "
+        "body = json.loads(res['body']); "
+        "assert body['data']['status'] == 'ok'; "
+        "assert body['data']['solver_version'].startswith('scipy-highs-'); "
+        "loaded = [m for m in ('scipy', 'numpy', 'networkx', 'tools.engine.graph', 'tools.engine.optimizer', 'tools.engine.baselines', 'tools.engine.evaluator') if m in sys.modules]; "
+        "assert loaded == [], f'Unexpected eager imports: {loaded}'"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"stdout={proc.stdout!r} stderr={proc.stderr!r}"
