@@ -14,12 +14,6 @@ import re
 from typing import Any
 from uuid import uuid4
 
-# Lambda INIT pre-imports so cold-start cost is paid once before invocation.
-import networkx  # noqa: F401  # type: ignore[import-untyped]
-import numpy  # noqa: F401
-import pydantic  # noqa: F401
-import scipy.optimize  # noqa: F401  # type: ignore[import-untyped]
-
 from backend.config import MAX_REQUEST_BYTES, log_event
 from backend.router import HttpResponse, dispatch_request
 from contracts.python.models import ApiError, ApiErrorEnvelope, ErrorCode, ErrorDetail

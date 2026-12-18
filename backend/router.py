@@ -7,11 +7,12 @@ validation math.
 
 from __future__ import annotations
 
+import importlib
 import json
 import logging
 from dataclasses import dataclass
 from time import monotonic
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from pydantic import ValidationError as PydanticValidationError
@@ -38,20 +39,57 @@ from contracts.python.models import (
 )
 from tools.data.seed import SeedLoadError, load_scenario_templates, load_seed_network
 from tools.data.weather import get_weather_snapshot
-from tools.engine.baselines import (
-    OperatorInfeasibleError,
-    SolverTimeoutError,
-    generate_baseline_raws,
-    validate_and_solve_operator_raw,
-)
-from tools.engine.evaluator import PlanVerificationError, materialize_and_verify_plan
-from tools.engine.graph import GraphError, build_dispatch_graph, build_physical_flow_system
-from tools.engine.optimizer import solve_optimal_plan
-from tools.engine.validation import (
-    ValidationError as ContractValidationError,
-    validate_operator_allocations,
-    validate_request,
-)
+
+if TYPE_CHECKING:
+    from tools.engine.baselines import (
+        OperatorInfeasibleError,
+        SolverTimeoutError,
+        generate_baseline_raws,
+        validate_and_solve_operator_raw,
+    )
+    from tools.engine.evaluator import PlanVerificationError, materialize_and_verify_plan
+    from tools.engine.graph import GraphError, build_dispatch_graph, build_physical_flow_system
+    from tools.engine.optimizer import solve_optimal_plan
+    from tools.engine.validation import (
+        ValidationError as ContractValidationError,
+        validate_operator_allocations,
+        validate_request,
+    )
+
+_ENGINE_EXPORTS: dict[str, tuple[str, str]] = {
+    "OperatorInfeasibleError": ("tools.engine.baselines", "OperatorInfeasibleError"),
+    "SolverTimeoutError": ("tools.engine.baselines", "SolverTimeoutError"),
+    "generate_baseline_raws": ("tools.engine.baselines", "generate_baseline_raws"),
+    "validate_and_solve_operator_raw": ("tools.engine.baselines", "validate_and_solve_operator_raw"),
+    "PlanVerificationError": ("tools.engine.evaluator", "PlanVerificationError"),
+    "materialize_and_verify_plan": ("tools.engine.evaluator", "materialize_and_verify_plan"),
+    "GraphError": ("tools.engine.graph", "GraphError"),
+    "build_dispatch_graph": ("tools.engine.graph", "build_dispatch_graph"),
+    "build_physical_flow_system": ("tools.engine.graph", "build_physical_flow_system"),
+    "solve_optimal_plan": ("tools.engine.optimizer", "solve_optimal_plan"),
+    "ContractValidationError": ("tools.engine.validation", "ValidationError"),
+    "validate_operator_allocations": ("tools.engine.validation", "validate_operator_allocations"),
+    "validate_request": ("tools.engine.validation", "validate_request"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    """Lazily load heavyweight engine symbols on first access."""
+    target = _ENGINE_EXPORTS.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module_name, attr_name = target
+    value = getattr(importlib.import_module(module_name), attr_name)
+    globals()[name] = value
+    return value
+
+
+def _ensure_engine_loaded() -> None:
+    """Populate module globals for engine symbols not already loaded or monkeypatched."""
+    g = globals()
+    for name in _ENGINE_EXPORTS:
+        if name not in g:
+            __getattr__(name)
 
 
 _JSON_CONTENT_TYPE = "application/json; charset=utf-8"
@@ -285,6 +323,7 @@ def _handle_scenario_templates(request_id: str) -> HttpResponse:
 
 
 def _handle_optimize(body_bytes: bytes, request_id: str) -> HttpResponse:
+    _ensure_engine_loaded()
     start_time = monotonic()
     deadline = start_time + SOLVER_BUDGET_SECONDS
     run_id = f"run_{uuid4().hex[:24]}"
@@ -555,6 +594,7 @@ def _handle_optimize(body_bytes: bytes, request_id: str) -> HttpResponse:
 
 
 def _handle_simulate(body_bytes: bytes, request_id: str) -> HttpResponse:
+    _ensure_engine_loaded()
     start_time = monotonic()
     deadline = start_time + SOLVER_BUDGET_SECONDS
 
@@ -767,6 +807,8 @@ def dispatch_request(
     normalized_path = (path or "/").split("?", 1)[0]
     normalized_request_id = _normalize_request_id(request_id)
 
+    if normalized_method == "OPTIONS":
+        return HttpResponse(status_code=204, headers={}, body="")
     if normalized_method == "GET" and normalized_path == "/health":
         return _handle_health(normalized_request_id)
     if normalized_method == "GET" and normalized_path == "/v1/network":
