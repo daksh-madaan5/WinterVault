@@ -76,7 +76,7 @@ export default {
         "page-title-mobile": ["32px", { lineHeight: "1.08", letterSpacing: "0.01em", fontWeight: "400" }],
         section: ["24px", { lineHeight: "1.3", letterSpacing: "-0.015em", fontWeight: "600" }],
         title: ["18px", { lineHeight: "1.4", letterSpacing: "-0.01em", fontWeight: "600" }],
-        body: ["16px", { lineHeight: "1.55", letterSpacing: "0em", fontWeight: "400" }],
+        "body-md": ["16px", { lineHeight: "1.55", letterSpacing: "0em", fontWeight: "400" }],
         ui: ["14px", { lineHeight: "1.45", letterSpacing: "0em", fontWeight: "500" }],
         caption: ["13px", { lineHeight: "1.5", letterSpacing: "0em", fontWeight: "400" }],
         technical: ["13px", { lineHeight: "1.5", letterSpacing: "0em", fontWeight: "400" }],

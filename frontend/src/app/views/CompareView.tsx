@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, Lock, RotateCcw } from "lucide-react";
 import { useWorkspace } from "@/app/state/WorkspaceContext";
 import { getPairedOptimizeRequestForPreset } from "@/services/mockFixtures";
@@ -16,6 +16,11 @@ export function CompareView() {
   } = state;
 
   const [showHistoricalSnapshot, setShowHistoricalSnapshot] = useState(false);
+
+  // Approved C5: always collapse outdated historical snapshot when solved run, request snapshot, or staleness changes
+  useEffect(() => {
+    setShowHistoricalSnapshot(false);
+  }, [activeResult?.run_id, lastSolvedRequest, isResultStale]);
 
   const isConsistent = activeResultConsistency?.compatible === true;
   const canLoadMatchedPreset =
@@ -41,7 +46,7 @@ export function CompareView() {
             >
               STRATEGY COMPARISON
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Evaluate WinterVault Optimized side by side against physical
               water-filling baselines under identical stock, road, and storage
               constraints.
@@ -125,7 +130,7 @@ export function CompareView() {
             >
               STRATEGY COMPARISON
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Verified strategy comparison is locked for mismatched static
               fixtures.
             </p>
@@ -159,7 +164,7 @@ export function CompareView() {
           <h2 className="font-ui text-section text-warning">
             Verified strategy comparison locked for mismatched mock fixture
           </h2>
-          <p className="max-w-[70ch] font-body text-body text-ink">
+          <p className="max-w-[70ch] font-body text-body-md text-ink">
             Run <code className="font-mono">{activeResult.run_id}</code> is an
             illustrative static fixture that does not match your submitted
             request, so it is withheld from verified comparison.
@@ -199,7 +204,7 @@ export function CompareView() {
             >
               STRATEGY COMPARISON
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Active strategy comparison is locked because planning inputs have
               changed since the last solve.
             </p>
@@ -230,7 +235,7 @@ export function CompareView() {
               <code className="font-mono">{activeResult.run_id}</code>
             </h2>
           </div>
-          <p className="max-w-[68ch] font-body text-body text-ink">
+          <p className="max-w-[68ch] font-body text-body-md text-ink">
             Active comparison against your edited draft is withheld so outdated
             baseline rankings are never confused with current assumptions.
             Re-run optimization to refresh all strategies under your updated
@@ -304,7 +309,7 @@ export function CompareView() {
           >
             STRATEGY COMPARISON
           </h1>
-          <p className="mt-1 font-body text-body text-body">
+          <p className="mt-1 font-body text-body-md text-body">
             Side-by-side verification of WinterVault Optimized against
             deterministic water-filling baselines ({activeResult.baselines.length + 1}{" "}
             Strategies) under identical physical constraints.

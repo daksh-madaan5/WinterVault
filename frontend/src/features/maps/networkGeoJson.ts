@@ -8,6 +8,7 @@ import type {
 export type MapNodeRole = "warehouse" | "junction" | "community";
 export type CommunityAccessState = "open" | "partial" | "unreachable";
 export type RoadVisualStatus = "open" | "closed_pre" | "closed_post" | "flow";
+export type NodeCoordinateSource = "seed" | "synthetic_fallback";
 
 export interface MapNodeItem {
   id: string;
@@ -16,6 +17,7 @@ export interface MapNodeItem {
   role: MapNodeRole;
   latitude: number;
   longitude: number;
+  coordinateSource: NodeCoordinateSource;
   accessState: CommunityAccessState;
   allocationKg: number | null;
   selected: boolean;
@@ -279,6 +281,8 @@ export function buildNetworkGeoJson(params: {
     role: "warehouse",
     latitude: seed.warehouse.latitude,
     longitude: seed.warehouse.longitude,
+    coordinateSource:
+      seed.warehouse.id === draft.warehouse_id ? "seed" : "synthetic_fallback",
     accessState: "open",
     allocationKg: null,
     selected: selectedNodeId === draft.warehouse_id,
@@ -306,6 +310,7 @@ export function buildNetworkGeoJson(params: {
       role: "community" as const,
       latitude: c.latitude,
       longitude: c.longitude,
+      coordinateSource: "seed" as const,
       accessState,
       allocationKg: allocationsByCommunityId?.get(c.id) ?? null,
       selected: selectedNodeId === c.id,
@@ -339,6 +344,7 @@ export function buildNetworkGeoJson(params: {
         role: "junction",
         latitude: seedJ.latitude,
         longitude: seedJ.longitude,
+        coordinateSource: "seed",
         accessState: reachableIds.has(seedJ.id) ? "open" : "unreachable",
         allocationKg: null,
         selected: selectedNodeId === seedJ.id,
@@ -370,6 +376,7 @@ export function buildNetworkGeoJson(params: {
         role: "junction",
         latitude: avgLat,
         longitude: avgLon,
+        coordinateSource: "synthetic_fallback",
         accessState: reachableIds.has(jId) ? "open" : "unreachable",
         allocationKg: null,
         selected: selectedNodeId === jId,
@@ -395,6 +402,7 @@ export function buildNetworkGeoJson(params: {
         role: "junction",
         latitude: seedJ.latitude,
         longitude: seedJ.longitude,
+        coordinateSource: "seed",
         accessState: reachableIds.has(seedJ.id) ? "open" : "unreachable",
         allocationKg: null,
         selected: selectedNodeId === seedJ.id,

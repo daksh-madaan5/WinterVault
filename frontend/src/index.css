@@ -208,7 +208,7 @@ dialog.wv-mobile-drawer::backdrop {
 }
 
 @media (forced-colors: active) {
-  :where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  :where(a, button, input, select, textarea, [tabindex="0"], [tabindex="-1"]):focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

@@ -61,6 +61,10 @@ export function SupplyPlanView() {
     isResultConsistent: isConsistent,
   });
 
+  useEffect(() => {
+    setShowCsvDrawer(false);
+  }, [exportAllowed, activeResult?.run_id]);
+
   const canLoadMatchedPreset =
     actions.isMockMode &&
     !import.meta.env.PROD &&
@@ -110,7 +114,7 @@ export function SupplyPlanView() {
             >
               ADVISORY SUPPLY PLAN
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Verified community deliveries, aggregate corridor flows, technical
               audit metadata, and deterministic RFC 4180 CSV export.
             </p>
@@ -172,7 +176,7 @@ export function SupplyPlanView() {
             >
               ADVISORY SUPPLY PLAN
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Supply plan and CSV export are locked for mismatched static
               fixtures.
             </p>
@@ -194,7 +198,7 @@ export function SupplyPlanView() {
           <h2 className="font-ui text-section text-warning">
             Supply plan &amp; CSV export locked (mismatched fixture)
           </h2>
-          <p className="max-w-[70ch] font-body text-body text-ink">
+          <p className="max-w-[70ch] font-body text-body-md text-ink">
             Run <code className="font-mono">{activeResult.run_id}</code> comes
             from a static contract fixture that does not match the submitted
             request snapshot. Export and verified plan display are withheld to
@@ -283,7 +287,7 @@ export function SupplyPlanView() {
           >
             ADVISORY SUPPLY PLAN
           </h1>
-          <p className="mt-1 font-body text-body text-body">
+          <p className="mt-1 font-body text-body-md text-body">
             <strong className="font-mono text-ink tabular-nums">
               {formatKg(budget.totalAllocatedKg, 0)} Recommended Allocation
             </strong>{" "}

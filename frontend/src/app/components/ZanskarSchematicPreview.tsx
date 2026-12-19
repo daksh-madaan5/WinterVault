@@ -26,6 +26,7 @@ interface ProjectedNode {
   role: "warehouse" | "junction" | "community";
   latitude: number;
   longitude: number;
+  coordinateSource: "seed" | "synthetic_fallback";
   x: number;
   y: number;
   reachable: boolean;
@@ -65,6 +66,10 @@ export function ZanskarSchematicPreview({
         role: "warehouse",
         latitude: seed.warehouse.latitude,
         longitude: seed.warehouse.longitude,
+        coordinateSource:
+          seed.warehouse.id === draft.warehouse_id
+            ? "seed"
+            : "synthetic_fallback",
         reachable: true,
       },
       ...draft.communities.map((c) => ({
@@ -73,6 +78,7 @@ export function ZanskarSchematicPreview({
         role: "community" as const,
         latitude: c.latitude,
         longitude: c.longitude,
+        coordinateSource: "seed" as const,
         reachable: reachableIds.has(c.id),
       })),
     ];
@@ -98,6 +104,7 @@ export function ZanskarSchematicPreview({
           role: "junction",
           latitude: sj.latitude,
           longitude: sj.longitude,
+          coordinateSource: "seed",
           reachable: reachableIds.has(sj.id),
         });
       } else {
@@ -123,6 +130,7 @@ export function ZanskarSchematicPreview({
           role: "junction",
           latitude: avgLat,
           longitude: avgLon,
+          coordinateSource: "synthetic_fallback",
           reachable: reachableIds.has(jId),
         });
       }
@@ -451,7 +459,11 @@ export function ZanskarSchematicPreview({
                 onClick={() => onSelectNode(node.id)}
                 role="button"
                 tabIndex={0}
-                aria-label={`Inspect ${node.name} (${node.role})`}
+                aria-label={`Inspect ${node.name} (${node.role}${
+                  node.coordinateSource === "synthetic_fallback"
+                    ? ", estimated midpoint position"
+                    : ""
+                })`}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -552,6 +564,9 @@ export function ZanskarSchematicPreview({
         </div>
         <span className="font-mono text-technical text-muted">
           Coordinates: © OpenStreetMap contributors (ODbL 1.0)
+          {nodes.some((n) => n.coordinateSource === "synthetic_fallback")
+            ? " · Synthetic midpoint fallback position(s) used for unmatched snapshot node(s) (not surveyed OSM coordinates)."
+            : ""}
         </span>
       </div>
     </div>

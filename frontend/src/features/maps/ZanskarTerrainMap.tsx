@@ -145,14 +145,22 @@ function buildMarkerElement(
   btn.style.background = "transparent";
   btn.style.border = "0";
   btn.style.padding = "0";
-  btn.title = labelText;
+  const fallbackSuffix =
+    node.coordinateSource === "synthetic_fallback"
+      ? ", estimated midpoint position"
+      : "";
+  btn.title = `${labelText}${
+    node.coordinateSource === "synthetic_fallback"
+      ? " (estimated midpoint position)"
+      : ""
+  }`;
   btn.setAttribute(
     "aria-label",
     `Inspect ${node.shortName} (${node.role}${
       node.allocationKg !== null
         ? `, ${formatKg(node.allocationKg, 0)} allocated`
         : ""
-    })`
+    }${fallbackSuffix})`
   );
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -925,11 +933,21 @@ export function ZanskarTerrainMap({
 
           <p className="font-mono text-technical text-muted">
             {TERRAIN_ATTRIBUTION_TEXT}
+            {geoBundle.nodes.some(
+              (n) => n.coordinateSource === "synthetic_fallback"
+            )
+              ? " · Synthetic midpoint fallback position(s) used for unmatched snapshot node(s) (not surveyed OSM coordinates)."
+              : ""}
           </p>
         </div>
       ) : (
         <div className="border-t border-border bg-surface-soft px-sm py-xs font-mono text-technical text-muted">
           {TERRAIN_ATTRIBUTION_TEXT}
+          {geoBundle.nodes.some(
+            (n) => n.coordinateSource === "synthetic_fallback"
+          )
+            ? " · Synthetic midpoint fallback position(s) used for unmatched snapshot node(s) (not surveyed OSM coordinates)."
+            : ""}
         </div>
       )}
     </div>

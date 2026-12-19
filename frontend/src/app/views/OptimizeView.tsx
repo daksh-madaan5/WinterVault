@@ -80,7 +80,7 @@ export function OptimizeView() {
             >
               OPTIMIZE
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Deterministic HiGHS linear programming solver in progress.
             </p>
           </div>
@@ -135,7 +135,7 @@ export function OptimizeView() {
             >
               OPTIMIZE
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Review planning assumptions before solving the deterministic
               3-stage HiGHS linear program.
             </p>
@@ -309,7 +309,7 @@ export function OptimizeView() {
             >
               OPTIMIZE
             </h1>
-            <p className="mt-1 font-body text-body text-error">
+            <p className="mt-1 font-body text-body-md text-error">
               The submitted fairness floor cannot be satisfied within active
               stock, storage, and pre-dispatch corridor limits.
             </p>
@@ -338,7 +338,7 @@ export function OptimizeView() {
             <h2 className="font-ui text-section text-error">
               No Feasible Allocation Satisfies All Constraints
             </h2>
-            <p className="max-w-[64ch] font-body text-body text-ink">
+            <p className="max-w-[64ch] font-body text-body-md text-ink">
               {isConsistent
                 ? "Under the submitted assumptions, the required fairness floor cannot be met within the physical network and dispatch limits. No supply plan was generated, and your fairness target was never silently relaxed."
                 : "This static infeasibility fixture does not correspond to your submitted request. Load its paired fixture draft or connect the live solver to diagnose your active network."}
@@ -349,7 +349,7 @@ export function OptimizeView() {
                 <span className="block font-mono text-technical font-medium text-error">
                   Backend Diagnostic Bound
                 </span>
-                <p className="mt-1 font-body text-body text-ink">
+                <p className="mt-1 font-body text-body-md text-ink">
                   {isConsistent && lastSolvedRequest ? (
                     <>
                       Requested floor:{" "}
@@ -416,7 +416,7 @@ export function OptimizeView() {
             >
               OPTIMIZE
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               {isTimeout
                 ? "The bounded 10-second deterministic solver deadline elapsed; your planning draft remains intact."
                 : "The solver could not certify a verified plan; no partial allocation was accepted."}
@@ -454,7 +454,7 @@ export function OptimizeView() {
               ? "Optimization Timed Out Before Completion"
               : "Optimization Verification Failed"}
           </h2>
-          <p className="font-body text-body text-ink">
+          <p className="font-body text-body-md text-ink">
             {isTimeout
               ? "Your planning draft is preserved intact. Automatic retries are disabled for deterministic solver timeouts. Review scenario count or retry manually."
               : "No partial or unverified plan was accepted. Review solver warnings and run metadata below."}
@@ -498,7 +498,7 @@ export function OptimizeView() {
             >
               OPTIMIZE
             </h1>
-            <p className="mt-1 font-body text-body text-body">
+            <p className="mt-1 font-body text-body-md text-body">
               Static contract fixture mismatch — verified results and export
               remain locked.
             </p>
@@ -540,7 +540,7 @@ export function OptimizeView() {
             Static contract fixture does not correspond to your submitted
             request
           </h2>
-          <p className="max-w-[70ch] font-body text-body text-ink">
+          <p className="max-w-[70ch] font-body text-body-md text-ink">
             Compare, Supply Plan, and CSV export remain locked so unrelated
             fixture numbers are never presented as a verified plan for your
             active network. Load the fixture&apos;s exact paired draft or
@@ -619,7 +619,7 @@ export function OptimizeView() {
           >
             OPTIMIZE
           </h1>
-          <p className="mt-1 font-body text-body text-body">
+          <p className="mt-1 font-body text-body-md text-body">
             Verified deterministic HiGHS allocation —{" "}
             <strong className="font-mono text-ink tabular-nums">
               {formatKg(totalAllocatedKg, 0)} Recommended Allocation

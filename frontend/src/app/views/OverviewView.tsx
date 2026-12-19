@@ -75,7 +75,7 @@ export function OverviewView() {
             >
               LOADING WINTER READINESS
             </h1>
-            <p className="mt-1 font-body text-body text-muted">
+            <p className="mt-1 font-body text-body-md text-muted">
               Loading Zanskar regional network, weather context, and planning
               templates…
             </p>
@@ -108,7 +108,7 @@ export function OverviewView() {
         <h2 className="font-ui text-section text-ink">
           Network seed unavailable
         </h2>
-        <p className="max-w-[62ch] font-body text-body text-body">
+        <p className="max-w-[62ch] font-body text-body-md text-body">
           Unable to load the Zanskar supply network seed. Verify API
           connectivity or reload the planning seed.
         </p>
@@ -271,7 +271,7 @@ export function OverviewView() {
           >
             WINTER READINESS
           </h1>
-          <p className="mt-1 font-body text-body text-body">
+          <p className="mt-1 font-body text-body-md text-body">
             Zanskar Valley advance food-grain prepositioning network — advisory
             simulation combining historical Census &amp; OpenStreetMap geography
             with synthetic operational defaults.

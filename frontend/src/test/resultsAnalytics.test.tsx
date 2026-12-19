@@ -682,5 +682,18 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
     expect(
       screen.getByText(/OUTDATED HISTORICAL SNAPSHOT \(READ-ONLY\)/i)
     ).toBeInTheDocument();
+
+    // Restoring paired draft while Compare stays mounted resets stale lock & collapses historical snapshot
+    fireEvent.click(screen.getByRole("button", { name: /Load paired draft/i }));
+    expect(
+      screen.queryByText(/OUTDATED HISTORICAL SNAPSHOT \(READ-ONLY\)/i)
+    ).toBeNull();
+    // Switching to another seed while Compare stays mounted re-locks with historical disclosure collapsed again
+    fireEvent.click(screen.getByRole("button", { name: /Zanskar 5-comm seed/i }));
+    const reLockedBtn = await screen.findByRole("button", {
+      name: /Inspect outdated prior snapshot/i,
+    });
+    expect(reLockedBtn).toHaveAttribute("aria-expanded", "false");
+    expect(document.getElementById("stale-historical-comparison")).toBeNull();
   });
 });

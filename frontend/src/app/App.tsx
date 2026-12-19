@@ -48,7 +48,7 @@ class RouteErrorBoundary extends Component<
           >
             Unable to load {ROUTE_TITLES[this.props.routeTab]} view
           </h1>
-          <p className="max-w-[65ch] font-body text-body text-body">
+          <p className="max-w-[65ch] font-body text-body-md text-body">
             This view&apos;s module bundle could not be loaded (for example,
             after a dev-server restart or transient network interruption).
             Switch to another route or reload the workspace to recover cleanly.

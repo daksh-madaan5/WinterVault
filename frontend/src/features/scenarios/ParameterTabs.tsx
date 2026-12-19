@@ -240,7 +240,7 @@ export function ParameterTabs({
                       e.target.value
                     )
                   }
-                  className="min-h-[44px] w-36 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body text-ink tabular-nums sm:text-ui"
+                  className="min-h-[44px] w-36 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body-md text-ink tabular-nums sm:text-ui"
                 />
                 <span className="font-ui text-caption text-muted">
                   kg available
@@ -283,7 +283,7 @@ export function ParameterTabs({
                       e.target.value
                     )
                   }
-                  className="min-h-[44px] w-36 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body text-ink tabular-nums sm:text-ui"
+                  className="min-h-[44px] w-36 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body-md text-ink tabular-nums sm:text-ui"
                 />
                 <span className="font-ui text-caption text-muted">
                   kg total fleet cap
@@ -327,7 +327,7 @@ export function ParameterTabs({
                       e.target.value
                     )
                   }
-                  className="min-h-[44px] w-24 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body text-ink tabular-nums sm:text-ui"
+                  className="min-h-[44px] w-24 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body-md text-ink tabular-nums sm:text-ui"
                 />
                 <span className="font-ui text-caption text-muted">
                   days (schema 1–7, descriptive)
@@ -371,7 +371,7 @@ export function ParameterTabs({
                       e.target.value
                     )
                   }
-                  className="min-h-[44px] w-24 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body text-ink tabular-nums sm:text-ui"
+                  className="min-h-[44px] w-24 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body-md text-ink tabular-nums sm:text-ui"
                 />
                 <span className="font-ui text-caption text-muted">
                   days (schema 1–90)
@@ -423,7 +423,7 @@ export function ParameterTabs({
                       e.target.value
                     )
                   }
-                  className="min-h-[44px] w-24 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body font-medium text-deep-teal tabular-nums sm:text-ui"
+                  className="min-h-[44px] w-24 rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body-md font-medium text-deep-teal tabular-nums sm:text-ui"
                 />
               </div>
               <input
@@ -500,7 +500,7 @@ export function ParameterTabs({
                             e.target.value
                           )
                         }
-                        className="min-h-[44px] rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body text-ink tabular-nums sm:text-ui"
+                        className="min-h-[44px] rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body-md text-ink tabular-nums sm:text-ui"
                       />
                     </label>
 
@@ -523,7 +523,7 @@ export function ParameterTabs({
                             e.target.value
                           )
                         }
-                        className={`min-h-[44px] rounded-sm border bg-surface px-sm py-xs font-mono text-body text-ink tabular-nums sm:text-ui ${
+                        className={`min-h-[44px] rounded-sm border bg-surface px-sm py-xs font-mono text-body-md text-ink tabular-nums sm:text-ui ${
                           stockExceedsStorage
                             ? "border-error"
                             : "border-border-strong"
@@ -546,7 +546,7 @@ export function ParameterTabs({
                             e.target.value
                           )
                         }
-                        className="min-h-[44px] rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body text-ink tabular-nums sm:text-ui"
+                        className="min-h-[44px] rounded-sm border border-border-strong bg-surface px-sm py-xs font-mono text-body-md text-ink tabular-nums sm:text-ui"
                       />
                     </label>
                   </div>
@@ -647,7 +647,7 @@ export function ParameterTabs({
                         onChange={(e) =>
                           handleRoadCapacityChange(road.id, e.target.value)
                         }
-                        className="min-h-[40px] w-28 rounded-sm border border-border-strong bg-surface px-sm py-1 text-right font-mono text-body text-ink tabular-nums sm:text-ui"
+                        className="min-h-[40px] w-28 rounded-sm border border-border-strong bg-surface px-sm py-1 text-right font-mono text-body-md text-ink tabular-nums sm:text-ui"
                       />
                     </label>
 

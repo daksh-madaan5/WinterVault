@@ -468,6 +468,11 @@ describe("Zanskar terrain workbench & geospatial semantics", () => {
       (n) => n.id === "JNC_FOREIGN_FIXTURE"
     );
     expect(foreignJunction).toBeDefined();
+    expect(foreignJunction!.coordinateSource).toBe("synthetic_fallback");
+    expect(
+      bundle.nodes.find((n) => n.id === crossDraft.warehouse_id)
+        ?.coordinateSource
+    ).toBe("seed");
     expect(Number.isFinite(foreignJunction!.latitude)).toBe(true);
     expect(Number.isFinite(foreignJunction!.longitude)).toBe(true);
     expect(bundle.roadsGeoJson.features).toHaveLength(2);
@@ -491,6 +496,16 @@ describe("Zanskar terrain workbench & geospatial semantics", () => {
     );
     expect(
       screen.getByRole("img", { name: /2 communities, and 2 corridor roads/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /Inspect JNC_FOREIGN_FIXTURE \(junction, estimated midpoint position\)/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Synthetic midpoint fallback position\(s\) used for unmatched snapshot node\(s\)/i
+      )
     ).toBeInTheDocument();
   });
 });

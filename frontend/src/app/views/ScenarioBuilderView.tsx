@@ -51,7 +51,7 @@ export function ScenarioBuilderView() {
         >
           SCENARIO BUILDER
         </h1>
-        <p className="font-body text-body text-body">
+        <p className="font-body text-body-md text-body">
           Waiting for network seed before editing planning assumptions.
         </p>
       </section>
@@ -81,7 +81,7 @@ export function ScenarioBuilderView() {
           >
             SCENARIO BUILDER
           </h1>
-          <p className="mt-1 font-body text-body text-body">
+          <p className="mt-1 font-body text-body-md text-body">
             Configure depot stock, pre-dispatch road availability, community
             demand, operator-weighted winter isolation scenarios, and an
             optional manual operator baseline.

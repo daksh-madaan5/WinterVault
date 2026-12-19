@@ -295,7 +295,7 @@ export function ScenarioStudio({
                     value={scenario.label}
                     maxLength={120}
                     onChange={(e) => handleLabelChange(sIdx, e.target.value)}
-                    className="min-h-[44px] w-full rounded-sm border border-border-strong bg-surface px-sm py-xs font-ui text-body font-semibold text-ink sm:text-ui"
+                    className="min-h-[44px] w-full rounded-sm border border-border-strong bg-surface px-sm py-xs font-ui text-body-md font-semibold text-ink sm:text-ui"
                   />
 
                   <div className="flex items-center justify-between gap-sm pt-xxs">
@@ -310,7 +310,7 @@ export function ScenarioStudio({
                       step={0.05}
                       value={scenario.weight}
                       onChange={(e) => handleWeightChange(sIdx, e.target.value)}
-                      className="min-h-[40px] w-24 shrink-0 rounded-sm border border-border-strong bg-surface px-sm py-1 text-right font-mono text-body text-ink tabular-nums sm:text-ui"
+                      className="min-h-[40px] w-24 shrink-0 rounded-sm border border-border-strong bg-surface px-sm py-1 text-right font-mono text-body-md text-ink tabular-nums sm:text-ui"
                     />
                   </div>
                 </div>
