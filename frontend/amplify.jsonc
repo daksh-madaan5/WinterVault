@@ -1,0 +1,12 @@
+{
+  "name": "wintervault",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}
