@@ -16,7 +16,7 @@ test.describe("WP12-D — Matched Optimize, Compare, Supply Plan & CSV Download"
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeVisible();
 
@@ -30,8 +30,11 @@ test.describe("WP12-D — Matched Optimize, Compare, Supply Plan & CSV Download"
     // Navigate to Optimize -> verify pre-run review -> run optimization
     await navigateToRoute(page, /^Optimize$/i);
     await expect(
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeVisible();
+    await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /Review Planning Assumptions Before Solving/i,
       })
     ).toBeVisible();
@@ -42,10 +45,10 @@ test.describe("WP12-D — Matched Optimize, Compare, Supply Plan & CSV Download"
 
     // Verify exact backend fixture metrics & accurate 3-stage explanation
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: /8,600 kg Recommended Allocation/i,
-      })
+      page.getByText(/8,600 kg Recommended Allocation/i)
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
     ).toBeVisible();
     await expect(page.getByText(/97\.0% Min Coverage/i)).toBeVisible();
     await expect(page.getByText(/100 kg/i).first()).toBeVisible();
@@ -104,8 +107,11 @@ test.describe("WP12-D — Matched Optimize, Compare, Supply Plan & CSV Download"
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /8,600 kg Recommended Allocation/i,
+        name: /^ADVISORY SUPPLY PLAN$/i,
       })
+    ).toBeVisible();
+    await expect(
+      page.getByText(/8,600 kg Recommended Allocation/i)
     ).toBeVisible();
     await expect(page.getByText(/At Cap/i).first()).toBeVisible();
     await expect(
@@ -147,10 +153,10 @@ test.describe("WP12-D — Matched Optimize, Compare, Supply Plan & CSV Download"
       .first()
       .click();
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: /40 kg Recommended Allocation/i,
-      })
+      page.getByText(/40 kg Recommended Allocation/i)
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
     ).toBeVisible();
     await expect(
       page.getByRole("tab", { name: /^Worst-Case Floor$/i })

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Download, FileSpreadsheet } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, FileSpreadsheet } from "lucide-react";
 import { useWorkspace } from "@/app/state/WorkspaceContext";
 import { formatKg, formatPct } from "@/app/state/workspaceUtils";
 import {
@@ -15,6 +15,7 @@ import {
   AGGREGATE_SCENARIO_KEY,
   buildCommunityCoverageSeries,
   buildCorridorUtilizationRows,
+  buildScenarioShortageSeries,
   computeResourceBudgetBreakdown,
 } from "@/features/results/analytics";
 
@@ -31,6 +32,7 @@ export function SupplyPlanView() {
   const [showCsvDrawer, setShowCsvDrawer] = useState(false);
   const [copiedCsv, setCopiedCsv] = useState(false);
   const csvDrawerHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (showCsvDrawer && csvDrawerHeadingRef.current) {
@@ -42,6 +44,15 @@ export function SupplyPlanView() {
     }
   }, [showCsvDrawer]);
 
+  // Clean up copy feedback timeout on unmount (Defect #7 fix)
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const isConsistent = activeResultConsistency?.compatible === true;
   const exportAllowed = canExportPlanCsv({
     activeResult,
@@ -49,6 +60,10 @@ export function SupplyPlanView() {
     isResultStale,
     isResultConsistent: isConsistent,
   });
+
+  useEffect(() => {
+    setShowCsvDrawer(false);
+  }, [exportAllowed, activeResult?.run_id]);
 
   const canLoadMatchedPreset =
     actions.isMockMode &&
@@ -81,6 +96,7 @@ export function SupplyPlanView() {
     return map;
   }, [networkSeed, lastSolvedRequest]);
 
+  // STATE 1: BEFORE OPTIMAL RESULT / NON-OPTIMAL STATUS
   if (
     !activeResult ||
     activeResult.status !== "optimal" ||
@@ -88,110 +104,143 @@ export function SupplyPlanView() {
     !lastSolvedRequest
   ) {
     return (
-      <section
-        data-route-view="plan"
-        className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-xl shadow-sm"
-      >
-        <span className="rounded-full bg-light-surface-container-low px-3 py-1 font-label text-label-sm text-light-on-surface-variant">
-          Prerequisite Required · Verified Optimal Plan
-        </span>
-        <h1
-          id="main-content"
-          tabIndex={-1}
-          className="font-display text-headline-lg text-dark-green-ink"
-        >
-          Verified advisory supply plan
-        </h1>
-        <p className="max-w-[65ch] font-body text-body-md text-light-on-surface-variant">
-          {activeResult && activeResult.status !== "optimal"
-            ? `Supply plan and CSV export are unavailable because the latest run status is '${activeResult.status}'.`
-            : "No optimal supply plan is available yet. Run Optimize to generate verified per-community deliveries, aggregate corridor flows, technical audit metadata, and RFC 4180 CSV export."}
-        </p>
-        <div className="flex flex-wrap items-center gap-gutter-sm">
-          <button
-            type="button"
-            onClick={() => actions.setActiveTab("optimize")}
-            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-vibrant-lime px-gutter-lg py-2 font-label text-label-lg text-dark-green-ink hover:bg-pale-lime"
-          >
-            Go to Optimize →
-          </button>
+      <div data-route-view="plan" className="flex flex-1 flex-col gap-lg">
+        <div className="flex flex-wrap items-end justify-between gap-md border-b border-border pb-md">
+          <div className="max-w-[72ch]">
+            <h1
+              id="main-content"
+              tabIndex={-1}
+              className="font-display text-page-title-mobile text-ink sm:text-page-title-tablet desktop:text-page-title"
+            >
+              ADVISORY SUPPLY PLAN
+            </h1>
+            <p className="mt-1 font-body text-body-md text-body">
+              Verified community deliveries, aggregate corridor flows, technical
+              audit metadata, and deterministic RFC 4180 CSV export.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-xs">
+            <button
+              type="button"
+              disabled
+              className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-xs rounded-md bg-disabled px-md py-2 font-ui text-ui font-medium text-on-disabled"
+            >
+              <Download aria-hidden="true" className="h-4 w-4" />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => actions.setActiveTab("optimize")}
+              className="wv-transition inline-flex min-h-[44px] items-center gap-xs rounded-md border border-ink/20 bg-action px-md py-2.5 font-ui text-ui font-semibold text-on-action hover:bg-action-hover"
+            >
+              <span>Go to Optimize</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <section className="flex flex-col items-start gap-md rounded-md border border-border bg-surface p-xl">
+          <StatusIndicator
+            tone="info"
+            label="Prerequisite Required · Verified Optimal Plan"
+            compact
+          />
+          <p className="max-w-[66ch] font-editorial text-editorial text-body">
+            {activeResult && activeResult.status !== "optimal"
+              ? `Supply plan and CSV export are unavailable because the latest run status is '${activeResult.status}'.`
+              : "No optimal supply plan is available yet. Run Optimize to generate verified per-community deliveries, aggregate corridor flows, technical audit metadata, and RFC 4180 CSV export."}
+          </p>
           <button
             type="button"
             onClick={() => actions.setActiveTab("scenarios")}
-            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-light-surface-container-low px-gutter-md py-2 font-label text-label-md text-dark-green-ink hover:bg-alpine-sage"
+            className="wv-transition inline-flex min-h-[42px] items-center rounded-md border border-border-strong bg-surface px-md py-2 font-ui text-ui font-medium text-ink hover:bg-surface-soft"
           >
             Edit Assumptions
           </button>
-        </div>
-      </section>
+        </section>
+      </div>
     );
   }
 
+  // STATE 2: MISMATCHED FIXTURE LOCK
   if (!isConsistent) {
     return (
-      <section
-        role="status"
-        data-route-view="plan"
-        className="flex flex-col gap-gutter-md rounded-canvas bg-warn-bg p-gutter-xl text-warn-ink"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <h1
-            id="main-content"
-            tabIndex={-1}
-            className="font-display text-headline-lg text-warn-ink"
-          >
-            Supply plan &amp; CSV export locked (mismatched fixture)
-          </h1>
+      <div data-route-view="plan" className="flex flex-1 flex-col gap-lg">
+        <div className="flex flex-wrap items-end justify-between gap-md border-b border-border pb-md">
+          <div>
+            <h1
+              id="main-content"
+              tabIndex={-1}
+              className="font-display text-page-title-mobile text-ink sm:text-page-title-tablet desktop:text-page-title"
+            >
+              ADVISORY SUPPLY PLAN
+            </h1>
+            <p className="mt-1 font-body text-body-md text-body">
+              Supply plan and CSV export are locked for mismatched static
+              fixtures.
+            </p>
+          </div>
           <button
             type="button"
             disabled
-            className="inline-flex min-h-[40px] cursor-not-allowed items-center gap-2 rounded-full bg-white/60 px-gutter-md py-2 font-label text-label-md text-warn-ink/70"
+            className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-xs rounded-md bg-disabled px-md py-2 font-ui text-ui font-medium text-on-disabled"
           >
             <Download aria-hidden="true" className="h-4 w-4" />
             <span>CSV export locked (mismatched fixture)</span>
           </button>
         </div>
 
-        <p className="max-w-[70ch] font-body text-body-md">
-          Run <code>{activeResult.run_id}</code> comes from a static contract
-          fixture that does not match the submitted request snapshot. Export and
-          verified plan display are withheld to prevent mismatched allocations
-          and metadata.
-        </p>
+        <section
+          role="status"
+          className="flex flex-col gap-md rounded-md border border-warning/40 border-l-[3px] border-l-warning bg-warning-soft p-lg text-ink"
+        >
+          <h2 className="font-ui text-section text-warning">
+            Supply plan &amp; CSV export locked (mismatched fixture)
+          </h2>
+          <p className="max-w-[70ch] font-body text-body-md text-ink">
+            Run <code className="font-mono">{activeResult.run_id}</code> comes
+            from a static contract fixture that does not match the submitted
+            request snapshot. Export and verified plan display are withheld to
+            prevent mismatched allocations and metadata.
+          </p>
 
-        {activeResultConsistency && activeResultConsistency.reasons.length > 0 && (
-          <ul className="list-disc space-y-1 rounded-panel bg-white/75 p-gutter-md pl-8 font-body text-body-sm text-dark-green-ink">
-            {activeResultConsistency.reasons.map((r, i) => (
-              <li key={i}>{r}</li>
-            ))}
-          </ul>
-        )}
+          {activeResultConsistency &&
+            activeResultConsistency.reasons.length > 0 && (
+              <ul className="list-disc space-y-1 rounded-sm border border-warning/30 bg-surface p-md pl-8 font-body text-caption text-ink">
+                {activeResultConsistency.reasons.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            )}
 
-        <div className="flex flex-wrap gap-gutter-sm">
-          {canLoadMatchedPreset && (
+          <div className="flex flex-wrap gap-xs">
+            {canLoadMatchedPreset && (
+              <button
+                type="button"
+                onClick={() => {
+                  actions.loadMatchedFixtureDraft();
+                  actions.setActiveTab("optimize");
+                }}
+                className="wv-transition inline-flex min-h-[42px] items-center rounded-md border border-ink/20 bg-action px-md py-2 font-ui text-ui font-semibold text-on-action hover:bg-action-hover"
+              >
+                Load matched paired fixture draft
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                actions.loadMatchedFixtureDraft();
-                actions.setActiveTab("optimize");
-              }}
-              className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-deep-forest px-gutter-lg py-2 font-label text-label-md text-vibrant-lime hover:opacity-95"
+              onClick={() => actions.setActiveTab("optimize")}
+              className="wv-transition inline-flex min-h-[42px] items-center rounded-md border border-border-strong bg-surface px-md py-2 font-ui text-ui font-medium text-ink hover:bg-surface-soft"
             >
-              Load matched paired fixture draft
+              Return to Optimize
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => actions.setActiveTab("optimize")}
-            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-white px-gutter-md py-2 font-label text-label-md text-warn-ink shadow-sm"
-          >
-            Return to Optimize
-          </button>
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
     );
   }
 
+  // STATE 3: VERIFIED OPTIMAL PLAN (FRESH OR STALE — CSV STRICTLY LOCKED WHEN STALE)
   const plan = activeResult.plan;
   const communityMap = new Map(
     lastSolvedRequest.communities.map((c) => [c.id, c])
@@ -207,88 +256,140 @@ export function SupplyPlanView() {
     lastSolvedRequest,
     nodeNameById
   );
+  const scenarioRows = buildScenarioShortageSeries(plan, lastSolvedRequest);
 
   async function handleCopyCsv() {
     if (!csvPayload || !navigator.clipboard?.writeText) return;
     try {
       await navigator.clipboard.writeText(csvPayload);
       setCopiedCsv(true);
-      setTimeout(() => setCopiedCsv(false), 1800);
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedCsv(false);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch {
       // Clipboard blocked in headless context
     }
   }
 
   return (
-    <div data-route-view="plan" className="flex flex-col gap-gutter-md">
-      {/* 1. Deep Forest Advisory Recommendation Header */}
-      <section className="forest-scope flex flex-col gap-gutter-md rounded-canvas bg-deep-forest p-gutter-lg text-white">
-        <div className="grid grid-cols-1 items-center gap-gutter-md lg:grid-cols-12">
-          <div className="flex flex-col gap-gutter-xs lg:col-span-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-label text-label-sm text-pale-lime">
-                Advisory Planning Recommendation · Pre-Closure{" "}
-                {lastSolvedRequest.dispatch_window_days}-Day Window
+    <div data-route-view="plan" className="flex flex-1 flex-col gap-lg">
+      {/* 1. Page Header Row — Single Authoritative Primary CSV Export CTA */}
+      <div className="flex flex-wrap items-end justify-between gap-md border-b border-border pb-md">
+        <div className="max-w-[54ch]">
+          <h1
+            id="main-content"
+            tabIndex={-1}
+            className="font-display text-page-title-mobile text-ink sm:text-page-title-tablet desktop:text-page-title"
+          >
+            ADVISORY SUPPLY PLAN
+          </h1>
+          <p className="mt-1 font-body text-body-md text-body">
+            <strong className="font-mono text-ink tabular-nums">
+              {formatKg(budget.totalAllocatedKg, 0)} Recommended Allocation
+            </strong>{" "}
+            · Advisory simulation output only — never triggers physical dispatch
+            or vehicle schedules.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-xs">
+          <button
+            type="button"
+            disabled={!exportAllowed}
+            onClick={() => setShowCsvDrawer((prev) => !prev)}
+            className="wv-transition inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-border-strong bg-surface px-md py-2 font-ui text-ui font-medium text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled"
+          >
+            <FileSpreadsheet aria-hidden="true" className="h-4 w-4" />
+            <span>
+              {showCsvDrawer ? "Hide CSV preview" : "Preview CSV payload"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!exportAllowed}
+            onClick={() => {
+              if (exportAllowed) {
+                triggerCsvDownload(activeResult, lastSolvedRequest);
+              }
+            }}
+            className="wv-transition inline-flex min-h-[44px] items-center gap-xs rounded-md border border-ink/20 bg-action px-md py-2.5 font-ui text-ui font-semibold text-on-action hover:bg-action-hover disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled disabled:text-on-disabled"
+          >
+            <Download aria-hidden="true" className="h-4 w-4" />
+            <span>
+              {isResultStale
+                ? "CSV export locked (stale)"
+                : "Download verified CSV"}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. Single Deep-Teal Report Summary Header */}
+      <section className="dark-surface flex flex-col gap-md rounded-lg bg-deep-teal p-lg text-on-rail">
+        <div className="grid grid-cols-1 items-center gap-md desktop:grid-cols-12">
+          <div className="flex flex-col gap-xs desktop:col-span-5">
+            <div className="flex flex-wrap items-center gap-xs">
+              <span className="font-mono text-technical text-action-soft">
+                Pre-Closure {lastSolvedRequest.dispatch_window_days}-Day Window
+                · {activeResult.run_id}
               </span>
               {isResultStale && (
                 <StatusIndicator tone="warn" label="Stale snapshot" compact />
               )}
             </div>
-            <h1
-              id="main-content"
-              tabIndex={-1}
-              className="font-display text-display-lg-mobile text-white tabular-nums"
-            >
-              {formatKg(budget.totalAllocatedKg, 0)} Recommended Allocation
-            </h1>
-            <p className="font-body text-body-sm text-pale-lime">
-              Advisory simulation output only — this platform never triggers
-              physical dispatch or generates vehicle schedules. Allocations
-              minimize scenario-weighted unmet demand within depot and corridor
-              limits.
+            <p className="font-mono text-metric text-on-rail tabular-nums">
+              {formatKg(budget.totalAllocatedKg, 0)}
             </p>
+            <span className="font-ui text-caption text-on-rail/80">
+              Total Recommended Grain Allocation (Deterministic HiGHS LP)
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-gutter-xs tabular-nums sm:grid-cols-4 lg:col-span-6">
-            <div className="rounded-secondary bg-white/10 p-3">
-              <span className="block font-label text-label-sm text-pale-lime">
+          <div className="grid grid-cols-2 gap-sm tabular-nums sm:grid-cols-4 desktop:col-span-7">
+            <div className="rounded-sm border border-white/15 bg-white/5 p-sm">
+              <span className="block font-ui text-caption text-on-rail/75">
                 Remaining Stock
               </span>
-              <span className="font-headline text-headline-sm text-white">
+              <span className="font-mono text-ui font-medium text-on-rail">
                 {formatKg(budget.remainingDepotStockKg, 0)}
               </span>
             </div>
-            <div className="rounded-secondary bg-white/10 p-3">
-              <span className="block font-label text-label-sm text-pale-lime">
+            <div className="rounded-sm border border-white/15 bg-white/5 p-sm">
+              <span className="block font-ui text-caption text-on-rail/75">
                 Unused Cap
               </span>
-              <span className="font-headline text-headline-sm text-white">
+              <span className="font-mono text-ui font-medium text-on-rail">
                 {formatKg(budget.unusedDispatchCapKg, 0)}
               </span>
             </div>
-            <div className="rounded-secondary bg-white/10 p-3">
-              <span className="block font-label text-label-sm text-pale-lime">
+            <div className="rounded-sm border border-white/15 bg-white/5 p-sm">
+              <span className="block font-ui text-caption text-on-rail/75">
                 Min Coverage
               </span>
-              <span className="font-headline text-headline-sm text-vibrant-lime">
+              <span className="font-mono text-ui font-medium text-action">
                 {formatPct(plan.minimum_coverage_ratio)}
               </span>
             </div>
-            <div className="rounded-secondary bg-white/10 p-3">
-              <span className="block font-label text-label-sm text-pale-lime">
+            <div className="rounded-sm border border-white/15 bg-white/5 p-sm">
+              <span className="block font-ui text-caption text-on-rail/75">
                 Weighted Unmet
               </span>
-              <span className="font-headline text-headline-sm text-white">
+              <span className="font-mono text-ui font-medium text-peach">
                 {formatKg(plan.weighted_unmet_kg)}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Depot Stock vs Dispatch Capacity Utilization Bar */}
-        <div className="flex flex-col gap-1.5 border-t border-white/10 pt-gutter-sm">
+        {/* Mutually Exclusive Depot Stock Allocation Bar */}
+        <div className="flex flex-col gap-xs border-t border-white/15 pt-sm">
           <div
-            className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/15"
+            className="flex h-2.5 w-full overflow-hidden rounded-xs bg-white/15"
             role="img"
             aria-label={
               budget.availableStockKg > 0
@@ -299,24 +400,21 @@ export function SupplyPlanView() {
             {budget.availableStockKg > 0 && (
               <>
                 <div
-                  className="h-full bg-vibrant-lime"
+                  className="h-full bg-action"
                   style={{ width: `${budget.deliveredStockPct}%` }}
-                  title={`Recommended Allocation: ${formatKg(budget.totalAllocatedKg, 0)}`}
                 />
                 <div
-                  className="h-full bg-pale-lime/55"
+                  className="h-full bg-action-soft/65"
                   style={{ width: `${budget.unusedBudgetStockPct}%` }}
-                  title={`Unused Effective Budget: ${formatKg(budget.unusedDispatchCapKg, 0)}`}
                 />
                 <div
                   className="h-full bg-white/30"
                   style={{ width: `${budget.aboveBudgetStockPct}%` }}
-                  title={`Stock Above Dispatch Cap: ${formatKg(budget.dispatchCappedReserveKg, 0)}`}
                 />
               </>
             )}
           </div>
-          <div className="flex flex-wrap justify-between gap-2 font-label text-[11px] text-pale-lime tabular-nums">
+          <div className="flex flex-wrap justify-between gap-xs font-mono text-technical text-on-rail/80 tabular-nums">
             <span>
               Allocated: {formatKg(budget.totalAllocatedKg, 0)} · Unused Budget:{" "}
               {formatKg(budget.unusedDispatchCapKg, 0)} · Above Cap:{" "}
@@ -324,246 +422,352 @@ export function SupplyPlanView() {
               {formatKg(budget.remainingDepotStockKg, 0)})
             </span>
             <span>
-              Worst-Scenario Unmet: {formatKg(plan.worst_unmet_kg)} · Hard
-              Floor: {formatPct(lastSolvedRequest.minimum_coverage_target, 0)}
+              Worst Unmet: {formatKg(plan.worst_unmet_kg)} · Floor:{" "}
+              {formatPct(lastSolvedRequest.minimum_coverage_target, 0)}
             </span>
           </div>
         </div>
       </section>
 
-      {/* 2. Community Allocations & 3. Directed Aggregate Corridor Flows */}
-      <div className="grid grid-cols-1 items-start gap-gutter-md lg:grid-cols-12">
+      {/* 3. Community Deliveries Table & Directed Aggregate Corridor Flows */}
+      <div className="grid grid-cols-1 items-start gap-lg desktop:grid-cols-12">
         {/* Left 6 Columns: Recommended Community Deliveries */}
-        <section className="flex flex-col gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm lg:col-span-6">
-          <div className="flex items-center justify-between gap-2">
+        <section className="flex flex-col gap-md rounded-md border border-border bg-surface p-lg desktop:col-span-6">
+          <div className="flex items-start justify-between gap-xs">
             <div>
-              <h2 className="font-display text-headline-md text-dark-green-ink">
+              <h2 className="font-ui text-section text-ink">
                 Recommended Community Deliveries
               </h2>
-              <span className="font-body text-body-sm text-light-on-surface-variant">
-                Pre-closure delivery quantity, storage utilization, minimum
-                coverage, and remaining shortages
-              </span>
+              <p className="font-body text-caption text-muted">
+                Pre-closure delivery quantity, post-delivery storage
+                utilization, minimum coverage, and remaining unmet demand
+              </p>
             </div>
-            <span className="font-label text-label-sm text-light-on-surface-variant">
+            <span className="font-mono text-technical text-muted">
               {communityRows.length} Communities
             </span>
           </div>
 
-          <div className="flex flex-col gap-gutter-sm tabular-nums">
-            {communityRows.map((row) => {
-              const comm = communityMap.get(row.communityId);
-              const postDeliveryStock = row.currentStockKg + row.allocatedKg;
-              return (
-                <div
-                  key={row.communityId}
-                  className="flex flex-col gap-2 rounded-secondary bg-light-surface-container-low p-gutter-sm"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-headline text-headline-sm text-dark-green-ink">
-                          {row.name}
-                        </span>
-                        {comm && (
-                          <SourceBadge source={comm.operational_source} />
-                        )}
-                      </div>
-                      <span className="mt-0.5 block font-body text-body-sm text-light-on-surface-variant">
-                        Min Coverage:{" "}
-                        <strong className="text-dark-green-ink">
-                          {formatPct(row.coverageRatio)}
-                        </strong>{" "}
-                        · Weighted Unmet:{" "}
-                        <strong
-                          className={
-                            row.weightedUnmetKg !== null &&
-                            row.weightedUnmetKg > 0
-                              ? "text-shortage-ink"
-                              : "text-deep-forest"
-                          }
-                        >
-                          {row.weightedUnmetKg !== null
-                            ? formatKg(row.weightedUnmetKg)
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="deliveries-table-caption"
+            className="wv-table-scroll border border-border"
+          >
+            <table className="w-full border-collapse text-left tabular-nums">
+              <caption id="deliveries-table-caption" className="visually-hidden">
+                Recommended pre-closure grain deliveries per community with
+                source provenance, storage utilization, minimum coverage, and
+                unmet demand
+              </caption>
+              <thead>
+                <tr className="border-b border-border bg-surface-soft font-ui text-caption text-muted">
+                  <th scope="col" className="px-sm py-sm font-semibold text-ink">
+                    Community
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-sm py-sm text-right font-semibold text-ink"
+                  >
+                    Delivery (kg)
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-sm py-sm text-right font-semibold text-ink"
+                  >
+                    Storage
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-sm py-sm text-right font-semibold text-ink"
+                  >
+                    Min Cov.
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border font-mono text-technical">
+                {communityRows.map((row) => {
+                  const comm = communityMap.get(row.communityId);
+                  const postDeliveryStock =
+                    row.currentStockKg + row.allocatedKg;
+                  return (
+                    <tr key={row.communityId} className="hover:bg-canvas/70">
+                      <th scope="row" className="px-sm py-sm text-left">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-ui text-ui font-medium text-ink">
+                            {row.name}
+                          </span>
+                          {comm && (
+                            <SourceBadge source={comm.operational_source} />
+                          )}
+                        </div>
+                        <span className="mt-0.5 block font-mono text-technical text-muted">
+                          Weighted unmet:{" "}
+                          <strong
+                            className={
+                              row.weightedUnmetKg !== null &&
+                              row.weightedUnmetKg > 0
+                                ? "text-error"
+                                : "text-deep-teal"
+                            }
+                          >
+                            {row.weightedUnmetKg !== null
+                              ? formatKg(row.weightedUnmetKg)
+                              : "N/A"}
+                          </strong>{" "}
+                          · Worst:{" "}
+                          {row.worstUnmetKg !== null
+                            ? formatKg(row.worstUnmetKg)
                             : "N/A"}
-                        </strong>{" "}
-                        · Worst:{" "}
-                        {row.worstUnmetKg !== null
-                          ? formatKg(row.worstUnmetKg)
-                          : "N/A"}
-                      </span>
-                    </div>
-                    <span className="font-display text-headline-sm text-deep-forest">
-                      {formatKg(row.allocatedKg)}
-                    </span>
-                  </div>
-
-                  {/* Storage Utilization Bar */}
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between font-label text-[11px] text-light-on-surface-variant">
-                      <span>
-                        Post-delivery stock: {formatKg(postDeliveryStock, 0)} /{" "}
-                        {formatKg(row.storageCapacityKg, 0)} storage cap
-                      </span>
-                      <span>{row.storageUsedPct.toFixed(0)}% used</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-alpine-sage">
-                      <div
-                        className="h-full rounded-full bg-deep-forest"
-                        style={{ width: `${row.storageUsedPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Explicit CSV Export & Preview Actions */}
-          <div className="mt-auto flex flex-wrap items-center gap-gutter-sm pt-2">
-            <button
-              type="button"
-              disabled={!exportAllowed}
-              onClick={() => {
-                if (exportAllowed) {
-                  triggerCsvDownload(activeResult, lastSolvedRequest);
-                }
-              }}
-              className="wv-transition inline-flex min-h-[40px] items-center gap-2 rounded-full bg-vibrant-lime px-gutter-md py-2 font-label text-label-md text-dark-green-ink hover:bg-pale-lime disabled:cursor-not-allowed disabled:bg-light-surface-container disabled:text-light-on-surface-variant"
-            >
-              <Download aria-hidden="true" className="h-4 w-4" />
-              <span>
-                {isResultStale
-                  ? "CSV export locked (stale)"
-                  : "Download verified CSV"}
-              </span>
-            </button>
-            <button
-              type="button"
-              disabled={!exportAllowed}
-              onClick={() => setShowCsvDrawer((prev) => !prev)}
-              className="wv-transition inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-light-surface-container-low px-gutter-md py-2 font-label text-label-md text-dark-green-ink hover:bg-alpine-sage disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <FileSpreadsheet aria-hidden="true" className="h-4 w-4" />
-              <span>
-                {showCsvDrawer ? "Hide CSV preview" : "Preview CSV payload"}
-              </span>
-            </button>
+                        </span>
+                      </th>
+                      <td className="px-sm py-sm text-right font-semibold text-deep-teal">
+                        {formatKg(row.allocatedKg)}
+                      </td>
+                      <td className="px-sm py-sm text-right text-body">
+                        <div>{row.storageUsedPct.toFixed(0)}%</div>
+                        <div className="text-[12px] text-muted">
+                          {formatKg(postDeliveryStock, 0)} /{" "}
+                          {formatKg(row.storageCapacityKg, 0)}
+                        </div>
+                      </td>
+                      <td className="px-sm py-sm text-right font-medium text-ink">
+                        {formatPct(row.coverageRatio)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </section>
 
-        {/* Right 6 Columns: Aggregate Directed Corridor Flows + Utilization + Audit */}
-        <section className="flex flex-col justify-between gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm lg:col-span-6">
-          <div className="flex flex-col gap-gutter-sm">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-headline-md text-dark-green-ink">
-                  Directed Corridor Flows (Aggregate)
-                </h2>
-                <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Aggregate modeled edge flows only — not unique vehicle routes
-                  or dispatch schedules
-                </span>
-              </div>
-              <span className="font-label text-label-sm text-light-on-surface-variant">
-                {corridorRows.length} Active Edge(s)
-              </span>
+        {/* Right 6 Columns: Aggregate Directed Corridor Flows + Compact Map */}
+        <section className="flex flex-col gap-md rounded-md border border-border bg-surface p-lg desktop:col-span-6">
+          <div className="flex items-start justify-between gap-xs">
+            <div>
+              <h2 className="font-ui text-section text-ink">
+                Directed Corridor Flows (Aggregate)
+              </h2>
+              <p className="font-body text-caption text-muted">
+                Aggregate modeled edge flows only — not unique vehicle routes or
+                dispatch schedules
+              </p>
             </div>
+            <span className="font-mono text-technical text-muted">
+              {corridorRows.length} Active Edge(s)
+            </span>
+          </div>
 
-            {/* Compact MapLibre GL Terrain Flow Preview */}
-            {networkSeed && (
-              <div className="rounded-panel">
-                <ZanskarTerrainMap
-                  mode="plan"
-                  seed={networkSeed}
-                  draft={lastSolvedRequest}
-                  selectedNodeId={state.selectedNodeId}
-                  selectedRoadId={state.selectedRoadId}
-                  activeFlows={plan.flows}
-                  allocations={plan.allocations}
-                  contextScenarioId={lastSolvedRequest.scenarios[0]?.id ?? null}
-                  onSelectNode={actions.selectNode}
-                  onSelectRoad={actions.selectRoad}
-                />
-              </div>
-            )}
+          {networkSeed && (
+            <ZanskarTerrainMap
+              mode="plan"
+              seed={networkSeed}
+              draft={lastSolvedRequest}
+              selectedNodeId={state.selectedNodeId}
+              selectedRoadId={state.selectedRoadId}
+              activeFlows={plan.flows}
+              allocations={plan.allocations}
+              contextScenarioId={lastSolvedRequest.scenarios[0]?.id ?? null}
+              onSelectNode={actions.selectNode}
+              onSelectRoad={actions.selectRoad}
+            />
+          )}
 
-            {/* Corridor Flows with Capacity Utilization Bars */}
-            <div className="flex flex-col gap-2 font-body text-body-sm tabular-nums">
-              {corridorRows.length > 0 ? (
-                corridorRows.map((row) => (
-                  <div
-                    key={`${row.roadId}-${row.fromId}-${row.toId}`}
-                    className="flex flex-col gap-1.5 rounded-secondary bg-light-surface-container-low px-3 py-2.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5 text-dark-green-ink">
-                        <span className="font-semibold">
-                          {row.fromName} → {row.toName}
+          {corridorRows.length > 0 ? (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="corridor-flows-caption"
+              className="wv-table-scroll border border-border"
+            >
+              <table className="w-full border-collapse text-left tabular-nums">
+                <caption
+                  id="corridor-flows-caption"
+                  className="visually-hidden"
+                >
+                  Aggregate directed grain flows along modeled corridors with
+                  capacity utilization
+                </caption>
+                <thead>
+                  <tr className="border-b border-border bg-surface-soft font-ui text-caption text-muted">
+                    <th
+                      scope="col"
+                      className="px-sm py-sm font-semibold text-ink"
+                    >
+                      Corridor
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-sm py-sm text-right font-semibold text-ink"
+                    >
+                      Flow / Cap (kg)
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-sm py-sm text-right font-semibold text-ink"
+                    >
+                      Util.
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border font-mono text-technical">
+                  {corridorRows.map((row) => (
+                    <tr
+                      key={`${row.roadId}-${row.fromId}-${row.toId}`}
+                      className="hover:bg-canvas/70"
+                    >
+                      <th scope="row" className="px-sm py-sm text-left">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-ui text-ui font-medium text-ink">
+                            {row.fromName} → {row.toName}
+                          </span>
+                          {row.isParallel && (
+                            <span className="rounded-xs border border-action-strong/35 bg-action-soft px-1.5 py-0.5 font-mono text-technical text-deep-teal">
+                              Parallel
+                            </span>
+                          )}
+                          {row.isAtCapacity && (
+                            <span className="rounded-xs border border-error/35 bg-error-soft px-1.5 py-0.5 font-ui text-caption font-semibold text-error">
+                              At Cap
+                            </span>
+                          )}
+                          {!row.isAtCapacity && row.isNearCapacity && (
+                            <span className="rounded-xs border border-warning/35 bg-warning-soft px-1.5 py-0.5 font-ui text-caption font-semibold text-warning">
+                              Near Cap
+                            </span>
+                          )}
+                        </div>
+                        <span className="block text-[12px] text-muted">
+                          {row.roadId}
                         </span>
-                        <span className="font-mono text-[11px] text-light-on-surface-variant">
-                          ({row.roadId})
-                        </span>
-                        {row.isParallel && (
-                          <span className="rounded-full bg-pale-lime px-2 py-0.5 font-label text-[10px] font-semibold text-dark-green-ink">
-                            Parallel
-                          </span>
-                        )}
-                        {row.isAtCapacity && (
-                          <span className="rounded-full bg-shortage-bg px-2 py-0.5 font-label text-[10px] font-semibold text-shortage-ink">
-                            At Cap
-                          </span>
-                        )}
-                        {!row.isAtCapacity && row.isNearCapacity && (
-                          <span className="rounded-full bg-warn-bg px-2 py-0.5 font-label text-[10px] font-semibold text-warn-ink">
-                            Near Cap
-                          </span>
-                        )}
-                      </div>
-                      <span className="font-label font-semibold text-deep-forest">
+                      </th>
+                      <td className="px-sm py-sm text-right font-medium text-deep-teal">
                         {formatKg(row.quantityKg)}
                         {row.capacityKg !== null
                           ? ` / ${formatKg(row.capacityKg, 0)}`
                           : ""}
+                      </td>
+                      <td className="px-sm py-sm text-right text-ink">
                         {row.utilizationPct !== null
-                          ? ` (${row.utilizationPct.toFixed(0)}%)`
-                          : ""}
-                      </span>
-                    </div>
-
-                    {row.utilizationPct !== null && (
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-alpine-sage">
-                        <div
-                          className={`h-full rounded-full ${
-                            row.isAtCapacity
-                              ? "bg-shortage-terra"
-                              : row.isNearCapacity
-                                ? "bg-warn-amber"
-                                : "bg-deep-forest"
-                          }`}
-                          style={{ width: `${row.utilizationPct}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <p className="rounded-control bg-light-surface-container-low p-3 text-light-on-surface-variant">
-                  No positive corridor flows emitted (&gt; 1e-7 kg).
-                </p>
-              )}
+                          ? `${row.utilizationPct.toFixed(0)}%`
+                          : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          ) : (
+            <p className="rounded-sm border border-border bg-surface-soft p-sm font-body text-caption text-muted">
+              No positive corridor flows emitted (&gt; 1e-7 kg).
+            </p>
+          )}
         </section>
       </div>
 
-      {/* 4. Full-Width Progressive Disclosure: Technical Audit & Provenance Metadata */}
-      <details className="rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm">
-        <summary className="cursor-pointer font-headline text-headline-sm text-dark-green-ink">
+      {/* 4. Scenario Outcomes & Editorial Interpretation / Limitations */}
+      <div className="grid grid-cols-1 gap-lg desktop:grid-cols-12">
+        <section className="flex flex-col gap-sm rounded-md border border-border bg-surface p-lg desktop:col-span-7">
+          <h2 className="font-ui text-title text-ink">
+            Scenario Outcomes &amp; Unmet Demand
+          </h2>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="plan-scenarios-caption"
+            className="wv-table-scroll border border-border"
+          >
+            <table className="w-full border-collapse text-left tabular-nums">
+              <caption id="plan-scenarios-caption" className="visually-hidden">
+                Per-scenario total requirement, unmet demand, and minimum
+                community coverage
+              </caption>
+              <thead>
+                <tr className="border-b border-border bg-surface-soft font-ui text-caption text-muted">
+                  <th scope="col" className="px-sm py-sm font-semibold text-ink">
+                    Scenario
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-sm py-sm text-right font-semibold text-ink"
+                  >
+                    Weight
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-sm py-sm text-right font-semibold text-ink"
+                  >
+                    Requirement
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-sm py-sm text-right font-semibold text-ink"
+                  >
+                    Unmet (kg)
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-sm py-sm text-right font-semibold text-ink"
+                  >
+                    Min Cov.
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border font-mono text-technical">
+                {scenarioRows.map((sc) => (
+                  <tr key={sc.scenarioId}>
+                    <th
+                      scope="row"
+                      className="px-sm py-sm font-ui text-ui font-medium text-ink"
+                    >
+                      {sc.shortLabel}
+                    </th>
+                    <td className="px-sm py-sm text-right text-body">
+                      {sc.weightPct}%
+                    </td>
+                    <td className="px-sm py-sm text-right text-body">
+                      {formatKg(sc.totalRequirementKg, 0)}
+                    </td>
+                    <td
+                      className={`px-sm py-sm text-right font-medium ${
+                        sc.totalUnmetKg > 0 ? "text-error" : "text-deep-teal"
+                      }`}
+                    >
+                      {formatKg(sc.totalUnmetKg)}
+                    </td>
+                    <td className="px-sm py-sm text-right text-ink">
+                      {formatPct(sc.minCoverageRatio)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside className="flex flex-col justify-center gap-xs rounded-md border border-border bg-surface-soft p-lg desktop:col-span-5">
+          <h2 className="font-ui text-title text-ink">
+            Interpretation &amp; Advisory Limitations
+          </h2>
+          <p className="max-w-[65ch] font-editorial text-editorial text-body">
+            This plan is an advisory prepositioning simulation built on
+            historical Census 2011 population, OpenStreetMap geography, and
+            synthetic operational defaults unless modified by the operator.
+            Fairness guarantees apply strictly to the submitted planning
+            scenarios and do not represent live inventory or physical dispatch
+            orders.
+          </p>
+        </aside>
+      </div>
+
+      {/* 5. Collapsible Technical Audit & Provenance Metadata */}
+      <details className="rounded-md border border-border bg-surface p-lg">
+        <summary className="cursor-pointer font-ui text-title text-ink">
           Technical Audit &amp; Provenance Metadata
         </summary>
-        <div className="mt-gutter-sm space-y-2 font-mono text-mono-sm text-light-on-surface-variant">
-          <div className="flex flex-wrap gap-x-6 gap-y-1.5">
+        <div className="mt-md space-y-sm border-t border-border pt-md font-mono text-technical text-body">
+          <div className="flex flex-wrap gap-x-lg gap-y-xs">
             <div>Run ID: {activeResult.run_id}</div>
             <div>Schema: v{activeResult.schema_version}</div>
             <div>Solver: {activeResult.solver_version}</div>
@@ -572,10 +776,8 @@ export function SupplyPlanView() {
           <div className="break-all">
             Input SHA-256: {activeResult.input_sha256}
           </div>
-          <div className="font-body text-body-sm">
-            <strong className="text-dark-green-ink">
-              Submitted Scenarios:
-            </strong>{" "}
+          <div className="font-body text-caption">
+            <strong className="text-ink">Submitted Scenarios:</strong>{" "}
             {lastSolvedRequest.scenarios
               .map(
                 (s) =>
@@ -583,51 +785,49 @@ export function SupplyPlanView() {
               )
               .join(" · ")}
           </div>
-          <div className="font-body text-body-sm">
-            <strong className="text-dark-green-ink">
+          <div className="font-body text-caption">
+            <strong className="text-ink">
               Warehouse Source (
               {lastSolvedRequest.warehouse_operational_source.kind}):
             </strong>{" "}
             {lastSolvedRequest.warehouse_operational_source.reference}
           </div>
-          <div className="font-body text-body-sm">
-            <strong className="text-dark-green-ink">
-              Data Attribution:
-            </strong>{" "}
-            Population © Census of India 2011 (ORGI) · Geography ©
-            OpenStreetMap contributors (ODbL 1.0) · Elevation Mapzen / AWS Open
-            Data Terrain Tiles · Weather Open-Meteo (CC-BY 4.0)
+          <div className="font-body text-caption">
+            <strong className="text-ink">Data Attribution:</strong> Population ©
+            Census of India 2011 (ORGI) · Geography © OpenStreetMap contributors
+            (ODbL 1.0) · Elevation Mapzen / AWS Open Data Terrain Tiles ·
+            Weather Open-Meteo (CC-BY 4.0)
           </div>
           {activeResult.warnings.length > 0 && (
-            <div className="rounded-control bg-warn-bg p-2 font-body text-body-sm text-warn-ink">
+            <div className="rounded-sm border border-warning/35 bg-warning-soft p-sm font-body text-caption text-warning">
               <strong>Warnings:</strong> {activeResult.warnings.join(" · ")}
             </div>
           )}
         </div>
       </details>
 
-      {/* In-Screen Verified CSV Preview Drawer (Real RFC 4180 + formula-escaped CSV) */}
+      {/* 6. In-Screen Verified CSV Preview Drawer */}
       {showCsvDrawer && exportAllowed && csvPayload && (
-        <section className="forest-scope flex flex-col gap-gutter-md rounded-canvas bg-deep-forest p-gutter-lg text-white">
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <section className="dark-surface flex flex-col gap-md rounded-lg bg-deep-teal p-lg text-on-rail">
+          <div className="flex flex-wrap items-center justify-between gap-sm">
             <div>
-              <span className="font-label text-label-sm text-pale-lime">
+              <span className="font-mono text-technical text-action">
                 Verified Export Preview · Deterministic RFC 4180 CSV · Formula
                 Injection Protected
               </span>
               <h2
                 ref={csvDrawerHeadingRef}
                 tabIndex={-1}
-                className="font-display text-headline-md text-white"
+                className="font-mono text-title text-on-rail"
               >
                 wintervault-plan-{activeResult.run_id}.csv
               </h2>
             </div>
-            <div className="flex items-center gap-gutter-sm">
+            <div className="flex items-center gap-xs">
               <button
                 type="button"
                 onClick={() => void handleCopyCsv()}
-                className="wv-transition inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-vibrant-lime px-gutter-md py-1.5 font-label text-label-md text-dark-green-ink hover:bg-pale-lime"
+                className="wv-transition inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-ink/20 bg-action px-md py-1.5 font-ui text-ui font-semibold text-on-action hover:bg-action-hover"
               >
                 {copiedCsv ? (
                   <Check aria-hidden="true" className="h-4 w-4" />
@@ -639,13 +839,13 @@ export function SupplyPlanView() {
               <button
                 type="button"
                 onClick={() => setShowCsvDrawer(false)}
-                className="wv-transition min-h-[36px] rounded-full bg-white/15 px-gutter-md py-1.5 font-label text-label-md text-white hover:bg-white/25"
+                className="wv-transition min-h-[40px] rounded-md border border-white/25 bg-white/10 px-md py-1.5 font-ui text-ui text-on-rail hover:bg-white/20"
               >
                 Close
               </button>
             </div>
           </div>
-          <pre className="overflow-x-auto rounded-panel bg-dark-surface-container-lowest p-gutter-md font-mono text-mono-sm text-pale-lime">
+          <pre className="overflow-x-auto rounded-sm border border-white/15 bg-ink p-md font-mono text-technical text-action-soft">
             {csvPayload}
           </pre>
         </section>

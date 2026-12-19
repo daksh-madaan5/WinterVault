@@ -897,14 +897,14 @@ export function WorkspaceProvider({
       if (!isMockMode || import.meta.env.PROD) {
         return;
       }
-      const targetPreset = presetOverride ?? mockPreset;
+      const targetPreset = presetOverride ?? getMockPreset();
       const pairedReq = getPairedOptimizeRequestForPreset(targetPreset);
       if (!pairedReq) {
         return;
       }
-      if (presetOverride && presetOverride !== mockPreset) {
-        setMockPreset(presetOverride);
-        setMockPresetState(presetOverride);
+      if (targetPreset !== mockPreset) {
+        setMockPreset(targetPreset);
+        setMockPresetState(targetPreset);
       }
       const seed = buildNetworkSeedFromFixtureRequest(
         pairedReq,

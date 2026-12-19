@@ -123,16 +123,16 @@ export function OperatorSandbox({
   }
 
   return (
-    <article className="flex flex-1 flex-col justify-between gap-gutter-sm rounded-panel bg-light-surface-container-low p-gutter-lg">
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+    <article className="flex flex-1 flex-col justify-between gap-md rounded-md border border-border bg-surface-soft p-lg">
+      <div className="space-y-sm">
+        <div className="flex flex-wrap items-start justify-between gap-xs">
           <div>
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Optional Operator Baseline
-            </span>
-            <h2 className="font-headline text-headline-sm text-dark-green-ink">
+            <h2 className="font-ui text-title text-ink">
               Manual Allocation Sandbox
             </h2>
+            <p className="font-body text-caption text-muted">
+              Optional operator strategy previewed via physical evaluator
+            </p>
           </div>
           {hasBaselineAttached && (
             <StatusIndicator
@@ -147,29 +147,23 @@ export function OperatorSandbox({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 font-label text-label-sm tabular-nums">
-          <span
-            className={
-              exceedsBudget
-                ? "font-semibold text-light-error"
-                : "text-light-on-surface-variant"
-            }
-          >
-            Total: <strong>{formatKg(totalProposedKg, 0)}</strong> /{" "}
-            {formatKg(effectiveBudgetKg, 0)} budget
+        <div className="flex flex-wrap items-center justify-between gap-xs border-y border-border py-xs font-mono text-technical tabular-nums">
+          <span className={exceedsBudget ? "font-semibold text-error" : "text-body"}>
+            Total: <strong className="text-ink">{formatKg(totalProposedKg, 0)}</strong> /{" "}
+            {formatKg(effectiveBudgetKg, 0)}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-xs">
             <button
               type="button"
               onClick={handleFillEqualSplit}
-              className="wv-transition rounded-full bg-light-surface-container-lowest px-2.5 py-0.5 text-dark-green-ink shadow-sm hover:bg-pale-lime/60"
+              className="wv-transition min-h-[32px] rounded-sm border border-border-strong bg-surface px-sm py-1 font-ui text-caption font-medium text-ink hover:bg-action-soft"
             >
               Equal split
             </button>
             <button
               type="button"
               onClick={handleZeroAll}
-              className="wv-transition rounded-full bg-light-surface-container-lowest px-2.5 py-0.5 text-light-on-surface-variant shadow-sm hover:text-dark-green-ink"
+              className="wv-transition min-h-[32px] rounded-sm border border-border-strong bg-surface px-sm py-1 font-ui text-caption font-medium text-muted hover:text-ink"
             >
               Zero
             </button>
@@ -189,15 +183,15 @@ export function OperatorSandbox({
             return (
               <label
                 key={c.id}
-                className={`flex items-center justify-between gap-2 rounded-control px-2.5 py-1.5 font-label text-label-sm ${
+                className={`flex min-h-[44px] items-center justify-between gap-xs rounded-sm border px-sm py-1 font-ui text-caption ${
                   exceedsHeadroom || val < 0
-                    ? "bg-light-error-container text-light-on-error-container"
-                    : "bg-light-surface-container-lowest text-dark-green-ink"
+                    ? "border-error bg-error-soft text-error"
+                    : "border-border bg-surface text-ink"
                 }`}
               >
                 <span className="truncate">
                   {c.name.split(" (")[0]}{" "}
-                  <span className="font-normal text-light-on-surface-variant">
+                  <span className="font-mono text-technical text-muted">
                     (max {formatKg(headroom, 0)})
                   </span>
                 </span>
@@ -207,8 +201,9 @@ export function OperatorSandbox({
                   min={0}
                   step={100}
                   value={val}
+                  aria-invalid={exceedsHeadroom || val < 0 || undefined}
                   onChange={(e) => handleAmountChange(c.id, e.target.value)}
-                  className="w-24 rounded-control border border-light-outline-variant bg-white px-2 py-0.5 text-right font-mono text-mono-sm text-dark-green-ink tabular-nums"
+                  className="min-h-[36px] w-24 rounded-xs border border-border-strong bg-canvas px-xs py-1 text-right font-mono text-ui text-ink tabular-nums"
                 />
               </label>
             );
@@ -218,7 +213,7 @@ export function OperatorSandbox({
         {!isStructurallyValid && (
           <ul
             role="alert"
-            className="list-disc space-y-0.5 rounded-secondary bg-light-error-container p-2.5 pl-6 font-body text-body-sm text-light-on-error-container"
+            className="list-disc space-y-0.5 rounded-sm border border-error/35 bg-error-soft p-sm pl-6 font-body text-caption text-error"
           >
             {structuralErrors.map((e, i) => (
               <li key={`${e.path}-${i}`}>{e.reason}</li>
@@ -226,25 +221,25 @@ export function OperatorSandbox({
           </ul>
         )}
 
-        <p className="font-body text-[11px] text-light-on-surface-variant">
-          Attaching a baseline includes your proposed quantities in the next
-          optimization run as an unverified draft. Physical routability and
-          shortage metrics are verified only by the backend evaluator.
+        <p className="font-body text-caption text-muted">
+          Attaching includes these quantities in the next optimization run as an
+          unverified operator strategy. Physical routability and shortage
+          metrics are confirmed only by the backend evaluator.
         </p>
       </div>
 
       {/* Actions */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-xs">
+        <div className="flex flex-wrap gap-xs">
           <button
             type="button"
             disabled={isSimulating || !isStructurallyValid}
             onClick={() => void onSimulate(allocations)}
-            className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-deep-forest px-gutter-md py-1.5 font-label text-label-sm text-vibrant-lime hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="wv-transition inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-deep-teal bg-deep-teal px-md py-2 font-ui text-ui font-medium text-on-rail hover:opacity-95 disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled"
           >
             <Play aria-hidden="true" className="h-3.5 w-3.5" />
             <span>
-              {isSimulating ? "Simulating..." : "Simulate Operator Plan"}
+              {isSimulating ? "Simulating…" : "Simulate Operator Plan"}
             </span>
           </button>
 
@@ -255,7 +250,7 @@ export function OperatorSandbox({
                   type="button"
                   disabled={!isStructurallyValid}
                   onClick={() => onAttachBaseline(allocations)}
-                  className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-vibrant-lime px-3 py-1.5 font-label text-label-sm text-dark-green-ink hover:bg-pale-lime disabled:cursor-not-allowed disabled:opacity-50"
+                  className="wv-transition inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-ink/20 bg-action px-sm py-2 font-ui text-ui font-semibold text-on-action hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled"
                 >
                   <Check aria-hidden="true" className="h-3.5 w-3.5" />
                   <span>Update Baseline</span>
@@ -264,7 +259,7 @@ export function OperatorSandbox({
               <button
                 type="button"
                 onClick={() => onAttachBaseline(null)}
-                className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-sm text-light-error shadow-sm hover:bg-light-error-container"
+                className="wv-transition inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-error/40 bg-error-soft px-sm py-2 font-ui text-ui font-medium text-error hover:bg-error hover:text-on-rail"
               >
                 <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 <span>Clear Baseline</span>
@@ -275,7 +270,7 @@ export function OperatorSandbox({
               type="button"
               disabled={!isStructurallyValid}
               onClick={() => onAttachBaseline(allocations)}
-              className="wv-transition inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-sm text-dark-green-ink shadow-sm hover:bg-pale-lime/60 disabled:cursor-not-allowed disabled:opacity-50"
+              className="wv-transition inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-border-strong bg-surface px-sm py-2 font-ui text-ui font-medium text-ink hover:bg-action-soft disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled"
             >
               <Check aria-hidden="true" className="h-3.5 w-3.5" />
               <span>Attach as Baseline</span>
@@ -288,38 +283,39 @@ export function OperatorSandbox({
             type="button"
             disabled={isSimulating}
             onClick={onLoadAndPreviewMatchedFixture}
-            className="wv-transition inline-flex min-h-[36px] items-center justify-center rounded-full bg-light-surface-container-lowest px-3.5 py-1.5 font-label text-label-sm text-dark-green-ink shadow-sm hover:bg-pale-lime/60"
+            className="wv-transition inline-flex min-h-[40px] items-center justify-center rounded-md border border-dashed border-border-strong bg-surface px-sm py-1.5 font-ui text-caption font-medium text-ink hover:bg-action-soft"
           >
             Load &amp; preview matched simulate fixture
           </button>
         )}
 
-        {/* Latest Simulation Failure Notice (never hidden behind an earlier success) */}
+        {/* Latest Simulation Failure Notice */}
         {lastSimulateError && (
           <div
             role="alert"
-            className="space-y-1 rounded-secondary bg-light-error-container p-3 font-body text-body-sm text-light-on-error-container"
+            className="space-y-1 rounded-sm border border-error/35 border-l-[3px] border-l-error bg-error-soft p-sm font-body text-caption text-error"
           >
             <p className="font-semibold">
               Latest simulation failed ({lastSimulateError.code})
             </p>
-            <p>{lastSimulateError.message}</p>
+            <p className="text-ink">{lastSimulateError.message}</p>
             {lastSimulateErrorRequestId && (
-              <p className="font-mono text-[11px] opacity-80">
+              <p className="font-mono text-technical text-muted">
                 Request ID: {lastSimulateErrorRequestId}
               </p>
             )}
           </div>
         )}
 
-        {/* Authoritative Simulation Outcome (Mismatch- & Staleness-Protected) */}
-        {simulatedPlan && simulatedConsistency && (
-          simulatedConsistency.compatible ? (
-            <div className="space-y-2 pt-1">
+        {/* Authoritative Simulation Outcome */}
+        {simulatedPlan &&
+          simulatedConsistency &&
+          (simulatedConsistency.compatible ? (
+            <div className="space-y-xs pt-1">
               {isSimulationStale ? (
                 <div
                   role="status"
-                  className="flex items-start gap-2 rounded-secondary bg-warn-bg p-2.5 font-body text-body-sm text-warn-ink"
+                  className="flex items-start gap-xs rounded-sm border border-warning/35 border-l-[3px] border-l-warning bg-warning-soft p-sm font-body text-caption text-warning"
                 >
                   <AlertTriangle
                     aria-hidden="true"
@@ -329,12 +325,12 @@ export function OperatorSandbox({
                     <p className="font-semibold">
                       Stale simulation preview (inputs changed)
                     </p>
-                    <p className="text-[11px]">
-                      This earlier preview (
+                    <p className="text-body">
+                      Earlier preview (
                       {lastSimulatedTotalKg !== null
                         ? formatKg(lastSimulatedTotalKg, 0)
                         : "prior draft"}
-                      ) no longer matches your current planning draft or manual
+                      ) no longer matches your current draft or manual
                       allocations. Re-run Simulate Operator Plan to verify.
                     </p>
                   </div>
@@ -356,34 +352,32 @@ export function OperatorSandbox({
               )}
 
               <div
-                className={`space-y-1 rounded-secondary p-3 font-label text-label-sm tabular-nums ${
-                  isSimulationStale
-                    ? "bg-light-surface-container-lowest/70 opacity-80"
-                    : "bg-light-surface-container-lowest"
+                className={`space-y-1 rounded-sm border border-border bg-surface p-sm font-mono text-technical tabular-nums ${
+                  isSimulationStale ? "opacity-75" : ""
                 }`}
               >
                 {isSimulationStale && (
-                  <p className="font-label text-[11px] font-semibold uppercase tracking-wide text-warn-ink">
+                  <p className="font-ui text-caption font-semibold text-warning">
                     Previous snapshot metrics (stale)
                   </p>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-light-on-surface-variant">
-                    Weighted unmet
-                  </span>
-                  <strong>{formatKg(simulatedPlan.weighted_unmet_kg)}</strong>
+                  <span className="font-ui text-muted">Weighted unmet</span>
+                  <strong className="text-ink">
+                    {formatKg(simulatedPlan.weighted_unmet_kg)}
+                  </strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-light-on-surface-variant">
+                  <span className="font-ui text-muted">
                     Worst-scenario unmet
                   </span>
-                  <strong>{formatKg(simulatedPlan.worst_unmet_kg)}</strong>
+                  <strong className="text-ink">
+                    {formatKg(simulatedPlan.worst_unmet_kg)}
+                  </strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-light-on-surface-variant">
-                    Min coverage
-                  </span>
-                  <strong>
+                  <span className="font-ui text-muted">Min coverage</span>
+                  <strong className="text-deep-teal">
                     {formatPct(simulatedPlan.minimum_coverage_ratio)}
                   </strong>
                 </div>
@@ -392,19 +386,18 @@ export function OperatorSandbox({
           ) : (
             <div
               role="status"
-              className="space-y-1.5 rounded-secondary bg-warn-bg p-3 font-body text-body-sm text-warn-ink"
+              className="space-y-1 rounded-sm border border-warning/35 border-l-[3px] border-l-warning bg-warning-soft p-sm font-body text-caption text-warning"
             >
               <p className="font-semibold">
                 Illustrative simulation fixture only (does not match this draft)
               </p>
-              <p>
+              <p className="text-body">
                 Static simulate fixture metrics are withheld because the
                 submitted request does not match{" "}
-                <code>simulate_request_valid.json</code>.
+                <code className="font-mono">simulate_request_valid.json</code>.
               </p>
             </div>
-          )
-        )}
+          ))}
       </div>
     </article>
   );

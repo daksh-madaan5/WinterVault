@@ -6,6 +6,7 @@ import type {
   Road,
 } from "@contracts/ts/index";
 import { formatKg } from "@/app/state/workspaceUtils";
+import { computeReachableNodeIds } from "@/features/maps/networkGeoJson";
 
 interface ZanskarSchematicPreviewProps {
   seed: NetworkSeed;
@@ -16,6 +17,7 @@ interface ZanskarSchematicPreviewProps {
   contextScenarioId: string | null;
   onSelectNode: (nodeId: string) => void;
   onSelectRoad: (roadId: string) => void;
+  compact?: boolean;
 }
 
 interface ProjectedNode {
@@ -24,14 +26,16 @@ interface ProjectedNode {
   role: "warehouse" | "junction" | "community";
   latitude: number;
   longitude: number;
+  coordinateSource: "seed" | "synthetic_fallback";
   x: number;
   y: number;
+  reachable: boolean;
 }
 
 const VIEW_WIDTH = 720;
-const VIEW_HEIGHT = 440;
+const VIEW_HEIGHT = 420;
 const PAD_X = 88;
-const PAD_Y = 58;
+const PAD_Y = 56;
 
 export function ZanskarSchematicPreview({
   seed,
@@ -42,31 +46,97 @@ export function ZanskarSchematicPreview({
   contextScenarioId,
   onSelectNode,
   onSelectRoad,
+  compact = false,
 }: ZanskarSchematicPreviewProps) {
   const { nodes, nodeMap, parallelGroups } = useMemo(() => {
-    const rawNodes: Array<Omit<ProjectedNode, "x" | "y">> = [
+    const reachableIds = computeReachableNodeIds(
+      draft.warehouse_id,
+      draft.roads
+    );
+    const seedJunctionById = new Map(seed.junctions.map((j) => [j.id, j]));
+    const warehouseName =
+      seed.warehouse.id === draft.warehouse_id
+        ? seed.warehouse.name.split(" (")[0].replace(" Central Depot", " Depot")
+        : draft.warehouse_id;
+
+    const baseNodes: Array<Omit<ProjectedNode, "x" | "y">> = [
       {
-        id: seed.warehouse.id,
-        name: "Padum Depot",
+        id: draft.warehouse_id,
+        name: warehouseName,
         role: "warehouse",
         latitude: seed.warehouse.latitude,
         longitude: seed.warehouse.longitude,
+        coordinateSource:
+          seed.warehouse.id === draft.warehouse_id
+            ? "seed"
+            : "synthetic_fallback",
+        reachable: true,
       },
-      ...seed.junctions.map((j) => ({
-        id: j.id,
-        name: j.name.split(" (")[0],
-        role: "junction" as const,
-        latitude: j.latitude,
-        longitude: j.longitude,
-      })),
       ...draft.communities.map((c) => ({
         id: c.id,
         name: c.name.split(" (")[0],
         role: "community" as const,
         latitude: c.latitude,
         longitude: c.longitude,
+        coordinateSource: "seed" as const,
+        reachable: reachableIds.has(c.id),
       })),
     ];
+
+    const baseCoordById = new Map<string, [number, number]>(
+      baseNodes.map((n) => [n.id, [n.longitude, n.latitude]])
+    );
+
+    const referencedNodeIds = new Set<string>([draft.warehouse_id]);
+    for (const r of draft.roads) {
+      referencedNodeIds.add(r.from_id);
+      referencedNodeIds.add(r.to_id);
+    }
+
+    const junctionItems: Array<Omit<ProjectedNode, "x" | "y">> = [];
+    for (const jId of draft.junction_ids) {
+      if (!referencedNodeIds.has(jId)) continue;
+      const sj = seedJunctionById.get(jId);
+      if (sj) {
+        junctionItems.push({
+          id: sj.id,
+          name: sj.name.split(" (")[0].replace(" Corridor Junction", " Jct"),
+          role: "junction",
+          latitude: sj.latitude,
+          longitude: sj.longitude,
+          coordinateSource: "seed",
+          reachable: reachableIds.has(sj.id),
+        });
+      } else {
+        const neighbors: [number, number][] = [];
+        for (const r of draft.roads) {
+          if (r.from_id === jId && baseCoordById.has(r.to_id)) {
+            neighbors.push(baseCoordById.get(r.to_id)!);
+          } else if (r.to_id === jId && baseCoordById.has(r.from_id)) {
+            neighbors.push(baseCoordById.get(r.from_id)!);
+          }
+        }
+        const avgLon =
+          neighbors.length > 0
+            ? neighbors.reduce((s, p) => s + p[0], 0) / neighbors.length
+            : seed.warehouse.longitude;
+        const avgLat =
+          neighbors.length > 0
+            ? neighbors.reduce((s, p) => s + p[1], 0) / neighbors.length
+            : seed.warehouse.latitude;
+        junctionItems.push({
+          id: jId,
+          name: jId,
+          role: "junction",
+          latitude: avgLat,
+          longitude: avgLon,
+          coordinateSource: "synthetic_fallback",
+          reachable: reachableIds.has(jId),
+        });
+      }
+    }
+
+    const rawNodes = [baseNodes[0], ...junctionItems, ...baseNodes.slice(1)];
 
     const lats = rawNodes.map((n) => n.latitude);
     const lons = rawNodes.map((n) => n.longitude);
@@ -89,7 +159,6 @@ export function ZanskarSchematicPreview({
 
     const byId = new Map(projected.map((n) => [n.id, n]));
 
-    // Group undirected parallel roads and sort canonically by road ID
     const pairCounts = new Map<string, string[]>();
     for (const road of draft.roads) {
       const pairKey = [road.from_id, road.to_id].sort().join("::");
@@ -102,7 +171,7 @@ export function ZanskarSchematicPreview({
     }
 
     return { nodes: projected, nodeMap: byId, parallelGroups: pairCounts };
-  }, [seed, draft.communities, draft.roads]);
+  }, [seed, draft]);
 
   const activeScenario = useMemo(
     () =>
@@ -176,30 +245,36 @@ export function ZanskarSchematicPreview({
     };
   }
 
-  return (
-    <div className="flex flex-col overflow-hidden rounded-panel bg-light-surface-container-lowest shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-light-surface-container-low px-4 py-2.5">
-        <div>
-          <h2 className="font-headline text-headline-sm text-dark-green-ink">
-            Zanskar dispatch corridor schematic fallback
-          </h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">
-            Coordinate-projected network fallback (simplified corridor edges, not surveyed road geometry)
-          </p>
-        </div>
-        <span className="font-label text-label-sm text-light-on-surface-variant tabular-nums">
-          {draft.communities.length} communities · {draft.roads.length} roads
-        </span>
-      </div>
+  const warehouseDisplay =
+    nodes.find((n) => n.role === "warehouse")?.name ?? draft.warehouse_id;
+  const junctionCount = nodes.filter((n) => n.role === "junction").length;
 
-      <div className="relative bg-[#EFF4EE]">
+  return (
+    <div className="flex flex-col overflow-hidden rounded-md bg-surface">
+      {!compact && (
+        <div className="flex flex-wrap items-center justify-between gap-xs border-b border-border bg-surface-soft px-md py-sm">
+          <div>
+            <h2 className="font-ui text-ui font-semibold text-ink">
+              Zanskar dispatch corridor schematic fallback
+            </h2>
+            <p className="font-body text-caption text-muted">
+              Coordinate-projected network fallback (simplified corridor edges,
+              not surveyed road geometry)
+            </p>
+          </div>
+          <span className="font-mono text-technical text-muted tabular-nums">
+            {draft.communities.length} communities · {draft.roads.length} roads
+          </span>
+        </div>
+      )}
+
+      <div className="relative bg-canvas">
         <svg
           role="img"
-          aria-label="Interactive Zanskar supply network schematic showing Padum depot, Rinam junction, five communities, and nine corridor roads"
+          aria-label={`Interactive Zanskar supply network schematic showing ${warehouseDisplay}, ${junctionCount} transit junction${junctionCount === 1 ? "" : "s"}, ${draft.communities.length} communit${draft.communities.length === 1 ? "y" : "ies"}, and ${draft.roads.length} corridor road${draft.roads.length === 1 ? "" : "s"}`}
           viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           className="block h-auto w-full"
         >
-          {/* Subtle topographic contour grid */}
           <defs>
             <pattern
               id="wv-grid"
@@ -210,7 +285,7 @@ export function ZanskarSchematicPreview({
               <path
                 d="M 48 0 L 0 0 0 48"
                 fill="none"
-                stroke="#DCE6DA"
+                stroke="#E4DFD4"
                 strokeWidth="1"
               />
             </pattern>
@@ -223,68 +298,88 @@ export function ZanskarSchematicPreview({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 1 1 L 9 5 L 1 9 L 3 5 z" fill="#123524" />
+              <path d="M 1 1 L 9 5 L 1 9 L 3 5 z" fill="#1A3A3A" />
             </marker>
           </defs>
           <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#wv-grid)" />
 
-          {/* Road edges */}
+          {/* Road edges (keyboard operable via role="button" + Enter/Space) */}
           {draft.roads.map((road) => {
-            const isClosedPre =
-              !road.dispatch_open || road.dispatch_capacity_kg <= 0;
+            const isClosedPre = !road.dispatch_open;
+            const isZeroCap = road.dispatch_open && road.dispatch_capacity_kg <= 0;
+            const isBlockedPre = isClosedPre || isZeroCap;
             const isClosedPost = postDispatchClosedSet.has(road.id);
             const flow = flowByRoadId.get(road.id);
             const hasFlow =
-              !isClosedPre && Boolean(flow && flow.quantity_kg > 1e-7);
+              !isBlockedPre && Boolean(flow && flow.quantity_kg > 1e-7);
             const originId = hasFlow && flow ? flow.from_id : road.from_id;
             const destId = hasFlow && flow ? flow.to_id : road.to_id;
             const geom = computeRoadPath(road, originId, destId);
             if (!geom) return null;
             const isSelected = selectedRoadId === road.id;
 
-            let stroke = "#2B5B44";
-            let strokeWidth = 2.5;
+            let stroke = "#5A5A54";
+            let strokeWidth = 2.6;
             let dashArray: string | undefined;
 
             if (isClosedPre) {
-              stroke = "#B91C1C";
-              strokeWidth = 2.5;
+              stroke = "#A12626";
+              strokeWidth = 2.6;
               dashArray = "6 5";
+            } else if (isZeroCap) {
+              stroke = "#62625D";
+              strokeWidth = 2.8;
+              dashArray = "2 3";
             } else if (hasFlow) {
-              stroke = "#0F291E";
-              strokeWidth = 4.5;
+              stroke = "#1A3A3A";
+              strokeWidth = 4.6;
             } else if (isClosedPost) {
-              stroke = "#B45309";
-              strokeWidth = 2.75;
-              dashArray = "3 4";
+              stroke = "#805000";
+              strokeWidth = 2.8;
+              dashArray = "2 4";
             }
 
-            if (isSelected) {
-              strokeWidth += 1.5;
-            }
+            const statusDesc = isClosedPre
+              ? "closed pre-dispatch"
+              : isZeroCap
+                ? "zero capacity blocked"
+                : hasFlow && flow
+                  ? `active flow ${formatKg(flow.quantity_kg, 0)}`
+                  : isClosedPost
+                    ? "contextual post-dispatch closure"
+                    : "open pre-dispatch";
 
             return (
               <g key={road.id}>
-                {/* Wide transparent hit target for accessible clicking */}
+                {/* Selected outer halo behind road status */}
+                {isSelected && (
+                  <path
+                    d={geom.d}
+                    fill="none"
+                    stroke="#63C8C1"
+                    strokeWidth={strokeWidth + 6}
+                    strokeLinecap="round"
+                    pointerEvents="none"
+                  />
+                )}
+                {/* Wide keyboard & pointer hit target */}
                 <path
                   d={geom.d}
                   fill="none"
                   stroke="transparent"
-                  strokeWidth={16}
+                  strokeWidth={18}
                   className="cursor-pointer"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect corridor ${road.id} (${statusDesc}, ${formatKg(road.dispatch_capacity_kg, 0)} capacity)`}
                   onClick={() => onSelectRoad(road.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectRoad(road.id);
+                    }
+                  }}
                 />
-                {hasFlow && (
-                  <path
-                    d={geom.d}
-                    fill="none"
-                    stroke="#9FE870"
-                    strokeWidth={strokeWidth + 4}
-                    strokeLinecap="round"
-                    opacity="0.85"
-                    pointerEvents="none"
-                  />
-                )}
                 <path
                   d={geom.d}
                   fill="none"
@@ -296,23 +391,42 @@ export function ZanskarSchematicPreview({
                   markerEnd={hasFlow ? "url(#wv-flow-arrow-svg)" : undefined}
                   pointerEvents="none"
                 />
+                {isClosedPre && (
+                  <g
+                    transform={`translate(${geom.labelX}, ${geom.labelY})`}
+                    pointerEvents="none"
+                  >
+                    <circle
+                      r={7}
+                      fill="#FCE8E5"
+                      stroke="#A12626"
+                      strokeWidth={1.5}
+                    />
+                    <path
+                      d="M -3 -3 L 3 3 M 3 -3 L -3 3"
+                      stroke="#A12626"
+                      strokeWidth={1.6}
+                    />
+                  </g>
+                )}
                 {isSelected && (
                   <g pointerEvents="none">
                     <rect
-                      x={geom.labelX - 52}
+                      x={geom.labelX - 54}
                       y={geom.labelY - 12}
-                      width={104}
+                      width={108}
                       height={22}
                       rx={4}
-                      fill="#0F291E"
+                      fill="#111111"
                     />
                     <text
                       x={geom.labelX}
                       y={geom.labelY + 3}
                       textAnchor="middle"
-                      fill="#F2F7F3"
+                      fill="#FFFFFF"
                       fontSize="11"
-                      fontWeight="600"
+                      fontWeight="500"
+                      fontFamily="IBM Plex Mono, monospace"
                     >
                       {formatKg(road.dispatch_capacity_kg, 0)}
                     </text>
@@ -345,7 +459,11 @@ export function ZanskarSchematicPreview({
                 onClick={() => onSelectNode(node.id)}
                 role="button"
                 tabIndex={0}
-                aria-label={`Inspect ${node.name} (${node.role})`}
+                aria-label={`Inspect ${node.name} (${node.role}${
+                  node.coordinateSource === "synthetic_fallback"
+                    ? ", estimated midpoint position"
+                    : ""
+                })`}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -357,7 +475,7 @@ export function ZanskarSchematicPreview({
                   <circle
                     r={isWarehouse ? 18 : 15}
                     fill="none"
-                    stroke="#14532D"
+                    stroke="#176B70"
                     strokeWidth={2.5}
                     strokeDasharray="3 2"
                   />
@@ -369,38 +487,42 @@ export function ZanskarSchematicPreview({
                     y={-11}
                     width={22}
                     height={22}
-                    rx={4}
-                    fill="#0F291E"
-                    stroke="#9FE870"
+                    rx={3}
+                    fill="#111111"
+                    stroke="#63C8C1"
                     strokeWidth={2.5}
                   />
                 ) : isJunction ? (
                   <polygon
                     points="0,-9 9,0 0,9 -9,0"
                     fill="#FFFFFF"
-                    stroke="#0F291E"
+                    stroke="#111111"
                     strokeWidth={2.25}
                   />
                 ) : (
                   <circle
                     r={8.5}
-                    fill="#FFFFFF"
-                    stroke="#14532D"
+                    fill={node.reachable ? "#FFFFFF" : "#FCE8E5"}
+                    stroke={node.reachable ? "#1A3A3A" : "#A12626"}
                     strokeWidth={2.5}
                   />
                 )}
 
                 {!isWarehouse && !isJunction && (
-                  <circle r={3} fill="#14532D" />
+                  <circle
+                    r={3}
+                    fill={node.reachable ? "#1A3A3A" : "#A12626"}
+                  />
                 )}
 
                 <text
                   y={labelOffsetY}
                   textAnchor="middle"
-                  fill="#102018"
+                  fill="#111111"
                   fontSize="12.5"
                   fontWeight={isWarehouse || isSelected ? "700" : "600"}
-                  stroke="#EFF4EE"
+                  fontFamily="Inter, system-ui, sans-serif"
+                  stroke="#F8F6EF"
                   strokeWidth="3.5"
                   paintOrder="stroke"
                 >
@@ -412,36 +534,39 @@ export function ZanskarSchematicPreview({
         </svg>
       </div>
 
-      {/* Explicit accessible map legend and OSM attribution */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2.5 text-compact text-ink-secondary">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      {/* Explicit accessible map legend and OSM attribution (fixed legacy classes — Defect #1) */}
+      <div className="flex flex-wrap items-center justify-between gap-sm border-t border-border bg-surface px-md py-sm text-caption text-body">
+        <div className="flex flex-wrap items-center gap-x-md gap-y-1.5">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-sm border-2 border-[#9FE870] bg-[#0F291E]" />
-            <span>Warehouse (Padum)</span>
+            <span className="inline-block h-3 w-3 rounded-[2px] border-2 border-action bg-ink" />
+            <span>Warehouse ({warehouseDisplay})</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rotate-45 border-2 border-[#0F291E] bg-white" />
+            <span className="inline-block h-2.5 w-2.5 rotate-45 border-2 border-ink bg-surface" />
             <span>Transit junction</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[#14532D] bg-white" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-deep-teal bg-surface" />
             <span>Community</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 bg-[#2B5B44]" />
+            <span className="inline-block h-0.5 w-5 bg-[#5A5A54]" />
             <span>Open road</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[#B91C1C]" />
-            <span>Pre-dispatch closed</span>
+            <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-error" />
+            <span>Pre-dispatch closed (×)</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 border-t-2 border-dotted border-[#B45309]" />
-            <span>Post-dispatch context closure</span>
+            <span className="inline-block h-0.5 w-5 border-t-2 border-dotted border-warning" />
+            <span>Post-dispatch context</span>
           </span>
         </div>
-        <span className="text-ink-muted">
+        <span className="font-mono text-technical text-muted">
           Coordinates: © OpenStreetMap contributors (ODbL 1.0)
+          {nodes.some((n) => n.coordinateSource === "synthetic_fallback")
+            ? " · Synthetic midpoint fallback position(s) used for unmatched snapshot node(s) (not surveyed OSM coordinates)."
+            : ""}
         </span>
       </div>
     </div>

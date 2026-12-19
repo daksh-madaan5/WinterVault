@@ -45,7 +45,7 @@ export function trackRuntimeErrors(page: Page): RuntimeErrorTracker {
   };
 }
 
-/** Clicks a destination in either desktop Primary nav or mobile Mobile Primary dock. */
+/** Clicks a destination in either desktop/tablet Carbon Rail (Primary) or mobile slide-over drawer (Mobile Primary). */
 export async function navigateToRoute(
   page: Page,
   desktopName: RegExp,
@@ -57,9 +57,24 @@ export async function navigateToRoute(
     return;
   }
   const mobileNav = page.getByRole("navigation", { name: /^Mobile Primary$/i });
-  await mobileNav
-    .getByRole("button", { name: mobileName ?? desktopName })
-    .click();
+  if (!(await mobileNav.isVisible())) {
+    const openMenuBtn = page.getByRole("button", {
+      name: /^Open navigation menu$/i,
+    });
+    await expect(openMenuBtn).toBeVisible();
+    await openMenuBtn.click();
+    await expect(mobileNav).toBeVisible();
+  }
+  const primaryMatch = mobileNav.getByRole("button", { name: desktopName });
+  if ((await primaryMatch.count()) > 0) {
+    await primaryMatch.first().click();
+  } else {
+    await mobileNav
+      .getByRole("button", { name: mobileName ?? desktopName })
+      .first()
+      .click();
+  }
+  await expect(mobileNav).toBeHidden();
 }
 
 /** Reads a Playwright Download object into UTF-8 text. */

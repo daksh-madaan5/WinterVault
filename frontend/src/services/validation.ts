@@ -63,6 +63,7 @@ export function validateOptimizationRequestClient(
 
   // 2. Semantic validation (DATA_CONTRACTS.md)
   const communityIds = new Set<string>();
+  const communityDemandById = new Map<string, number>();
   const junctionIds = new Set<string>();
   const roadIds = new Set<string>();
   const scenarioIds = new Set<string>();
@@ -111,6 +112,7 @@ export function validateOptimizationRequestClient(
       });
     }
     communityIds.add(c.id);
+    communityDemandById.set(c.id, c.daily_demand_kg);
 
     if (c.current_stock_kg > c.storage_capacity_kg) {
       errors.push({
@@ -201,7 +203,7 @@ export function validateOptimizationRequestClient(
           reason: `Isolation days (${days}) exceed planning horizon (${request.planning_horizon_days} days)`,
         });
       }
-      if (days > 0) {
+      if (days > 0 && (communityDemandById.get(key) ?? 0) > 0) {
         hasPositiveDemand = true;
       }
     }
