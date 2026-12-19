@@ -13,12 +13,15 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
     const errors = trackRuntimeErrors(page);
     await page.goto("/");
 
-    // Signed-out load: meaningful H1 and canonical Padum seed values (no login gate)
+    // Signed-out load: approved C6 H1 + descriptive subtitle and canonical Padum seed values (no login gate)
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Zanskar Valley advance food-grain prepositioning network/i)
     ).toBeVisible();
     await expect(page.getByText(/42,000 kg/i).first()).toBeVisible();
     await expect(page.getByText(/Max Dispatch Budget:/i)).toBeVisible();
@@ -53,7 +56,10 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
     await expect(
       page.getByRole("heading", { name: /Padum Central Depot ↔ Sani/i })
     ).toBeVisible();
-    await page.getByRole("button", { name: /Rinam–Zangla \(Bypass\)/i }).click();
+    await page
+      .getByRole("tabpanel", { name: /^Corridor$/i })
+      .getByRole("button", { name: /Rinam–Zangla \(Bypass\)/i })
+      .click();
     await expect(page.getByText(/Parallel Corridor \(2 edges\)/i)).toBeVisible();
     await expect(
       page.getByText(/Contextual closure \(Severe gorge & valley cutoff\):/i)
@@ -70,27 +76,30 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
     // Pre-result distinct route check on default 5-community seed (no solved plan yet)
     await navigateToRoute(page, /^Optimize$/i);
     await expect(
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeVisible();
+    await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /Review Planning Assumptions Before Solving/i,
       })
     ).toBeVisible();
     await navigateToRoute(page, /^Compare$/i);
     await expect(
-      page.getByRole("heading", { level: 1, name: /^Strategy comparison$/i })
+      page.getByRole("heading", { level: 1, name: /^STRATEGY COMPARISON$/i })
     ).toBeVisible();
     await expect(
-      page.locator("header").getByRole("button", { name: /Go to Optimize/i })
+      page.getByRole("main").getByRole("button", { name: /Go to Optimize/i })
     ).toBeVisible();
     await navigateToRoute(page, /^Supply Plan$/i);
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /^Verified advisory supply plan$/i,
+        name: /^ADVISORY SUPPLY PLAN$/i,
       })
     ).toBeVisible();
     await expect(
-      page.locator("header").getByRole("button", { name: /^Export CSV$/i })
+      page.getByRole("main").getByRole("button", { name: /^Export CSV$/i })
     ).toBeDisabled();
 
     await assertNoHorizontalOverflow(page);
@@ -105,7 +114,7 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeVisible();
 
@@ -113,8 +122,11 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Winter Isolation Scenarios & Planning Weights/i,
+        name: /^SCENARIO BUILDER$/i,
       })
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Configure depot stock, pre-dispatch road availability/i)
     ).toBeVisible();
 
     // 1. Add scenario -> unbalanced weight sum (110.0%) with explicit delta, never auto-normalized
@@ -193,27 +205,30 @@ test.describe("WP12-D — Signed-out Overview, Provenance & Scenario Builder", (
     // Pre-result distinct route check on default 5-community seed (no solved plan yet)
     await navigateToRoute(page, /^Optimize$/i);
     await expect(
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeVisible();
+    await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /Review Planning Assumptions Before Solving/i,
       })
     ).toBeVisible();
     await navigateToRoute(page, /^Compare$/i);
     await expect(
-      page.getByRole("heading", { level: 1, name: /^Strategy comparison$/i })
+      page.getByRole("heading", { level: 1, name: /^STRATEGY COMPARISON$/i })
     ).toBeVisible();
     await expect(
-      page.locator("header").getByRole("button", { name: /Go to Optimize/i })
+      page.getByRole("main").getByRole("button", { name: /Go to Optimize/i })
     ).toBeVisible();
     await navigateToRoute(page, /^Supply Plan$/i);
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /^Verified advisory supply plan$/i,
+        name: /^ADVISORY SUPPLY PLAN$/i,
       })
     ).toBeVisible();
     await expect(
-      page.locator("header").getByRole("button", { name: /^Export CSV$/i })
+      page.getByRole("main").getByRole("button", { name: /^Export CSV$/i })
     ).toBeDisabled();
 
     await assertNoHorizontalOverflow(page);

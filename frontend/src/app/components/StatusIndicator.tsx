@@ -15,11 +15,11 @@ interface StatusIndicatorProps {
 }
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  ok: "bg-pale-lime/70 text-dark-green-ink",
-  warn: "bg-warn-bg text-warn-ink",
-  danger: "bg-light-error-container text-light-on-error-container",
-  info: "bg-light-surface-container-low text-deep-forest",
-  neutral: "bg-alpine-sage/75 text-light-on-surface-variant",
+  ok: "border-success/35 bg-success-soft text-success",
+  warn: "border-warning/35 bg-warning-soft text-warning",
+  danger: "border-error/35 bg-error-soft text-error",
+  info: "border-info/35 bg-info-soft text-info",
+  neutral: "border-border-strong/40 bg-surface-soft text-muted",
 };
 
 export function StatusIndicator({
@@ -31,15 +31,23 @@ export function StatusIndicator({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-label font-semibold ${
-        compact ? "px-2.5 py-0.5 text-label-sm" : "px-3 py-1 text-label-md"
+      className={`inline-flex items-center gap-1.5 rounded-xs border font-ui font-medium ${
+        compact ? "px-xs py-0.5 text-caption" : "px-sm py-1 text-ui"
       } ${TONE_CLASSES[tone]}`}
     >
-      {tone === "ok" && <CheckCircle2 aria-hidden="true" className={iconClass} />}
-      {tone === "warn" && <AlertTriangle aria-hidden="true" className={iconClass} />}
-      {tone === "danger" && <XOctagon aria-hidden="true" className={iconClass} />}
+      {tone === "ok" && (
+        <CheckCircle2 aria-hidden="true" className={iconClass} />
+      )}
+      {tone === "warn" && (
+        <AlertTriangle aria-hidden="true" className={iconClass} />
+      )}
+      {tone === "danger" && (
+        <XOctagon aria-hidden="true" className={iconClass} />
+      )}
       {tone === "info" && <Info aria-hidden="true" className={iconClass} />}
-      {tone === "neutral" && <CloudOff aria-hidden="true" className={iconClass} />}
+      {tone === "neutral" && (
+        <CloudOff aria-hidden="true" className={iconClass} />
+      )}
       <span>{label}</span>
     </span>
   );

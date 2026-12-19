@@ -14,7 +14,7 @@ test.describe("WP12-D — In-Flight Race Guard, Stale CSV Lock & Failure States"
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeVisible();
 
@@ -49,19 +49,37 @@ test.describe("WP12-D — In-Flight Race Guard, Stale CSV Lock & Failure States"
       page.getByRole("button", { name: /^Re-Run Optimization$/i })
     ).toBeVisible();
 
-    // Supply Plan preserves original solved snapshot (8,600 kg) and strictly locks CSV export
+    // Approved C5: Stale Compare locks active comparison by default with collapsed read-only historical disclosure
+    await navigateToRoute(page, /^Compare$/i);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^STRATEGY COMPARISON$/i })
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Comparison locked — planning inputs changed since/i)
+    ).toBeVisible();
+    const histBtn = page.getByRole("button", {
+      name: /Inspect outdated prior snapshot/i,
+    });
+    await expect(histBtn).toHaveAttribute("aria-expanded", "false");
+    await histBtn.click();
+    await expect(
+      page.getByRole("button", { name: /Hide outdated historical snapshot/i })
+    ).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.getByText(/OUTDATED HISTORICAL SNAPSHOT \(READ-ONLY\)/i)
+    ).toBeVisible();
+
+    // Supply Plan preserves original solved snapshot (8,600 kg) and strictly locks CSV export (single consolidated CTA)
     await navigateToRoute(page, /^Supply Plan$/i);
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /8,600 kg Recommended Allocation/i,
+        name: /^ADVISORY SUPPLY PLAN$/i,
       })
     ).toBeVisible();
     await expect(
-      page
-        .locator("header")
-        .getByRole("button", { name: /^Export Locked \(Stale\)$/i })
-    ).toBeDisabled();
+      page.getByText(/8,600 kg Recommended Allocation/i)
+    ).toBeVisible();
     await expect(
       page
         .getByRole("main")
@@ -79,7 +97,7 @@ test.describe("WP12-D — In-Flight Race Guard, Stale CSV Lock & Failure States"
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeVisible();
 
@@ -110,7 +128,7 @@ test.describe("WP12-D — In-Flight Race Guard, Stale CSV Lock & Failure States"
       .click();
     await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /No Feasible Allocation Satisfies All Constraints/i,
       })
     ).toBeVisible();
@@ -125,7 +143,7 @@ test.describe("WP12-D — In-Flight Race Guard, Stale CSV Lock & Failure States"
       .click();
     await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /Optimization Timed Out Before Completion/i,
       })
     ).toBeVisible();
@@ -140,7 +158,7 @@ test.describe("WP12-D — In-Flight Race Guard, Stale CSV Lock & Failure States"
       .click();
     await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /Optimization Verification Failed/i,
       })
     ).toBeVisible();

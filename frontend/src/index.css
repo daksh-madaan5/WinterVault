@@ -7,40 +7,50 @@
 :root {
   color-scheme: light;
 
-  /* Soft Alpine Spatial System tokens */
-  --wv-vibrant-lime: #9fe870;
-  --wv-pale-lime: #cdffad;
-  --wv-deep-forest: #123524;
-  --wv-dark-green-ink: #10251b;
-  --wv-alpine-sage: #dce8d9;
-  --wv-snow-white: #f7f9f4;
-  --wv-surface-lowest: #ffffff;
-  --wv-surface-low: #eff4ec;
-  --wv-outline: #6b8072;
-  --wv-outline-variant: #c9d8c6;
-  --wv-on-surface-variant: #3d5245;
+  /* WinterVault — Alpine Field Manual canonical tokens (root DESIGN.md) */
+  --wv-canvas: #f8f6ef;
+  --wv-surface: #ffffff;
+  --wv-surface-soft: #f0ece2;
+  --wv-ink: #111111;
+  --wv-body: #3d3d3d;
+  --wv-muted: #62625d;
+  --wv-rail: #111111;
+  --wv-on-rail: #ffffff;
+  --wv-border: #d5d0c5;
+  --wv-border-strong: #77776f;
 
-  --wv-shortage-terra: #c2410c;
-  --wv-shortage-bg: #ffede6;
-  --wv-shortage-ink: #7c2d12;
+  --wv-action: #63c8c1;
+  --wv-action-hover: #abe4de;
+  --wv-action-strong: #267b7a;
+  --wv-action-soft: #d5f2ef;
+  --wv-on-action: #111111;
 
-  --wv-warn-amber: #b45309;
-  --wv-warn-bg: #fef3c7;
-  --wv-warn-ink: #78350f;
+  --wv-deep-teal: #1a3a3a;
+  --wv-lavender: #b8a4ed;
+  --wv-peach: #ffb084;
+  --wv-ochre: #e8b94a;
 
-  --wv-error: #b91c1c;
-  --wv-error-bg: #fee2e2;
-  --wv-error-ink: #7f1d1d;
+  --wv-success: #21633f;
+  --wv-success-soft: #e4f1e7;
+  --wv-warning: #805000;
+  --wv-warning-soft: #fff0ce;
+  --wv-error: #a12626;
+  --wv-error-soft: #fce8e5;
+  --wv-info: #245b82;
+  --wv-info-soft: #e6eff7;
 
-  --wv-ease-state: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --wv-ease-drawer: cubic-bezier(0.16, 1, 0.3, 1);
+  --wv-focus: #176b70;
+  --wv-disabled: #e6e3dc;
+  --wv-on-disabled: #62625d;
+
+  --wv-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   html {
-    background-color: var(--wv-snow-white);
-    color: var(--wv-dark-green-ink);
-    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    background-color: var(--wv-canvas);
+    color: var(--wv-ink);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -49,30 +59,23 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: var(--wv-snow-white);
-    color: var(--wv-dark-green-ink);
+    background-color: var(--wv-canvas);
+    color: var(--wv-ink);
   }
 
-  h1,
-  h2,
-  h3 {
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  }
-
-  /* High-contrast keyboard focus rings across light and forest surfaces */
-  :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
-    outline: 2px solid var(--wv-deep-forest);
+  /* High-contrast accessible keyboard focus rings across light and dark scopes */
+  :where(a, button, input, select, textarea, summary, [tabindex="0"], [tabindex="-1"]):focus-visible {
+    outline: 2px solid var(--wv-focus);
     outline-offset: 2px;
   }
 
-  .forest-scope :where(a, button, input, select):focus-visible {
-    outline: 2px solid var(--wv-vibrant-lime);
+  .dark-surface :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--wv-action);
     outline-offset: 2px;
   }
 
-  /* Soft alpine range sliders */
   input[type="range"] {
-    accent-color: var(--wv-deep-forest);
+    accent-color: var(--wv-deep-teal);
   }
 }
 
@@ -98,28 +101,71 @@
   inset-block-start: 0.75rem;
   inset-inline-start: 0.75rem;
   z-index: 100;
-  padding: 0.625rem 1.125rem;
-  border-radius: 9999px;
-  background-color: var(--wv-vibrant-lime);
-  color: var(--wv-dark-green-ink);
-  font-weight: 700;
+  padding: 0.625rem 1rem;
+  border-radius: 8px;
+  border: 2px solid var(--wv-ink);
+  background-color: var(--wv-action);
+  color: var(--wv-on-action);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 8px 20px rgba(18, 53, 36, 0.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
 }
 
 /* Explicit-property interactive transitions (never transition-all) */
 .wv-transition {
-  transition-property: background-color, border-color, color, opacity, transform, box-shadow;
-  transition-duration: 180ms;
-  transition-timing-function: var(--wv-ease-state);
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--wv-ease);
 }
 
-/* Subtle indeterminate pulse for solver running state */
-@keyframes contourPulse {
+/* Subtle original Himalayan topographic contour line texture for the Carbon Rail */
+.wv-rail-contour {
+  background-color: var(--wv-rail);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='280' viewBox='0 0 224 280'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1'%3E%3Cpath d='M-12 42 C 42 20, 96 68, 152 44 C 186 30, 210 48, 236 38'/%3E%3Cpath d='M-12 78 C 36 52, 88 98, 146 72 C 184 56, 206 76, 236 68'/%3E%3Cpath d='M-12 118 C 52 94, 102 138, 162 112 C 194 98, 212 114, 236 108'/%3E%3Cpath d='M-12 162 C 40 144, 90 184, 150 158 C 192 140, 212 158, 236 150'/%3E%3Cpath d='M-12 208 C 48 186, 106 226, 164 198 C 194 184, 212 198, 236 192'/%3E%3Cpath d='M-12 252 C 38 232, 94 268, 156 244 C 190 230, 214 246, 236 240'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+  background-size: 224px 280px;
+}
+
+/* Non-color tab indicator using border pseudo-element (WCAG 1.4.1 & Forced Colors safe) */
+.wv-tab {
+  position: relative;
+}
+
+.wv-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  border-block-end: 2.5px solid var(--wv-deep-teal);
+}
+
+/* Native accessible mobile navigation drawer (<dialog>) */
+dialog.wv-mobile-drawer {
+  inset: 0;
+  width: min(280px, 84dvw);
+  max-width: 280px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: var(--wv-rail);
+  color: var(--wv-on-rail);
+  overflow-y: auto;
+}
+
+dialog.wv-mobile-drawer::backdrop {
+  background: rgba(17, 17, 17, 0.56);
+}
+
+/* Indeterminate solver pulse (never fake percentage) */
+@keyframes solverPulse {
   0%,
   100% {
     transform: scale(0.96);
-    opacity: 0.75;
+    opacity: 0.78;
   }
   50% {
     transform: scale(1.04);
@@ -128,32 +174,24 @@
 }
 
 .contour-pulse {
-  animation: contourPulse 2.2s ease-in-out infinite;
+  animation: solverPulse 2.2s ease-in-out infinite;
 }
 
-/* MapLibre GL overrides to integrate cleanly inside rounded-canvas frames */
+/* Accessible horizontal-scroll table wrapper */
+.wv-table-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  border-radius: 6px;
+}
+
+/* MapLibre GL canvas & marker focus ring */
 .maplibregl-canvas {
   outline: none;
 }
 
-.maplibregl-ctrl-attrib {
-  background: rgba(255, 255, 255, 0.88) !important;
-  color: #3d5245 !important;
-  border-radius: 9999px !important;
-  padding: 2px 10px !important;
-  margin: 0 12px 10px 0 !important;
-  font-family: "Manrope", system-ui, sans-serif !important;
-  font-size: 11px !important;
-}
-
-.maplibregl-ctrl-attrib a {
-  color: #123524 !important;
-}
-
-/* Accessible horizontal-scroll table wrapper inside soft alpine cards */
-.alpine-table-scroll {
-  overflow-x: auto;
-  max-inline-size: 100%;
+.wv-map-marker:focus-visible .wv-map-marker-dot {
+  outline: 3px solid var(--wv-focus);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -177,5 +215,23 @@
 
   [aria-current="page"] {
     outline: 2px solid Highlight;
+  }
+
+  .wv-tab[aria-selected="true"]::after {
+    border-block-end-color: Highlight;
+  }
+}
+
+@media print {
+  aside[aria-label="Workspace navigation"],
+  header[data-shell-topbar="true"],
+  section[aria-label="Development mock fixture controls"],
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
   }
 }

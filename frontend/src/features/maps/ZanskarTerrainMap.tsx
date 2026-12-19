@@ -24,6 +24,7 @@ import {
 } from "./labelCollision";
 import { buildNetworkGeoJson, type MapNodeItem } from "./networkGeoJson";
 import {
+  createClosedXImageData,
   createFlowArrowImageData,
   createZanskarTerrainStyle,
   detectWebGLSupport,
@@ -59,7 +60,9 @@ function getMarkerPriority(node: MapNodeItem): number {
   if (node.selected) return 100;
   if (node.role === "warehouse") return 80;
   if (node.role === "community") {
-    return 60 + (node.allocationKg !== null ? Math.min(15, node.allocationKg / 1000) : 0);
+    return (
+      60 + (node.allocationKg !== null ? Math.min(15, node.allocationKg / 1000) : 0)
+    );
   }
   return 30;
 }
@@ -133,10 +136,8 @@ function buildMarkerElement(
 
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "group focus-visible:outline-none";
-  // Do NOT override `position` on the MapLibre marker root element: MapLibre requires
-  // `.maplibregl-marker { position: absolute }` to anchor the dot strictly on [lon, lat].
-  // An absolutely positioned root already serves as the containing block for the pill child.
+  // Visible focus indicator applied via .wv-map-marker:focus-visible .wv-map-marker-dot (WCAG 2.4.7)
+  btn.className = "wv-map-marker group focus-visible:outline-none";
   btn.style.display = "inline-flex";
   btn.style.alignItems = "center";
   btn.style.justifyContent = "center";
@@ -158,60 +159,70 @@ function buildMarkerElement(
     onSelect();
   });
 
-  // Node symbol anchored strictly on true geographic coordinate (center)
   const dot = document.createElement("span");
+  dot.className = "wv-map-marker-dot";
   let dotRadius = 11;
 
   if (node.role === "warehouse") {
-    dotRadius = compact ? 13 : 19;
+    // Warehouse = crisp square (DESIGN.md §12)
+    dotRadius = compact ? 13 : 17;
     dot.textContent = compact ? "H" : "HUB";
     dot.style.display = "inline-flex";
     dot.style.alignItems = "center";
     dot.style.justifyContent = "center";
     dot.style.width = `${dotRadius * 2}px`;
     dot.style.height = `${dotRadius * 2}px`;
-    dot.style.borderRadius = compact ? "9px" : "12px";
-    dot.style.background = "#123524";
-    dot.style.color = "#9FE870";
-    dot.style.border = node.selected ? "3.5px solid #CDFFAD" : "3px solid #9FE870";
-    dot.style.fontFamily = '"Plus Jakarta Sans", sans-serif';
-    dot.style.fontWeight = "800";
+    dot.style.borderRadius = "4px";
+    dot.style.background = "#111111";
+    dot.style.color = "#63C8C1";
+    dot.style.border = node.selected
+      ? "3px solid #63C8C1"
+      : "2px solid #63C8C1";
+    dot.style.fontFamily = '"IBM Plex Mono", monospace';
+    dot.style.fontWeight = "500";
     dot.style.fontSize = compact ? "10px" : "11px";
-    dot.style.boxShadow = "0 4px 12px rgba(16, 37, 27, 0.35)";
+    dot.style.boxShadow = node.selected
+      ? "0 0 0 4px rgba(99, 200, 193, 0.55)"
+      : "0 2px 8px rgba(17, 17, 17, 0.28)";
   } else if (node.role === "junction") {
+    // Junction = diamond (DESIGN.md §12)
+    dotRadius = compact ? 7 : 9;
+    dot.style.display = "inline-block";
+    dot.style.width = `${dotRadius * 2}px`;
+    dot.style.height = `${dotRadius * 2}px`;
+    dot.style.borderRadius = "2px";
+    dot.style.transform = "rotate(45deg)";
+    dot.style.background = "#FFFFFF";
+    dot.style.border = node.selected
+      ? "3px solid #176B70"
+      : "2.5px solid #111111";
+    dot.style.boxShadow = node.selected
+      ? "0 0 0 3px rgba(99, 200, 193, 0.7)"
+      : "0 2px 6px rgba(17, 17, 17, 0.2)";
+  } else {
+    // Community = circle (DESIGN.md §12)
     dotRadius = compact ? 7 : 10;
     dot.style.display = "inline-block";
     dot.style.width = `${dotRadius * 2}px`;
     dot.style.height = `${dotRadius * 2}px`;
     dot.style.borderRadius = "9999px";
-    dot.style.background = "#FFFFFF";
-    dot.style.border = node.selected
-      ? "4px solid #9FE870"
-      : "3px solid #123524";
-    dot.style.boxShadow = "0 2px 8px rgba(16, 37, 27, 0.25)";
-  } else {
-    dotRadius = compact ? 7 : 11;
-    dot.style.display = "inline-block";
-    dot.style.width = `${dotRadius * 2}px`;
-    dot.style.height = `${dotRadius * 2}px`;
-    dot.style.borderRadius = "9999px";
     if (node.accessState === "unreachable") {
-      dot.style.background = "#FEE2E2";
-      dot.style.border = "3px solid #B91C1C";
+      dot.style.background = "#FCE8E5";
+      dot.style.border = "2.5px solid #A12626";
     } else if (node.accessState === "partial") {
-      dot.style.background = "#FEF3C7";
-      dot.style.border = "2.5px solid #B45309";
+      dot.style.background = "#FFF0CE";
+      dot.style.border = "2.5px solid #805000";
     } else if (mode === "optimize" || mode === "plan") {
-      dot.style.background = "#123524";
-      dot.style.border = "2.5px solid #9FE870";
+      dot.style.background = "#1A3A3A";
+      dot.style.border = "2.5px solid #63C8C1";
     } else {
-      dot.style.background = "#9FE870";
-      dot.style.border = "2.5px solid #123524";
+      dot.style.background = "#FFFFFF";
+      dot.style.border = "2.5px solid #1A3A3A";
     }
     if (node.selected) {
-      dot.style.boxShadow = "0 0 0 4px rgba(159, 232, 112, 0.85)";
+      dot.style.boxShadow = "0 0 0 4px rgba(99, 200, 193, 0.85)";
     } else {
-      dot.style.boxShadow = "0 2px 8px rgba(16, 37, 27, 0.25)";
+      dot.style.boxShadow = "0 2px 6px rgba(17, 17, 17, 0.22)";
     }
   }
   btn.style.width = `${dotRadius * 2}px`;
@@ -224,31 +235,31 @@ function buildMarkerElement(
     pill.textContent = labelText;
     pill.style.position = "absolute";
     pill.style.whiteSpace = "nowrap";
-    pill.style.padding = compact ? "2px 7px" : "3px 9px";
-    pill.style.borderRadius = "9999px";
-    pill.style.fontFamily = '"Manrope", sans-serif';
-    pill.style.fontWeight = "700";
-    pill.style.fontSize = compact ? "10px" : "11px";
-    pill.style.lineHeight = compact ? "13px" : "14px";
-    pill.style.boxShadow = "0 2px 6px rgba(16, 37, 27, 0.16)";
+    pill.style.padding = compact ? "2px 6px" : "2px 8px";
+    pill.style.borderRadius = "4px";
+    pill.style.fontFamily = '"Inter", system-ui, sans-serif';
+    pill.style.fontWeight = "600";
+    pill.style.fontSize = compact ? "11px" : "12px";
+    pill.style.lineHeight = "15px";
+    pill.style.boxShadow = "0 2px 6px rgba(17, 17, 17, 0.14)";
     pill.style.transition = "opacity 140ms ease";
 
     if (node.role === "warehouse" || node.selected) {
-      pill.style.background = "#123524";
+      pill.style.background = "#111111";
       pill.style.color = "#FFFFFF";
-      pill.style.border = "1px solid #123524";
+      pill.style.border = "1px solid #111111";
     } else if (node.accessState === "unreachable") {
-      pill.style.background = "#FEE2E2";
-      pill.style.color = "#7F1D1D";
-      pill.style.border = "1px solid #B91C1C";
+      pill.style.background = "#FCE8E5";
+      pill.style.color = "#A12626";
+      pill.style.border = "1px solid #A12626";
     } else if (node.accessState === "partial") {
-      pill.style.background = "#FEF3C7";
-      pill.style.color = "#78350F";
-      pill.style.border = "1px solid #B45309";
+      pill.style.background = "#FFF0CE";
+      pill.style.color = "#805000";
+      pill.style.border = "1px solid #805000";
     } else {
       pill.style.background = "rgba(255, 255, 255, 0.96)";
-      pill.style.color = "#10251B";
-      pill.style.border = "1px solid #C9D8C6";
+      pill.style.color = "#111111";
+      pill.style.border = "1px solid #77776F";
     }
 
     applyPillPlacement(pill, "bottom", dotRadius);
@@ -323,20 +334,17 @@ export function ZanskarTerrainMap({
   const boundsRef = useRef(geoBundle.bounds);
   boundsRef.current = geoBundle.bounds;
 
-  const getFitPadding = useCallback(
-    (targetMode: TerrainMapMode) => {
-      const containerWidth = containerRef.current?.clientWidth ?? 800;
-      const isNarrow = containerWidth < 520;
-      if (targetMode === "plan") {
-        return { top: 28, bottom: 28, left: 44, right: 44 };
-      }
-      if (isNarrow) {
-        return { top: 96, bottom: 42, left: 46, right: 46 };
-      }
-      return { top: 76, bottom: 52, left: 72, right: 72 };
-    },
-    []
-  );
+  const getFitPadding = useCallback((targetMode: TerrainMapMode) => {
+    const containerWidth = containerRef.current?.clientWidth ?? 800;
+    const isNarrow = containerWidth < 520;
+    if (targetMode === "plan") {
+      return { top: 28, bottom: 28, left: 44, right: 44 };
+    }
+    if (isNarrow) {
+      return { top: 96, bottom: 42, left: 44, right: 44 };
+    }
+    return { top: 76, bottom: 52, left: 72, right: 72 };
+  }, []);
 
   const getMaxZoom = useCallback((targetMode: TerrainMapMode) => {
     const containerWidth = containerRef.current?.clientWidth ?? 800;
@@ -344,11 +352,6 @@ export function ZanskarTerrainMap({
     return containerWidth < 520 ? 10.6 : 11.4;
   }, []);
 
-  /**
-   * Runs screen-space collision resolution across all active markers so labels
-   * never overlap each other or clip outside the map canvas — without altering
-   * any geographic coordinates.
-   */
   const relayoutMarkerLabels = useCallback(() => {
     const map = mapRef.current;
     const container = containerRef.current;
@@ -364,8 +367,8 @@ export function ZanskarTerrainMap({
     for (const h of handles) {
       if (!h.pillEl) continue;
       const projected = map.project([h.node.longitude, h.node.latitude]);
-      // Estimate pill dimensions reliably even before paint
-      const measuredW = h.pillEl.offsetWidth || Math.max(46, h.labelText.length * 6.4 + 18);
+      const measuredW =
+        h.pillEl.offsetWidth || Math.max(46, h.labelText.length * 6.4 + 18);
       const measuredH = h.pillEl.offsetHeight || (mode === "plan" ? 18 : 22);
       candidates.push({
         id: h.node.id,
@@ -392,7 +395,6 @@ export function ZanskarTerrainMap({
       if (!h.pillEl) continue;
       const placement = placements.get(h.node.id) ?? "hidden";
       applyPillPlacement(h.pillEl, placement, h.dotRadius);
-      // Raise z-index for selected/warehouse markers
       const markerEl = h.marker.getElement();
       markerEl.style.zIndex = h.node.selected
         ? "30"
@@ -407,7 +409,7 @@ export function ZanskarTerrainMap({
   const relayoutRef = useRef(relayoutMarkerLabels);
   relayoutRef.current = relayoutMarkerLabels;
 
-  // Initialize MapLibre GL once when WebGL is available
+  // Initialize MapLibre GL once when WebGL is available (scrollZoom disabled to prevent page scroll trapping)
   useEffect(() => {
     if (effectiveFallback !== null || !containerRef.current) {
       return;
@@ -427,6 +429,7 @@ export function ZanskarTerrainMap({
         bearing: 0,
         attributionControl: false,
         interactive: mode !== "plan",
+        scrollZoom: false,
       });
     } catch {
       setFallbackReason("webgl_unavailable");
@@ -467,9 +470,15 @@ export function ZanskarTerrainMap({
       }
     };
 
-    const handleLoad = () => {
+    let hydrated = false;
+    const hydrateStyleLayers = () => {
+      if (hydrated) return;
+      hydrated = true;
       if (!map.hasImage("wv-flow-arrow")) {
         map.addImage("wv-flow-arrow", createFlowArrowImageData());
+      }
+      if (!map.hasImage("wv-closed-x")) {
+        map.addImage("wv-closed-x", createClosedXImageData());
       }
       map.resize();
       map.fitBounds(boundsRef.current, {
@@ -478,6 +487,12 @@ export function ZanskarTerrainMap({
         duration: 0,
       });
       setMapReady(true);
+    };
+
+    const handleLoad = () => {
+      hydrateStyleLayers();
+      map.resize();
+      relayoutRef.current();
     };
 
     const handleMoveOrZoom = () => {
@@ -512,7 +527,11 @@ export function ZanskarTerrainMap({
 
     map.on("sourcedata", handleSourceData);
     map.on("error", handleError);
+    map.on("style.load", hydrateStyleLayers);
     map.on("load", handleLoad);
+    if (map.isStyleLoaded()) {
+      hydrateStyleLayers();
+    }
     map.on("moveend", handleMoveOrZoom);
     map.on("zoomend", handleMoveOrZoom);
     map.on("resize", handleMoveOrZoom);
@@ -543,6 +562,7 @@ export function ZanskarTerrainMap({
       markerHandlesRef.current = [];
       map.off("sourcedata", handleSourceData);
       map.off("error", handleError);
+      map.off("style.load", hydrateStyleLayers);
       map.off("load", handleLoad);
       map.off("moveend", handleMoveOrZoom);
       map.off("zoomend", handleMoveOrZoom);
@@ -557,7 +577,7 @@ export function ZanskarTerrainMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveFallback, mode]);
 
-  // Synchronize GeoJSON roads, directional flow arrows, and collision-aware HTML markers
+  // Synchronize GeoJSON roads, directional flow arrows, closed-X icons, and markers
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || effectiveFallback !== null) return;
@@ -577,6 +597,15 @@ export function ZanskarTerrainMap({
     if (arrowSource) {
       arrowSource.setData(
         geoBundle.flowArrowsGeoJson as unknown as GeoJSON.FeatureCollection
+      );
+    }
+
+    const closedSource = map.getSource("closed-markers-source") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (closedSource) {
+      closedSource.setData(
+        geoBundle.closedMarkersGeoJson as unknown as GeoJSON.FeatureCollection
       );
     }
 
@@ -619,8 +648,7 @@ export function ZanskarTerrainMap({
     };
   }, [geoBundle, mapReady, mode, showLabels, effectiveFallback, relayoutMarkerLabels]);
 
-  // Re-fit bounds ONLY when network topology actually changes (e.g., Zanskar seed <-> WP03 fixture)
-  const topologyKey = `${seed.warehouse.id}:${draft.communities
+  const topologyKey = `${draft.warehouse_id}:${draft.communities
     .map((c) => c.id)
     .join(",")}`;
   const prevTopologyKeyRef = useRef<string | null>(null);
@@ -636,50 +664,54 @@ export function ZanskarTerrainMap({
       map.resize();
       map.fitBounds(geoBundle.bounds, {
         padding: getFitPadding(mode),
-        duration: 280,
+        duration: 240,
         maxZoom: getMaxZoom(mode),
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topologyKey, mapReady]);
 
-  // Optional 3D terrain toggle
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || effectiveFallback !== null) return;
     if (is3DEnabled) {
       map.setTerrain({ source: "zanskar-dem", exaggeration: 1.25 });
-      map.easeTo({ pitch: 46, duration: 350 });
+      map.easeTo({ pitch: 44, duration: 300 });
     } else {
       map.setTerrain(null);
-      map.easeTo({ pitch: 0, duration: 350 });
+      map.easeTo({ pitch: 0, duration: 300 });
     }
   }, [is3DEnabled, mapReady, effectiveFallback]);
 
   function handleZoomIn() {
-    mapRef.current?.zoomIn({ duration: 220 });
+    mapRef.current?.zoomIn({ duration: 200 });
   }
 
   function handleZoomOut() {
-    mapRef.current?.zoomOut({ duration: 220 });
+    mapRef.current?.zoomOut({ duration: 200 });
   }
 
   function handleFitBounds() {
     mapRef.current?.resize();
     mapRef.current?.fitBounds(geoBundle.bounds, {
       padding: getFitPadding(mode),
-      duration: 320,
+      duration: 260,
       maxZoom: getMaxZoom(mode),
     });
   }
 
+  const nodeShortNameById = useMemo(
+    () => new Map(geoBundle.nodes.map((n) => [n.id, n.shortName])),
+    [geoBundle.nodes]
+  );
+
   // Graceful accessible schematic fallback if WebGL or terrain tiles are unavailable
   if (effectiveFallback !== null) {
     return (
-      <div className="flex h-full flex-col gap-2">
+      <div className="flex h-full flex-col gap-xs">
         <div
           role="status"
-          className="flex items-center gap-2 rounded-secondary bg-warn-bg px-3.5 py-2 font-label text-label-sm text-warn-ink"
+          className="flex items-center gap-xs rounded-md border border-warning/35 border-l-[3px] border-l-warning bg-warning-soft px-sm py-xs font-ui text-caption text-warning"
         >
           <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span>
@@ -688,7 +720,7 @@ export function ZanskarTerrainMap({
               : "Elevation terrain tiles could not be loaded — showing coordinate-projected schematic fallback."}
           </span>
         </div>
-        <div className="flex-1 overflow-hidden rounded-panel">
+        <div className="flex-1 overflow-hidden rounded-md border border-border">
           <ZanskarSchematicPreview
             seed={seed}
             draft={draft}
@@ -706,45 +738,38 @@ export function ZanskarTerrainMap({
 
   const heightClass =
     mode === "plan"
-      ? "h-48 min-h-[192px]"
+      ? "h-[210px] min-h-[210px]"
       : mode === "optimize"
-        ? "min-h-[430px] flex-1"
-        : "min-h-[480px] flex-1";
+        ? "min-h-[340px] sm:min-h-[420px] flex-1"
+        : "min-h-[340px] sm:min-h-[440px] flex-1";
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Pure Rounded MapLibre GL Terrain Canvas (Zero Bottom Legend Overlap) */}
-      <div
-        className={`relative w-full overflow-hidden ${
-          mode === "plan" ? "rounded-panel" : "rounded-t-canvas"
-        } bg-[#E4EBDE] ${heightClass}`}
-      >
+    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface">
+      {/* MapLibre GL Topographic Relief Canvas */}
+      <div className={`relative w-full overflow-hidden bg-[#ECE7DC] ${heightClass}`}>
         <div
           ref={containerRef}
           className="absolute inset-0 h-full w-full"
           aria-label="Interactive MapLibre Zanskar Valley terrain and supply network map"
         />
 
-        {/* Top Floating Controls (Overview & Optimize modes) */}
+        {/* Top Overlay Controls (Overview & Optimize modes) */}
         {mode !== "plan" && (
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
-            <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-lowest/95 px-3 py-1 font-label text-[11px] text-dark-green-ink shadow-sm sm:py-1.5 sm:text-label-sm">
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-xs">
+            <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-sm border border-border-strong/60 bg-surface/95 px-sm py-1 font-mono text-technical text-ink shadow-overlay">
               <Mountain
                 aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 text-deep-forest"
+                className="h-3.5 w-3.5 shrink-0 text-deep-teal"
               />
-              <span>
-                Zanskar Terrain Relief · Simplified corridors (not surveyed
-                geometry)
-              </span>
+              <span>Zanskar Relief · Simplified corridors</span>
             </span>
 
-            <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-light-surface-container-lowest/95 p-1 shadow-sm">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-sm border border-border-strong/60 bg-surface/95 p-1 shadow-overlay">
               <button
                 type="button"
                 onClick={handleZoomIn}
                 aria-label="Zoom in map"
-                className="wv-transition inline-flex h-8 w-8 items-center justify-center rounded-full text-dark-green-ink hover:bg-light-surface-container-low"
+                className="wv-transition inline-flex h-8 w-8 items-center justify-center rounded-xs text-ink hover:bg-surface-soft"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -752,7 +777,7 @@ export function ZanskarTerrainMap({
                 type="button"
                 onClick={handleZoomOut}
                 aria-label="Zoom out map"
-                className="wv-transition inline-flex h-8 w-8 items-center justify-center rounded-full text-dark-green-ink hover:bg-light-surface-container-low"
+                className="wv-transition inline-flex h-8 w-8 items-center justify-center rounded-xs text-ink hover:bg-surface-soft"
               >
                 <Minus aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -760,7 +785,7 @@ export function ZanskarTerrainMap({
                 type="button"
                 onClick={handleFitBounds}
                 aria-label="Fit network bounds"
-                className="wv-transition inline-flex h-8 items-center gap-1 rounded-full px-2.5 font-label text-label-sm text-dark-green-ink hover:bg-light-surface-container-low"
+                className="wv-transition inline-flex h-8 items-center gap-1 rounded-xs px-xs font-ui text-caption font-medium text-ink hover:bg-surface-soft"
               >
                 <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />
                 <span>Fit</span>
@@ -769,10 +794,10 @@ export function ZanskarTerrainMap({
                 type="button"
                 aria-pressed={is3DEnabled}
                 onClick={() => setIs3DEnabled((prev) => !prev)}
-                className={`wv-transition inline-flex h-8 items-center rounded-full px-2.5 font-label text-label-sm ${
+                className={`wv-transition inline-flex h-8 items-center rounded-xs px-xs font-mono text-technical ${
                   is3DEnabled
-                    ? "bg-deep-forest text-vibrant-lime"
-                    : "text-dark-green-ink hover:bg-light-surface-container-low"
+                    ? "bg-deep-teal text-on-rail"
+                    : "text-ink hover:bg-surface-soft"
                 }`}
               >
                 {is3DEnabled ? "3D On" : "2D"}
@@ -782,7 +807,7 @@ export function ZanskarTerrainMap({
                 aria-pressed={showLabels}
                 aria-label={showLabels ? "Hide map labels" : "Show map labels"}
                 onClick={() => setShowLabels((prev) => !prev)}
-                className="wv-transition inline-flex h-8 w-8 items-center justify-center rounded-full text-dark-green-ink hover:bg-light-surface-container-low"
+                className="wv-transition inline-flex h-8 w-8 items-center justify-center rounded-xs text-ink hover:bg-surface-soft"
               >
                 {showLabels ? (
                   <Eye aria-hidden="true" className="h-3.5 w-3.5" />
@@ -795,82 +820,116 @@ export function ZanskarTerrainMap({
         )}
       </div>
 
-      {/* Docked Legend, Attribution & Mobile Quick Corridor Selector (Zero Map Occlusion) */}
+      {/* Docked Legend, Attribution & Keyboard-Accessible Corridor Selector (All Viewports) */}
       {mode !== "plan" ? (
-        <div className="flex flex-col gap-2 rounded-b-canvas bg-light-surface-container-lowest px-gutter-md py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-label text-label-sm text-dark-green-ink">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full border border-deep-forest bg-vibrant-lime" />
-                <span>Open Community</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full border-2 border-warn-amber bg-warn-bg" />
-                <span>Partial Access</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full border-2 border-deep-forest bg-white" />
-                <span>Junction</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-deep-forest" />
-                <span>Open Road</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 border-t-2 border-dashed border-light-error" />
-                <span>Closed / 0 kg Cap</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 border-t-2 border-dashed border-warn-amber" />
-                <span>Post-Dispatch Context</span>
-              </span>
-              {(mode === "optimize" || activeFlows.length > 0) && (
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-4 rounded-full bg-vibrant-lime ring-1 ring-deep-forest" />
-                  <span>Directed Flow →</span>
-                </span>
-              )}
-            </div>
-            <span className="font-label text-[11px] text-light-on-surface-variant">
-              {TERRAIN_ATTRIBUTION_TEXT}
+        <div className="flex flex-col gap-xs border-t border-border bg-surface px-md py-sm">
+          <div className="flex flex-wrap items-center gap-x-md gap-y-1.5 font-ui text-caption text-body">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 rounded-[2px] border-2 border-action bg-ink"
+              />
+              <span>Warehouse</span>
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rotate-45 border-2 border-ink bg-surface"
+              />
+              <span>Junction</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full border-2 border-deep-teal bg-surface"
+              />
+              <span>Community</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full border-2 border-warning bg-warning-soft"
+              />
+              <span>Partial Access</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-0.5 w-4 bg-[#5A5A54]"
+              />
+              <span>Open Road</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-0.5 w-4 border-t-2 border-dashed border-error"
+              />
+              <span>Pre-Dispatch Closed (×)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-0.5 w-4 border-t-2 border-dotted border-muted"
+              />
+              <span>0 kg Cap (Blocked)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-0.5 w-4 border-t-2 border-dotted border-warning"
+              />
+              <span>Post-Dispatch (Context)</span>
+            </span>
+            {activeFlows.length > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-1.5 w-4 rounded-xs bg-deep-teal"
+                />
+                <span>Directed Flow (kg)</span>
+              </span>
+            )}
           </div>
 
-          {/* Mobile-accessible corridor picker so narrow touchscreens can inspect parallel & closed corridors easily */}
+          {/* Keyboard-accessible Corridor Quick-Select Strip (Desktop + Mobile, Defect #3 fix) */}
           <div
-            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:hidden"
-            aria-label="Inspect modeled corridors"
+            role="group"
+            aria-label="Keyboard corridor selector"
+            className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-xs"
           >
-            <span className="shrink-0 font-label text-[11px] font-semibold text-light-on-surface-variant">
+            <span className="shrink-0 font-mono text-technical text-muted">
               Corridors:
             </span>
             {draft.roads.map((road) => {
-              const isSelected = selectedRoadId === road.id;
-              const isBlocked =
-                !road.dispatch_open || road.dispatch_capacity_kg <= 0;
+              const selected = road.id === selectedRoadId;
+              const fromName = nodeShortNameById.get(road.from_id) ?? road.from_id;
+              const toName = nodeShortNameById.get(road.to_id) ?? road.to_id;
               return (
                 <button
                   key={road.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => onSelectRoad(road.id)}
-                  className={`wv-transition shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] ${
-                    isSelected
-                      ? "bg-deep-forest text-vibrant-lime"
-                      : isBlocked
-                        ? "bg-light-error-container text-light-on-error-container"
-                        : "bg-light-surface-container-low text-dark-green-ink"
+                  className={`wv-transition min-h-[28px] shrink-0 whitespace-nowrap rounded-xs border px-2 py-0.5 font-mono text-[11px] leading-tight ${
+                    selected
+                      ? "border-ink bg-action font-medium text-on-action"
+                      : "border-border bg-surface-soft text-body hover:border-border-strong hover:text-ink"
                   }`}
                 >
-                  {road.id.replace(/^RD_/, "")}
+                  {fromName.split(" ")[0]}–{toName.split(" ")[0]}
+                  {road.id.includes("BYPASS") ? " (Bypass)" : ""}
                 </button>
               );
             })}
           </div>
+
+          <p className="font-mono text-technical text-muted">
+            {TERRAIN_ATTRIBUTION_TEXT}
+          </p>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-1 pt-1.5 font-mono text-[10px] text-light-on-surface-variant">
-          <span>AWS Terrarium DEM · Simplified Corridors · Directed Flow Arrows</span>
-          <span>© OpenStreetMap contributors</span>
+        <div className="border-t border-border bg-surface-soft px-sm py-xs font-mono text-technical text-muted">
+          {TERRAIN_ATTRIBUTION_TEXT}
         </div>
       )}
     </div>

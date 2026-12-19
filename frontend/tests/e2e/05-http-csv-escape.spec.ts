@@ -129,7 +129,7 @@ test.describe("WP12-D — Real HTTP Client Contract, Formula-Escaped CSV Downloa
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeVisible();
 
@@ -139,11 +139,9 @@ test.describe("WP12-D — Real HTTP Client Contract, Formula-Escaped CSV Downloa
       .getByRole("button", { name: /^Run Optimization$/i })
       .click();
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: /Recommended Allocation/i,
-      })
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
     ).toBeVisible();
+    await expect(page.getByText(/Recommended Allocation/i).first()).toBeVisible();
 
     await navigateToRoute(page, /^Supply Plan$/i);
     const downloadPromise = page.waitForEvent("download");
@@ -263,7 +261,7 @@ test.describe("WP12-D — Real HTTP Client Contract, Formula-Escaped CSV Downloa
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeVisible();
 

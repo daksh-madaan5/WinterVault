@@ -91,9 +91,12 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByText(/Zanskar Valley advance food-grain prepositioning network/i)
+    ).toBeVisible();
 
     // Confirm real backend seed endpoints succeeded
     expect(seenApiStatuses.get("/v1/network")).toBe(200);
@@ -103,8 +106,8 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     // Canonical Zanskar seed assertions (42,000 kg stock, 38,000 kg max dispatch budget, 5 communities)
     await expect(page.locator("[data-route-view]")).toHaveCount(1);
     await expect(page.locator('[data-route-view="overview"]')).toBeVisible();
-    await expect(page.getByText("42,000 kg")).toBeVisible();
-    await expect(page.getByText("38,000 kg")).toBeVisible();
+    await expect(page.getByText("42,000 kg").first()).toBeVisible();
+    await expect(page.getByText("38,000 kg").first()).toBeVisible();
     for (const comm of [
       "Karsha",
       "Sani",
@@ -129,7 +132,7 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     await expect(page.locator("[data-route-view]")).toHaveCount(1);
     await expect(page.locator('[data-route-view="compare"]')).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 1, name: /^Strategy comparison$/i })
+      page.getByRole("heading", { level: 1, name: /^STRATEGY COMPARISON$/i })
     ).toBeVisible();
 
     await navigateToRoute(page, /^Supply Plan$/i);
@@ -138,7 +141,7 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /^Verified advisory supply plan$/i,
+        name: /^ADVISORY SUPPLY PLAN$/i,
       })
     ).toBeVisible();
 
@@ -192,10 +195,10 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     ]);
 
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: /Recommended Allocation/i,
-      })
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeVisible({ timeout: 25_000 });
+    await expect(
+      page.getByText(/Recommended Allocation/i).first()
     ).toBeVisible({ timeout: 25_000 });
     await expect(page.getByText(firstResult.run_id).first()).toBeVisible();
     await assertNoHorizontalOverflow(page);
@@ -235,8 +238,12 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     await page
       .getByText(/Technical Audit & Provenance Metadata/i)
       .click();
-    await expect(page.getByText(firstResult.input_sha256)).toBeVisible();
-    await expect(page.getByText(firstResult.solver_version)).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText(firstResult.input_sha256)
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText(firstResult.solver_version)
+    ).toBeVisible();
 
     const downloadBtn = page.getByRole("button", {
       name: /Download verified CSV/i,
@@ -294,12 +301,15 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
       page.getByText(/Inputs changed since last solve — results are stale/i)
     ).toBeVisible();
 
+    // Approved C5: Stale Compare is locked by default on live backend too
+    await navigateToRoute(page, /^Compare$/i);
+    await expect(
+      page.getByText(/Comparison locked — planning inputs changed since/i)
+    ).toBeVisible();
+
     await navigateToRoute(page, /^Supply Plan$/i);
     await expect(
       page.getByRole("button", { name: /CSV export locked \(stale\)/i })
-    ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: /^Export Locked \(Stale\)$/i })
     ).toBeDisabled();
 
     // Re-run Optimize with impossible 95% floor -> real 200 infeasible + diagnostic bound
@@ -329,7 +339,7 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     );
     await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /No Feasible Allocation Satisfies All Constraints/i,
       })
     ).toBeVisible();
@@ -366,10 +376,10 @@ test.describe("WP12-D — Live Real-Backend / AWS Full-Stack Verification", () =
     );
 
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: /25,000 kg Recommended Allocation/i,
-      })
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeVisible();
+    await expect(
+      page.getByText(/25,000 kg Recommended Allocation/i)
     ).toBeVisible();
     await expect(
       page.getByText(/Inputs changed since last solve — results are stale/i)

@@ -9,27 +9,27 @@ const ROUTES = [
   {
     tab: "overview",
     nav: /^Overview$/i,
-    preHeading: /Zanskar Winter Pre-Positioning Overview/i,
+    preHeading: /^WINTER READINESS$/i,
   },
   {
     tab: "scenarios",
     nav: /^Scenario Builder$/i,
-    preHeading: /Winter Isolation Scenarios & Planning Weights/i,
+    preHeading: /^SCENARIO BUILDER$/i,
   },
   {
     tab: "optimize",
     nav: /^Optimize$/i,
-    preHeading: /Review Planning Assumptions Before Solving/i,
+    preHeading: /^OPTIMIZE$/i,
   },
   {
     tab: "compare",
     nav: /^Compare$/i,
-    preHeading: /^Strategy comparison$/i,
+    preHeading: /^STRATEGY COMPARISON$/i,
   },
   {
     tab: "plan",
     nav: /^Supply Plan$/i,
-    preHeading: /^Verified advisory supply plan$/i,
+    preHeading: /^ADVISORY SUPPLY PLAN$/i,
   },
 ] as const;
 
@@ -59,7 +59,7 @@ test.describe("P0 Route Isolation Regression — Keyed Suspense, Distinct Views,
           page.locator('[data-route-view="scenarios"]')
         ).toHaveCount(0);
         await expect(
-          page.getByText(/Winter Isolation Scenarios & Planning Weights/i)
+          page.getByText(/Configure depot stock, pre-dispatch road availability/i)
         ).toHaveCount(0);
         await expect(
           page.getByRole("button", { name: /^Add Scenario$/i })
@@ -99,10 +99,10 @@ test.describe("P0 Route Isolation Regression — Keyed Suspense, Distinct Views,
       .click();
     await expect(page.locator('[data-route-view="optimize"]')).toBeVisible();
     await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: /8,600 kg Recommended Allocation/i,
-      })
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeVisible();
+    await expect(
+      page.getByText(/8,600 kg Recommended Allocation/i)
     ).toBeVisible();
 
     await navigateToRoute(page, /^Compare$/i);
@@ -162,8 +162,11 @@ test.describe("P0 Route Isolation Regression — Keyed Suspense, Distinct Views,
       timeout: 10_000,
     });
     await expect(
+      page.getByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeVisible();
+    await expect(
       page.getByRole("heading", {
-        level: 1,
+        level: 2,
         name: /Review Planning Assumptions Before Solving/i,
       })
     ).toBeVisible();
@@ -202,7 +205,7 @@ test.describe("P0 Route Isolation Regression — Keyed Suspense, Distinct Views,
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /^Verified advisory supply plan$/i,
+        name: /^ADVISORY SUPPLY PLAN$/i,
       })
     ).toBeVisible();
 

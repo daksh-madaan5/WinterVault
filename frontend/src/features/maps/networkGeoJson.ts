@@ -72,10 +72,27 @@ export interface FlowArrowFeatureCollection {
   features: FlowArrowFeature[];
 }
 
+export interface ClosedMarkerFeature {
+  type: "Feature";
+  properties: {
+    road_id: string;
+  };
+  geometry: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+}
+
+export interface ClosedMarkerFeatureCollection {
+  type: "FeatureCollection";
+  features: ClosedMarkerFeature[];
+}
+
 export interface NetworkGeoJsonBundle {
   nodes: MapNodeItem[];
   roadsGeoJson: RoadFeatureCollection;
   flowArrowsGeoJson: FlowArrowFeatureCollection;
+  closedMarkersGeoJson: ClosedMarkerFeatureCollection;
   bounds: [[number, number], [number, number]];
   center: [number, number];
 }
@@ -125,9 +142,6 @@ export function computeReachableNodeIds(
 /**
  * Generates an 18-point quadratic Bezier curve between two CANONICALLY ORDERED
  * geographic endpoints (canonFromCoord -> canonToCoord).
- * Because endpoints and sibling IDs are sorted canonically before computing the
- * perpendicular offset, parallel corridors occupy immutable distinct lanes
- * regardless of road definition direction or directed flow reversal.
  */
 function buildCanonicalCorridorCoordinates(
   canonFromCoord: [number, number],
@@ -145,7 +159,6 @@ function buildCanonicalCorridorCoordinates(
   const dy = y2 - y1;
   const dist = Math.hypot(dx, dy) || 0.001;
 
-  // Unit perpendicular vector in canonical orientation
   const nx = -dy / dist;
   const ny = dx / dist;
   const spreadFactor = Math.max(0.016, Math.min(0.035, dist * 0.28));
@@ -166,10 +179,6 @@ function buildCanonicalCorridorCoordinates(
   return coords;
 }
 
-/**
- * Computes clockwise compass bearing (0 = North, 90 = East) for a directed
- * segment on Web Mercator using cosine-latitude longitude scaling.
- */
 function computeSegmentBearingDeg(
   from: [number, number],
   to: [number, number]
@@ -181,10 +190,6 @@ function computeSegmentBearingDeg(
   return ((rad * 180) / Math.PI + 360) % 360;
 }
 
-/**
- * Samples a point and its forward tangent bearing at fraction t in [0, 1] along
- * a directed polyline so directional flow arrows sit accurately on curved edges.
- */
 function samplePolylineAtFraction(
   coords: [number, number][],
   fraction: number
@@ -256,65 +261,151 @@ export function buildNetworkGeoJson(params: {
     referencedNodeIds.add(road.to_id);
   }
 
-  const activeJunctions = seed.junctions.filter((j) =>
-    referencedNodeIds.has(j.id)
-  );
+  const knownCommunityIds = new Set(draft.communities.map((c) => c.id));
+  const seedJunctionById = new Map(seed.junctions.map((j) => [j.id, j]));
+
+  // Preserve referenced seed junctions AND synthesize midpoint fallback coordinates
+  // for stale snapshots whose junction IDs differ from a newly reloaded seed (Defect #5 fix).
+  const warehouseNode: MapNodeItem = {
+    id: draft.warehouse_id,
+    name:
+      seed.warehouse.id === draft.warehouse_id
+        ? seed.warehouse.name
+        : draft.warehouse_id,
+    shortName:
+      seed.warehouse.id === draft.warehouse_id
+        ? seed.warehouse.name.split(" (")[0].replace(" Central Depot", " Depot")
+        : draft.warehouse_id,
+    role: "warehouse",
+    latitude: seed.warehouse.latitude,
+    longitude: seed.warehouse.longitude,
+    accessState: "open",
+    allocationKg: null,
+    selected: selectedNodeId === draft.warehouse_id,
+  };
+
+  const communityNodes: MapNodeItem[] = draft.communities.map((c) => {
+    const incidentRoads = draft.roads.filter(
+      (r) => r.from_id === c.id || r.to_id === c.id
+    );
+    const nonTraversableIncidentCount = incidentRoads.filter((r) =>
+      isRoadNonTraversablePreDispatch(r)
+    ).length;
+    const isReachable = reachableIds.has(c.id);
+
+    const accessState: CommunityAccessState = !isReachable
+      ? "unreachable"
+      : nonTraversableIncidentCount > 0
+        ? "partial"
+        : "open";
+
+    return {
+      id: c.id,
+      name: c.name,
+      shortName: c.name.split(" (")[0],
+      role: "community" as const,
+      latitude: c.latitude,
+      longitude: c.longitude,
+      accessState,
+      allocationKg: allocationsByCommunityId?.get(c.id) ?? null,
+      selected: selectedNodeId === c.id,
+    };
+  });
+
+  const baseCoordById = new Map<string, [number, number]>([
+    [warehouseNode.id, [warehouseNode.longitude, warehouseNode.latitude]],
+    ...communityNodes.map(
+      (n): [string, [number, number]] => [n.id, [n.longitude, n.latitude]]
+    ),
+  ]);
+
+  const junctionNodes: MapNodeItem[] = [];
+  const candidateJunctionIds = new Set<string>(draft.junction_ids);
+  for (const nodeId of referencedNodeIds) {
+    if (nodeId !== draft.warehouse_id && !knownCommunityIds.has(nodeId)) {
+      candidateJunctionIds.add(nodeId);
+    }
+  }
+  for (const jId of candidateJunctionIds) {
+    if (!referencedNodeIds.has(jId)) continue;
+    const seedJ = seedJunctionById.get(jId);
+    if (seedJ) {
+      junctionNodes.push({
+        id: seedJ.id,
+        name: seedJ.name,
+        shortName: seedJ.name
+          .split(" (")[0]
+          .replace(" Corridor Junction", " Jct"),
+        role: "junction",
+        latitude: seedJ.latitude,
+        longitude: seedJ.longitude,
+        accessState: reachableIds.has(seedJ.id) ? "open" : "unreachable",
+        allocationKg: null,
+        selected: selectedNodeId === seedJ.id,
+      });
+    } else {
+      // Synthesize stable midpoint from known neighbors for cross-fixture stale snapshots
+      const neighborCoords: [number, number][] = [];
+      for (const road of draft.roads) {
+        if (road.from_id === jId) {
+          const c = baseCoordById.get(road.to_id);
+          if (c) neighborCoords.push(c);
+        } else if (road.to_id === jId) {
+          const c = baseCoordById.get(road.from_id);
+          if (c) neighborCoords.push(c);
+        }
+      }
+      const avgLon =
+        neighborCoords.length > 0
+          ? neighborCoords.reduce((s, p) => s + p[0], 0) / neighborCoords.length
+          : warehouseNode.longitude;
+      const avgLat =
+        neighborCoords.length > 0
+          ? neighborCoords.reduce((s, p) => s + p[1], 0) / neighborCoords.length
+          : warehouseNode.latitude;
+      junctionNodes.push({
+        id: jId,
+        name: jId,
+        shortName: jId,
+        role: "junction",
+        latitude: avgLat,
+        longitude: avgLon,
+        accessState: reachableIds.has(jId) ? "open" : "unreachable",
+        allocationKg: null,
+        selected: selectedNodeId === jId,
+      });
+    }
+  }
+
+  // Also include any seed junction referenced by roads if not listed in draft.junction_ids
+  const includedJunctionIds = new Set(junctionNodes.map((j) => j.id));
+  for (const seedJ of seed.junctions) {
+    if (
+      referencedNodeIds.has(seedJ.id) &&
+      !includedJunctionIds.has(seedJ.id) &&
+      !knownCommunityIds.has(seedJ.id) &&
+      seedJ.id !== draft.warehouse_id
+    ) {
+      junctionNodes.push({
+        id: seedJ.id,
+        name: seedJ.name,
+        shortName: seedJ.name
+          .split(" (")[0]
+          .replace(" Corridor Junction", " Jct"),
+        role: "junction",
+        latitude: seedJ.latitude,
+        longitude: seedJ.longitude,
+        accessState: reachableIds.has(seedJ.id) ? "open" : "unreachable",
+        allocationKg: null,
+        selected: selectedNodeId === seedJ.id,
+      });
+    }
+  }
 
   const nodes: MapNodeItem[] = [
-    {
-      id: seed.warehouse.id,
-      name: seed.warehouse.name,
-      shortName: seed.warehouse.name
-        .split(" (")[0]
-        .replace(" Central Depot", " Depot"),
-      role: "warehouse",
-      latitude: seed.warehouse.latitude,
-      longitude: seed.warehouse.longitude,
-      accessState: "open",
-      allocationKg: null,
-      selected: selectedNodeId === seed.warehouse.id,
-    },
-    ...activeJunctions.map((j) => ({
-      id: j.id,
-      name: j.name,
-      shortName: j.name.split(" (")[0].replace(" Corridor Junction", " Jct"),
-      role: "junction" as const,
-      latitude: j.latitude,
-      longitude: j.longitude,
-      accessState: reachableIds.has(j.id)
-        ? ("open" as const)
-        : ("unreachable" as const),
-      allocationKg: null,
-      selected: selectedNodeId === j.id,
-    })),
-    ...draft.communities.map((c) => {
-      const incidentRoads = draft.roads.filter(
-        (r) => r.from_id === c.id || r.to_id === c.id
-      );
-      const nonTraversableIncidentCount = incidentRoads.filter((r) =>
-        isRoadNonTraversablePreDispatch(r)
-      ).length;
-      const isReachable = reachableIds.has(c.id);
-
-      // Never claim unreachable merely because one parallel edge is closed/zero-cap
-      const accessState: CommunityAccessState = !isReachable
-        ? "unreachable"
-        : nonTraversableIncidentCount > 0
-          ? "partial"
-          : "open";
-
-      return {
-        id: c.id,
-        name: c.name,
-        shortName: c.name.split(" (")[0],
-        role: "community" as const,
-        latitude: c.latitude,
-        longitude: c.longitude,
-        accessState,
-        allocationKg: allocationsByCommunityId?.get(c.id) ?? null,
-        selected: selectedNodeId === c.id,
-      };
-    }),
+    warehouseNode,
+    ...junctionNodes,
+    ...communityNodes,
   ];
 
   const coordById = new Map<string, [number, number]>(
@@ -346,16 +437,15 @@ export function buildNetworkGeoJson(params: {
 
   const features: RoadGeoJsonFeature[] = [];
   const arrowFeatures: FlowArrowFeature[] = [];
+  const closedMarkerFeatures: ClosedMarkerFeature[] = [];
 
   for (const road of draft.roads) {
     const flow = flowByRoadId.get(road.id);
     const hasFlow = showFlows && Boolean(flow && flow.quantity_kg > 1e-7);
 
-    // Desired directed orientation (oriented along actual flow direction when active)
     const originId = hasFlow && flow ? flow.from_id : road.from_id;
     const destId = hasFlow && flow ? flow.to_id : road.to_id;
 
-    // Canonical endpoint ordering guarantees parallel lanes never swap when flow reverses
     const [canonFromId, canonToId] =
       road.from_id <= road.to_id
         ? [road.from_id, road.to_id]
@@ -376,7 +466,6 @@ export function buildNetworkGeoJson(params: {
       siblings.length
     );
 
-    // Reverse coordinates only AFTER canonical lane computation when directed flow runs canonTo -> canonFrom
     const directedCoords =
       originId === canonToId && destId === canonFromId
         ? [...canonicalCoords].reverse()
@@ -419,6 +508,15 @@ export function buildNetworkGeoJson(params: {
         coordinates: directedCoords,
       },
     });
+
+    if (status === "closed_pre" && !isZeroCapOpen) {
+      const mid = samplePolylineAtFraction(canonicalCoords, 0.5);
+      closedMarkerFeatures.push({
+        type: "Feature",
+        properties: { road_id: road.id },
+        geometry: { type: "Point", coordinates: mid.point },
+      });
+    }
 
     if (status === "flow" && flow) {
       for (const frac of [0.42, 0.7]) {
@@ -470,6 +568,10 @@ export function buildNetworkGeoJson(params: {
     flowArrowsGeoJson: {
       type: "FeatureCollection",
       features: arrowFeatures,
+    },
+    closedMarkersGeoJson: {
+      type: "FeatureCollection",
+      features: closedMarkerFeatures,
     },
     bounds,
     center,

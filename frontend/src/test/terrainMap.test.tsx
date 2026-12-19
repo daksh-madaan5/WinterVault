@@ -12,10 +12,12 @@ import {
 import { resolveLabelPlacements } from "@/features/maps/labelCollision";
 import {
   AWS_TERRARIUM_TILE_URL,
+  createClosedXImageData,
   createFlowArrowImageData,
   createZanskarTerrainStyle,
 } from "@/features/maps/terrainConfig";
 import { ZanskarTerrainMap } from "@/features/maps/ZanskarTerrainMap";
+import { ZanskarSchematicPreview } from "@/app/components/ZanskarSchematicPreview";
 
 const ZANSKAR_SEED = zanskarNetwork as unknown as NetworkSeed;
 const ZANSKAR_TEMPLATES = zanskarScenarios as unknown as Scenario[];
@@ -212,9 +214,18 @@ describe("Zanskar terrain workbench & geospatial semantics", () => {
       /WebGL unavailable in this environment/i
     );
 
-    const zanglaBtn = screen.getByRole("button", { name: /Zangla/i });
+    const zanglaBtn = screen.getByRole("button", {
+      name: /Inspect Zangla \(community\)/i,
+    });
     fireEvent.click(zanglaBtn);
     expect(onSelectNode).toHaveBeenCalledWith("COM_ZANGLA");
+
+    // Keyboard-accessible corridor selection on schematic fallback (Defect #3 regression check)
+    const corridorBtn = screen.getByRole("button", {
+      name: /Inspect corridor RD_RINAM_ZANGLA_PRIMARY/i,
+    });
+    fireEvent.keyDown(corridorBtn, { key: "Enter" });
+    expect(onSelectRoad).toHaveBeenCalledWith("RD_RINAM_ZANGLA_PRIMARY");
   });
 
   it("renders explicit terrain-tile-failure banner and schematic fallback when elevation tiles fail", () => {
@@ -422,5 +433,64 @@ describe("Zanskar terrain workbench & geospatial semantics", () => {
     // Warehouse stays visible; lower-priority crowded junction collapses cleanly instead of overlapping
     expect(placements.get("WH_PADUM")).not.toBe("hidden");
     expect(placements.get("JNC_TUNGRI")).toBe("hidden");
+  });
+
+  it("derives cross-fixture synthetic junction positions via midpoint fallback (Defect #5), generates closed-corridor X icon, and uses dynamic community counts in schematic ARIA label (Defect #1)", () => {
+    const crossDraft = makeZanskarDraft();
+    crossDraft.communities = crossDraft.communities.slice(0, 2);
+    crossDraft.junction_ids = ["JNC_FOREIGN_FIXTURE"];
+    crossDraft.roads = [
+      {
+        ...crossDraft.roads[0],
+        id: "RD_WH_SYNTH_JNC",
+        from_id: crossDraft.warehouse_id,
+        to_id: "JNC_FOREIGN_FIXTURE",
+      },
+      {
+        ...crossDraft.roads[0],
+        id: "RD_SYNTH_JNC_COM",
+        from_id: "JNC_FOREIGN_FIXTURE",
+        to_id: crossDraft.communities[0].id,
+      },
+    ];
+
+    const bundle = buildNetworkGeoJson({
+      seed: ZANSKAR_SEED,
+      draft: crossDraft,
+      activeFlows: [],
+      contextScenarioId: null,
+      selectedNodeId: null,
+      selectedRoadId: null,
+      showFlows: false,
+    });
+
+    const foreignJunction = bundle.nodes.find(
+      (n) => n.id === "JNC_FOREIGN_FIXTURE"
+    );
+    expect(foreignJunction).toBeDefined();
+    expect(Number.isFinite(foreignJunction!.latitude)).toBe(true);
+    expect(Number.isFinite(foreignJunction!.longitude)).toBe(true);
+    expect(bundle.roadsGeoJson.features).toHaveLength(2);
+
+    const closedX = createClosedXImageData();
+    expect(closedX.width).toBe(20);
+    expect(closedX.height).toBe(20);
+    expect(closedX.data.some((v) => v > 0)).toBe(true);
+
+    render(
+      <ZanskarSchematicPreview
+        seed={ZANSKAR_SEED}
+        draft={crossDraft}
+        selectedNodeId={null}
+        selectedRoadId={null}
+        activeFlows={[]}
+        contextScenarioId={null}
+        onSelectNode={() => undefined}
+        onSelectRoad={() => undefined}
+      />
+    );
+    expect(
+      screen.getByRole("img", { name: /2 communities, and 2 corridor roads/i })
+    ).toBeInTheDocument();
   });
 });

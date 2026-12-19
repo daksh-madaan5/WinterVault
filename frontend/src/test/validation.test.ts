@@ -76,4 +76,21 @@ describe("Frontend WP03 contract & semantic validation", () => {
     expect(report.valid).toBe(false);
     expect(report.errors.some((e) => e.path.includes("as_of"))).toBe(true);
   });
+
+  it("rejects all-zero daily_demand_kg even when isolation days are positive (Defect #6 parity with backend)", () => {
+    const zeroDailyDemandReq = structuredClone(
+      validRepReq as OptimizationRequest
+    );
+    zeroDailyDemandReq.communities = zeroDailyDemandReq.communities.map(
+      (c) => ({
+        ...c,
+        daily_demand_kg: 0,
+      })
+    );
+    const report = validateOptimizationRequestClient(zeroDailyDemandReq);
+    expect(report.valid).toBe(false);
+    expect(
+      report.errors.some((e) => e.reason.toLowerCase().includes("all-zero"))
+    ).toBe(true);
+  });
 });

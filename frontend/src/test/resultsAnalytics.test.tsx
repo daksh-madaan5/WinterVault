@@ -566,7 +566,7 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
     expect(capRows[1].isAtCapacity).toBe(false);
     expect(capRows[1].isNearCapacity).toBe(true);
 
-    // 3. Overview meaningful H1, scenario-reactive pre-delivery exposure, human corridor labels, and keyboard tablist navigation
+    // 3. Overview C6 H1 + descriptive subtitle, scenario-reactive pre-delivery exposure, human corridor labels, and keyboard tablist navigation
     setMockPreset("rep_with_operator");
     const mockClient = new WinterVaultApiClient({ useMock: true });
     render(<App apiClient={mockClient} />);
@@ -574,12 +574,15 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /Zanskar Winter Pre-Positioning Overview/i,
+        name: /^WINTER READINESS$/i,
       })
     ).toBeInTheDocument();
 
-    // Overview accurate pre-solve warehouse terminology (Max Dispatch Budget / Above Dispatch Cap, never Retained Stock)
-    expect(screen.getByText(/Max Dispatch Budget:/i)).toBeInTheDocument();
+    // Wait for Zanskar network seed to load before asserting loaded Overview metrics & subtitle
+    expect(await screen.findByText(/Max Dispatch Budget:/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Zanskar Valley advance food-grain prepositioning network/i)
+    ).toBeInTheDocument();
     expect(screen.getByText(/Above Dispatch Cap:/i)).toBeInTheDocument();
     expect(screen.queryByText(/Retained Stock:/i)).toBeNull();
 
@@ -588,14 +591,14 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /^Strategy comparison$/i,
+        name: /^STRATEGY COMPARISON$/i,
       })
     ).toBeInTheDocument();
     clickNav(/^Supply Plan$/i);
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /^Verified advisory supply plan$/i,
+        name: /^ADVISORY SUPPLY PLAN$/i,
       })
     ).toBeInTheDocument();
     clickNav(/^Overview$/i);
@@ -629,15 +632,31 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
     });
     fireEvent.click(runButtons[0]);
     expect(
-      await screen.findByRole("heading", {
+      await screen.findByText(/8,600 kg Recommended Allocation/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
         level: 1,
-        name: /8,600 kg Recommended Allocation/i,
+        name: /^OPTIMIZE$/i,
       })
     ).toBeInTheDocument();
     expect(screen.getByText(/97\.0% Min Coverage/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Compare Strategies/i })
     ).toBeInTheDocument();
+
+    // Verify Defect #4 fix: Optimize tabs wire aria-controls to a role="tabpanel"
+    const optScenarioTab = screen.getByRole("tab", {
+      name: /^Worst-Case Floor$/i,
+    });
+    expect(optScenarioTab).toHaveAttribute(
+      "aria-controls",
+      "opt-coverage-tabpanel"
+    );
+    expect(document.getElementById("opt-coverage-tabpanel")).toHaveAttribute(
+      "role",
+      "tabpanel"
+    );
 
     // Edit draft in Scenario Builder -> returning to Optimize switches header CTA to Re-Run Optimization
     clickNav(/^Scenario Builder$/i);
@@ -646,6 +665,22 @@ describe("WP09 end-to-end Optimize, Compare, and Supply Plan UI interactions", (
     clickNav(/^Optimize$/i);
     expect(
       await screen.findByRole("button", { name: /^Re-Run Optimization$/i })
+    ).toBeInTheDocument();
+
+    // Verify Approved C5: Stale Compare is locked by default with collapsed read-only historical disclosure
+    clickNav(/^Compare$/i);
+    expect(
+      await screen.findByText(/Comparison locked — planning inputs changed since/i)
+    ).toBeInTheDocument();
+    const disclosureBtn = screen.getByRole("button", {
+      name: /Inspect outdated prior snapshot/i,
+    });
+    expect(disclosureBtn).toHaveAttribute("aria-expanded", "false");
+    expect(document.getElementById("stale-historical-comparison")).toBeNull();
+    fireEvent.click(disclosureBtn);
+    expect(disclosureBtn).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(/OUTDATED HISTORICAL SNAPSHOT \(READ-ONLY\)/i)
     ).toBeInTheDocument();
   });
 });

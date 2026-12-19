@@ -39,24 +39,24 @@ class RouteErrorBoundary extends Component<
         <section
           role="alert"
           data-route-error={this.props.routeTab}
-          className="flex flex-col items-start gap-gutter-md rounded-canvas bg-light-error-container p-gutter-xl text-light-on-error-container"
+          className="flex flex-col items-start gap-md rounded-md border border-error/40 border-l-[3px] border-l-error bg-error-soft p-lg text-ink"
         >
           <h1
             id="main-content"
             tabIndex={-1}
-            className="font-display text-headline-lg"
+            className="font-display text-page-title-mobile text-error sm:text-page-title-tablet desktop:text-page-title"
           >
             Unable to load {ROUTE_TITLES[this.props.routeTab]} view
           </h1>
-          <p className="max-w-[65ch] font-body text-body-md">
+          <p className="max-w-[65ch] font-body text-body text-body">
             This view&apos;s module bundle could not be loaded (for example,
             after a dev-server restart or transient network interruption).
-            Switch to another tab or reload the workspace to recover cleanly.
+            Switch to another route or reload the workspace to recover cleanly.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="wv-transition inline-flex min-h-[40px] items-center rounded-full bg-light-error px-gutter-lg py-2 font-label text-label-md text-white hover:opacity-95"
+            className="wv-transition inline-flex min-h-[44px] items-center rounded-md border border-error bg-error px-md py-2 font-ui text-ui text-on-rail hover:opacity-95"
           >
             Reload Workspace
           </button>
@@ -91,16 +91,23 @@ function RouteLoadingFallback({ activeTab }: { activeTab: WorkspaceTab }) {
       aria-busy="true"
       aria-label={`Loading ${ROUTE_TITLES[activeTab]} view`}
       data-route-loading={activeTab}
-      className="flex min-h-[420px] flex-1 flex-col gap-gutter-md rounded-canvas bg-light-surface-container-lowest p-gutter-lg shadow-sm"
+      className="flex min-h-[420px] flex-1 flex-col gap-md rounded-md border border-border bg-surface p-lg"
     >
-      <div className="flex items-center gap-gutter-sm">
-        <span className="font-label text-label-md text-light-on-surface-variant">
+      <div className="flex items-center justify-between gap-sm border-b border-border pb-md">
+        <h1
+          id="main-content"
+          tabIndex={-1}
+          className="font-display text-page-title-mobile text-ink sm:text-page-title-tablet"
+        >
           Loading {ROUTE_TITLES[activeTab]}…
+        </h1>
+        <span className="font-mono text-technical text-muted">
+          Preparing view module
         </span>
       </div>
-      <div className="grid flex-1 grid-cols-1 gap-gutter-md lg:grid-cols-12">
-        <div className="min-h-[300px] animate-pulse rounded-panel bg-light-surface-container-low lg:col-span-7" />
-        <div className="min-h-[300px] animate-pulse rounded-panel bg-light-surface-container-low lg:col-span-5" />
+      <div className="grid flex-1 grid-cols-1 gap-lg desktop:grid-cols-12">
+        <div className="min-h-[280px] animate-pulse rounded-md border border-border bg-surface-soft desktop:col-span-7" />
+        <div className="min-h-[280px] animate-pulse rounded-md border border-border bg-surface-soft desktop:col-span-5" />
       </div>
     </section>
   );

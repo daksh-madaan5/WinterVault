@@ -3,8 +3,6 @@ import type { StyleSpecification } from "maplibre-gl";
 /**
  * Verified public elevation tile source for Zanskar Valley (Ladakh).
  * Source: Mapzen / AWS Open Data Registry Terrain Tiles (Terrarium PNG encoding).
- * Verified 2026-12-17: HTTP 200, Access-Control-Allow-Origin: *, z=10..15 coverage
- * over Padum (33.4691N, 76.8782E) and Zangla (33.6586N, 76.9915E), no API key.
  */
 export const AWS_TERRARIUM_TILE_URL =
   "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
@@ -34,60 +32,85 @@ export function createZanskarTerrainStyle(): StyleSpecification {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       },
+      "closed-markers-source": {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      },
     },
     layers: [
       {
         id: "alpine-background",
         type: "background",
         paint: {
-          "background-color": "#E4EBDE",
+          "background-color": "#ECE7DC",
         },
       },
       {
-        // Calibrated to actual Zanskar Valley Himalayan elevations (3,450m - 6,000m)
+        // Muted Alpine Field Manual warm parchment/limestone/slate/snow relief (3,100m – 6,000m)
         id: "zanskar-color-relief",
         type: "color-relief",
         source: "zanskar-dem",
         paint: {
-          "color-relief-opacity": 0.95,
+          "color-relief-opacity": 0.94,
           "color-relief-color": [
             "interpolate",
             ["linear"],
             ["elevation"],
             3100,
-            "#D7E6CE",
+            "#EAE4D7",
             3620,
-            "#E3ECD9",
+            "#E3DDD0",
             3980,
-            "#BACBB4",
+            "#D6CFC0",
             4380,
-            "#8F9F8A",
+            "#BCB6A8",
             4780,
-            "#738275",
+            "#9E9B92",
             5150,
-            "#BDC8BC",
+            "#C8C5BC",
             5520,
-            "#ECF2EA",
+            "#E8E6E0",
             5950,
             "#FFFFFF",
           ],
         },
       },
       {
-        // Dimensional NW directional Himalayan ridge shading
+        // Warm charcoal NW directional Himalayan ridge shading
         id: "zanskar-hillshade",
         type: "hillshade",
         source: "zanskar-dem",
         paint: {
           "hillshade-method": "combined",
-          "hillshade-exaggeration": 0.86,
+          "hillshade-exaggeration": 0.78,
           "hillshade-illumination-direction": 315,
-          "hillshade-shadow-color": "#24382E",
+          "hillshade-shadow-color": "#3D3D3D",
           "hillshade-highlight-color": "#FFFFFF",
-          "hillshade-accent-color": "#647A6C",
+          "hillshade-accent-color": "#77776F",
         },
       },
-      // High-contrast snow-white halo beneath corridor edges for legibility over ridges
+      // Selected road outer emphasis halo (placed BELOW road strokes so status/dashes remain unobscured)
+      {
+        id: "roads-selected-halo",
+        type: "line",
+        source: "roads-source",
+        filter: ["==", ["get", "selected"], true],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#63C8C1",
+          "line-opacity": 0.95,
+          "line-width": [
+            "case",
+            ["==", ["get", "status"], "flow"],
+            ["interpolate", ["linear"], ["get", "flow_ratio"], 0, 13, 1, 19],
+            12,
+          ],
+        },
+      },
+      // Warm-paper halo beneath corridors for crisp legibility over ridges
       {
         id: "roads-halo",
         type: "line",
@@ -97,19 +120,17 @@ export function createZanskarTerrainStyle(): StyleSpecification {
           "line-join": "round",
         },
         paint: {
-          "line-color": "#F7F9F4",
-          "line-opacity": 0.88,
+          "line-color": "#F8F6EF",
+          "line-opacity": 0.9,
           "line-width": [
             "case",
-            ["==", ["get", "selected"], true],
-            12,
             ["==", ["get", "status"], "flow"],
-            ["interpolate", ["linear"], ["get", "flow_ratio"], 0, 9, 1, 16],
-            8.5,
+            ["interpolate", ["linear"], ["get", "flow_ratio"], 0, 8.5, 1, 14.5],
+            7.5,
           ],
         },
       },
-      // Open roads (solid deep forest)
+      // Open roads (neutral slate-gray solid)
       {
         id: "roads-open",
         type: "line",
@@ -120,16 +141,16 @@ export function createZanskarTerrainStyle(): StyleSpecification {
           "line-join": "round",
         },
         paint: {
-          "line-color": "#123524",
+          "line-color": "#5A5A54",
           "line-width": [
             "case",
             ["==", ["get", "selected"], true],
-            6.5,
-            4.2,
+            5.2,
+            3.6,
           ],
         },
       },
-      // Contextual post-dispatch closed roads (amber dashed)
+      // Contextual post-dispatch closed roads (amber dotted, explicitly contextual)
       {
         id: "roads-closed-post",
         type: "line",
@@ -140,38 +161,79 @@ export function createZanskarTerrainStyle(): StyleSpecification {
           "line-join": "round",
         },
         paint: {
-          "line-color": "#B45309",
+          "line-color": "#805000",
           "line-width": [
             "case",
             ["==", ["get", "selected"], true],
-            6,
-            4,
+            5.2,
+            3.8,
           ],
-          "line-dasharray": [2.2, 1.8],
+          "line-dasharray": [0.8, 1.8],
         },
       },
-      // Pre-dispatch closed roads (blocked red short dash)
+      // Pre-dispatch closed roads (!dispatch_open): crimson dashed
       {
         id: "roads-closed-pre",
         type: "line",
         source: "roads-source",
-        filter: ["==", ["get", "status"], "closed_pre"],
+        filter: [
+          "all",
+          ["==", ["get", "status"], "closed_pre"],
+          ["==", ["get", "zero_capacity"], false],
+        ],
         layout: {
           "line-cap": "round",
           "line-join": "round",
         },
         paint: {
-          "line-color": "#B91C1C",
+          "line-color": "#A12626",
           "line-width": [
             "case",
             ["==", ["get", "selected"], true],
-            5.5,
+            5.0,
             3.6,
           ],
-          "line-dasharray": [1.5, 1.6],
+          "line-dasharray": [2.2, 1.8],
         },
       },
-      // Active optimized flows (vibrant lime proportional stroke + dark center line)
+      // Zero-capacity open roads (distinctly blocked: charcoal/crimson short-dot stroke)
+      {
+        id: "roads-zero-cap",
+        type: "line",
+        source: "roads-source",
+        filter: [
+          "all",
+          ["==", ["get", "status"], "closed_pre"],
+          ["==", ["get", "zero_capacity"], true],
+        ],
+        layout: {
+          "line-cap": "butt",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#62625D",
+          "line-width": [
+            "case",
+            ["==", ["get", "selected"], true],
+            5.2,
+            4.0,
+          ],
+          "line-dasharray": [1.0, 1.0],
+        },
+      },
+      // Midpoint X icon on pre-dispatch closed roads
+      {
+        id: "roads-closed-x",
+        type: "symbol",
+        source: "closed-markers-source",
+        layout: {
+          "icon-image": "wv-closed-x",
+          "icon-size": 0.8,
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+      },
+      // Active positive directed flows (deep teal proportional stroke)
       {
         id: "roads-flow",
         type: "line",
@@ -182,18 +244,19 @@ export function createZanskarTerrainStyle(): StyleSpecification {
           "line-join": "round",
         },
         paint: {
-          "line-color": "#9FE870",
+          "line-color": "#1A3A3A",
           "line-width": [
             "interpolate",
             ["linear"],
             ["get", "flow_ratio"],
             0,
-            5.5,
+            4.5,
             1,
-            12,
+            10.5,
           ],
         },
       },
+      // Subtle teal centerline inside positive directed flow
       {
         id: "roads-flow-core",
         type: "line",
@@ -204,9 +267,8 @@ export function createZanskarTerrainStyle(): StyleSpecification {
           "line-join": "round",
         },
         paint: {
-          "line-color": "#123524",
-          "line-width": 2,
-          "line-dasharray": [2, 2],
+          "line-color": "#63C8C1",
+          "line-width": 1.6,
         },
       },
       // Directional chevron arrows along positive directed flows
@@ -221,21 +283,6 @@ export function createZanskarTerrainStyle(): StyleSpecification {
           "icon-rotation-alignment": "map",
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
-        },
-      },
-      // Selected road outer emphasis ring
-      {
-        id: "roads-selected-accent",
-        type: "line",
-        source: "roads-source",
-        filter: ["==", ["get", "selected"], true],
-        layout: {
-          "line-cap": "round",
-          "line-join": "round",
-        },
-        paint: {
-          "line-color": "#9FE870",
-          "line-width": 2.5,
         },
       },
       // Wide invisible hit layer for comfortable pointer clicking on roads and parallel edges
@@ -258,9 +305,7 @@ export function createZanskarTerrainStyle(): StyleSpecification {
 }
 
 /**
- * Builds a self-contained 24x24 RGBA north-pointing chevron arrow icon for
- * MapLibre symbol layers (deep forest #123524 chevron with crisp snow-white halo).
- * Avoids any external sprite server dependency.
+ * Self-contained 24x24 RGBA north-pointing chevron arrow (deep teal #1A3A3A + crisp #F8F6EF halo).
  */
 export function createFlowArrowImageData(): {
   width: number;
@@ -274,7 +319,6 @@ export function createFlowArrowImageData(): {
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const idx = (y * size + x) * 4;
-      // Upward-pointing chevron triangle with notched base (tip at y=3, base at y=19)
       const dx = Math.abs(x - cx);
       const topLimit = 3;
       const bottomLimit = 19;
@@ -294,17 +338,65 @@ export function createFlowArrowImageData(): {
         y <= notchY + 0.5;
 
       if (insideCore) {
-        // Deep Forest #123524
-        data[idx] = 18;
-        data[idx + 1] = 53;
-        data[idx + 2] = 36;
+        // Deep Teal #1A3A3A
+        data[idx] = 26;
+        data[idx + 1] = 58;
+        data[idx + 2] = 58;
         data[idx + 3] = 255;
       } else if (insideHalo) {
-        // Snow-white crisp halo #F7F9F4
-        data[idx] = 247;
-        data[idx + 1] = 249;
-        data[idx + 2] = 244;
-        data[idx + 3] = 245;
+        // Warm paper crisp halo #F8F6EF
+        data[idx] = 248;
+        data[idx + 1] = 246;
+        data[idx + 2] = 239;
+        data[idx + 3] = 250;
+      }
+    }
+  }
+  return { width: size, height: size, data };
+}
+
+/**
+ * Self-contained 20x20 RGBA crimson X badge for pre-dispatch closed corridors.
+ */
+export function createClosedXImageData(): {
+  width: number;
+  height: number;
+  data: Uint8Array;
+} {
+  const size = 20;
+  const data = new Uint8Array(size * size * 4);
+  const c = (size - 1) / 2;
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const idx = (y * size + x) * 4;
+      const dx = x - c;
+      const dy = y - c;
+      const dist = Math.hypot(dx, dy);
+      const onDiag =
+        Math.abs(Math.abs(dx) - Math.abs(dy)) <= 1.6 &&
+        Math.abs(dx) <= 4.8 &&
+        Math.abs(dy) <= 4.8;
+
+      if (onDiag) {
+        // Crimson #A12626
+        data[idx] = 161;
+        data[idx + 1] = 38;
+        data[idx + 2] = 38;
+        data[idx + 3] = 255;
+      } else if (dist <= 8.2) {
+        // White backing with crimson ring
+        if (dist >= 6.8) {
+          data[idx] = 161;
+          data[idx + 1] = 38;
+          data[idx + 2] = 38;
+          data[idx + 3] = 255;
+        } else {
+          data[idx] = 252;
+          data[idx + 1] = 232;
+          data[idx + 2] = 229;
+          data[idx + 3] = 245;
+        }
       }
     }
   }

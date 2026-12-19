@@ -35,20 +35,35 @@ describe("WP08 Scenario Builder, navigation, provenance, and weather verificatio
     clickPrimaryNav(/^Overview$/i);
     expect(await screen.findByText(/45,000 kg/i)).toBeInTheDocument();
 
-    // Verify Optimize, Compare, Supply Plan routes render cleanly
+    // Verify Optimize, Compare, Supply Plan routes render cleanly with approved C6 headings + subtitles
     clickPrimaryNav(/^Optimize$/i);
     expect(
-      await screen.findByText(/Review Planning Assumptions Before Solving/i)
+      await screen.findByRole("heading", { level: 1, name: /^OPTIMIZE$/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: /Review Planning Assumptions Before Solving/i,
+      })
     ).toBeInTheDocument();
 
     clickPrimaryNav(/^Compare$/i);
     expect(
-      await screen.findByText(/Strategy comparison/i)
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /^STRATEGY COMPARISON$/i,
+      })
     ).toBeInTheDocument();
 
     clickPrimaryNav(/^Supply Plan$/i);
     expect(
-      await screen.findByText(/Verified advisory supply plan/i)
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /^ADVISORY SUPPLY PLAN$/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Verified community deliveries, aggregate corridor flows/i)
     ).toBeInTheDocument();
   });
 
