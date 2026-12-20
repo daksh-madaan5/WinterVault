@@ -6,12 +6,13 @@
 
 A deterministic winter food-grain prepositioning decision-support platform for Zanskar, Ladakh — helping regional supply planners allocate limited depot inventory across mountain communities before seasonal road closures isolate them.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-wintervault.amplify.app-267B7A)](https://wintervault.amplify.app/)
+[![Live Application](https://img.shields.io/badge/Live%20Application-wintervault.amplify.app-267B7A)](https://wintervault.amplify.app/)
+[![Watch Demo](https://img.shields.io/badge/Watch%20Demo-YouTube-A12626?logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=fvqp7uN5Jf0)
 [![Schema Contract](https://img.shields.io/badge/Schema%20Contract-v0.1-1A3A3A)](GEMINI.md)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB)](pyproject.toml)
 [![Frontend](https://img.shields.io/badge/React%20%2B%20TypeScript-Vite-111111)](frontend/package.json)
 
-[Live Demo](https://wintervault.amplify.app/) · [Architecture](#architecture) · [Optimization Methodology](#optimization-methodology) · [Benchmark Report](management/benchmarks/WP12B_BENCHMARK_REPORT.md) · [Documentation](#documentation)
+**[Live Application](https://wintervault.amplify.app/)** · **[Watch Demo](https://www.youtube.com/watch?v=fvqp7uN5Jf0)** · [Architecture](#architecture) · [Optimization Methodology](#optimization-methodology) · [Benchmark Report](management/benchmarks/WP12B_BENCHMARK_REPORT.md) · [Documentation](#documentation)
 
 <br />
 
@@ -35,6 +36,14 @@ High-altitude valleys in Zanskar, Ladakh face prolonged winter isolation when sn
 **WinterVault** is an advisory decision-support prototype built around deterministic mathematical optimization (`SciPy HiGHS`) rather than heuristics or LLM guesswork. Planners inspect the modeled Zanskar network, configure explicit isolation scenarios and fairness floors, solve for an auditable allocation and corridor-flow plan, compare it side by side against standard heuristics and custom operator allocations, inspect unavoidable shortages or infeasibility honestly, and export verified plans as client-side CSV files.
 
 > **Important scope notice:** WinterVault is an advisory planning tool using representative Zanskar data (historical Census 2011 populations, OpenStreetMap geography, and synthetic operational defaults). It is **not** an official government deployment, an autonomous dispatch system, a safety-certified operational platform, or an LLM-powered allocation engine.
+
+---
+
+## Demo Video
+
+[![Watch the WinterVault demo](https://img.youtube.com/vi/fvqp7uN5Jf0/hqdefault.jpg)](https://www.youtube.com/watch?v=fvqp7uN5Jf0)
+
+Watch the WinterVault application walkthrough on YouTube.
 
 ---
 
